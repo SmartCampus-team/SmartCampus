@@ -1,5 +1,5 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
-// (SC-35, EF-REQ-04) et détail (SC-36, EF-REQ-05).
+// (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05) et liste de la scolarité (SC-37, EF-REQ-08).
 
 import type { Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -95,4 +95,30 @@ export function formatDate(iso: string): string {
 /** Détail d'une demande (SC-36) : 404 pour la demande d'un autre étudiant. */
 export function fetchRequest(session: Session, id: number): Promise<AdminRequest> {
   return apiJson<AdminRequest>(session, `/api/requests/${id}`)
+}
+
+// Toutes les demandes, pour la scolarité (SC-37, EF-REQ-08)
+
+export interface RequestListItem extends RequestSummary {
+  student: RequestStudent
+}
+
+export interface RequestPage {
+  items: RequestListItem[]
+  total: number // toutes pages confondues
+  page: number
+  page_size: number
+}
+
+export interface AllRequestsFilters extends RequestFilters {
+  date_from?: string // AAAA-MM-JJ
+  date_to?: string
+  page?: number
+}
+
+export const REQUESTS_PAGE_SIZE = 20
+
+/** Toutes les demandes, la plus ancienne d'abord ; q cherche dans le numéro et l'e-mail de l'étudiant. */
+export function fetchAllRequests(session: Session, filters: AllRequestsFilters): Promise<RequestPage> {
+  return apiJson<RequestPage>(session, withQuery('/api/requests', { ...filters, page_size: REQUESTS_PAGE_SIZE }))
 }

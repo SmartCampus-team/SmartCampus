@@ -1,6 +1,7 @@
 // Détail d'une demande (SC-36, EF-REQ-05, RG-14) : type, description, statut, dates, pièces jointes
 // et réponse de la scolarité. L'étudiant n'ouvre que ses demandes (l'API répond 404 sinon) et
 // n'a aucun bouton pour changer le statut ; l'agent de scolarité ouvre toutes les demandes.
+// SC-37 : l'agent y arrive depuis « Toutes les demandes » ou « Demandes en attente ».
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
@@ -52,13 +53,14 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
     return <StatusPage title="Demande introuvable" message="Cette demande n'existe pas ou ne vous appartient pas." />
   }
 
-  const backTo = back && back.startsWith('/demandes') ? back : '/demandes'
+  const home = isRegistrar ? '/scolarite/demandes' : '/demandes'
+  const backTo = back && back.startsWith(home) ? back : home
 
   return (
     <>
       <Link to={backTo} className="back-link">
         <ChevronLeftIcon />
-        Retour à mes demandes
+        {isRegistrar ? 'Retour aux demandes' : 'Retour à mes demandes'}
       </Link>
 
       {error && (

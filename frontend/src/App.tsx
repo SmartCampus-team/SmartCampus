@@ -4,6 +4,7 @@ import { canBook } from './api/bookings'
 import { loadSession, saveSession, type Session, type SessionUser } from './auth/session'
 import AppLayout from './components/AppLayout'
 import AccountsPage from './pages/AccountsPage'
+import AllRequestsPage, { ALL_REQUESTS_PATH, PENDING_REQUESTS_PATH } from './pages/AllRequestsPage'
 import EquipmentPage from './pages/EquipmentPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
@@ -38,6 +39,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // SC-35 : « Mes demandes », réservé à l'étudiant (l'API répond 403 aux autres rôles)
     if (session.user.role !== 'etudiant') return <Forbidden />
     return <MyRequestsPage session={session} location={location} />
+  }
+  if (path === ALL_REQUESTS_PATH || path === PENDING_REQUESTS_PATH) {
+    // SC-37 : toutes les demandes et les demandes en attente, pour l'agent de scolarité (l'API répond 403 sinon)
+    if (session.user.role !== 'scolarite') return <Forbidden />
+    return <AllRequestsPage session={session} location={location} pending={path === PENDING_REQUESTS_PATH} />
   }
   if (path === '/demandes/nouvelle') {
     // SC-34 : seul l'étudiant dépose une demande ; l'API refuse aussi les autres rôles (403)

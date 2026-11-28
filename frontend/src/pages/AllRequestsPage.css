@@ -1,0 +1,87 @@
+/* Demandes de la scolarité (SC-37) : deux vues, filtres, tableau paginé */
+
+.requests-views {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--sc-line);
+}
+
+.requests-views a {
+  padding: 0.55rem 0.9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--sc-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.requests-views a:hover {
+  color: var(--sc-ink);
+}
+
+.requests-views a[aria-current='page'] {
+  border-bottom-color: var(--sc-blue);
+  color: var(--sc-blue);
+}
+
+.requests-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.requests-filters .field {
+  margin: 0;
+}
+
+.requests-filters-wide {
+  grid-column: span 2;
+}
+
+.requests-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.requests-total {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sc-muted);
+}
+
+.requests-table td {
+  vertical-align: middle;
+}
+
+.requests-table a {
+  color: var(--sc-blue);
+  text-decoration: none;
+}
+
+.requests-table a:hover {
+  text-decoration: underline;
+}
+
+.requests-email {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.requests-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}
+
+@media (max-width: 560px) {
+  .requests-filters-wide {
+    grid-column: auto;
+  }
+}
