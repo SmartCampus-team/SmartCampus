@@ -1,6 +1,7 @@
 """Demandes administratives : dépôt (SC-34 : EF-REQ-01, EF-REQ-02, RG-13), « Mes demandes »
-(SC-35 : EF-REQ-04, RG-14) et détail (SC-36 : EF-REQ-05, RG-14)."""
+(SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14) et liste de la scolarité (SC-37 : EF-REQ-08)."""
 
+from datetime import date as Date
 from datetime import datetime
 from typing import Annotated
 
@@ -20,6 +21,8 @@ router = APIRouter(prefix="/api/requests", tags=["requests"])
 Student = Annotated[User, Depends(require_roles(Role.ETUDIANT))]
 # Le détail : l'étudiant pour ses demandes, l'agent de scolarité pour toutes (SC-36)
 Viewer = Annotated[User, Depends(require_roles(Role.ETUDIANT, Role.SCOLARITE))]
+# Toutes les demandes : l'agent de scolarité seulement (SC-37, ENF-03)
+Registrar = Annotated[User, Depends(require_roles(Role.SCOLARITE))]
 Db = Annotated[Session, Depends(get_db)]
 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
@@ -64,6 +67,43 @@ class RequestSummaryOut(BaseModel):
     status: RequestStatus
     created_at: datetime
     updated_at: datetime
+
+
+class RequestListItemOut(RequestSummaryOut):
+    student: RequestStudentOut
+
+
+class RequestPageOut(BaseModel):
+    """Une page de « Toutes les demandes » ; total = toutes pages confondues."""
+
+    items: list[RequestListItemOut]
+    total: int
+    page: int
+    page_size: int
+
+
+@router.get("", response_model=RequestPageOut)
+def all_requests(
+    _: Registrar,
+    db: Db,
+    q: Annotated[str | None, Query(max_length=120, description="Numéro ou e-mail de l'étudiant")] = None,
+    request_status: Annotated[RequestStatus | None, Query(alias="status")] = None,
+    request_type: Annotated[RequestType | None, Query(alias="type")] = None,
+    date_from: Annotated[Date | None, Query(description="Déposée ce jour ou après")] = None,
+    date_to: Annotated[Date | None, Query(description="Déposée ce jour ou avant")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> RequestPageOut:
+    """Toutes les demandes, la plus ancienne d'abord (pour traiter d'abord les plus anciennes).
+
+    « Demandes en attente » : status=en_attente. 403 pour un autre rôle que la scolarité.
+    """
+    filters = RequestFilters(
+        query=q, status=request_status, request_type=request_type, date_from=date_from, date_to=date_to
+    )
+    result = request_service.list_all(db, filters, page, page_size)
+    items = [RequestListItemOut.model_validate(item) for item in result.items]
+    return RequestPageOut(items=items, total=result.total, page=page, page_size=page_size)
 
 
 @router.get("/me", response_model=list[RequestSummaryOut])

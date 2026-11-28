@@ -9,11 +9,15 @@ jamais d'un paramètre : un étudiant ne voit que ses demandes.
 SC-36 (EF-REQ-05, RG-14) : le détail d'une demande. Un étudiant n'ouvre que les siennes : pour
 une autre, même existante, l'API répond 404, comme si elle n'existait pas. L'agent de scolarité
 ouvre toutes les demandes.
+
+SC-37 (EF-REQ-08) : l'agent de scolarité consulte toutes les demandes, les recherche par numéro
+ou par e-mail de l'étudiant, les filtre par date, statut et type ; la plus ancienne d'abord.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date, time, timedelta
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 from src.models.admin_request import REQUEST_NUMBER_SEQ, AdminRequest, RequestStatus, RequestType
@@ -54,6 +58,8 @@ class RequestFilters:
     query: str | None = None  # numéro, ou partie du numéro : « 00042 »
     status: RequestStatus | None = None
     request_type: RequestType | None = None
+    date_from: date | None = None  # déposée ce jour ou après (SC-37)
+    date_to: date | None = None  # déposée ce jour ou avant
 
 
 def apply_filters(statement: Select, filters: RequestFilters) -> Select:
@@ -63,6 +69,12 @@ def apply_filters(statement: Select, filters: RequestFilters) -> Select:
         statement = statement.where(AdminRequest.status == filters.status)
     if filters.request_type:
         statement = statement.where(AdminRequest.request_type == filters.request_type)
+    # Dates de dépôt à l'heure du campus, bornes comprises
+    if filters.date_from:
+        statement = statement.where(AdminRequest.created_at >= campus_clock.at(filters.date_from, time(0)))
+    if filters.date_to:
+        day_after = filters.date_to + timedelta(days=1)
+        statement = statement.where(AdminRequest.created_at < campus_clock.at(day_after, time(0)))
     return statement
 
 
@@ -79,3 +91,26 @@ def get_request(db: Session, user: User, request_id: int) -> AdminRequest:
     if request is None or (user.role != Role.SCOLARITE and request.student_id != user.id):
         raise ServiceError(404, REQUEST_NOT_FOUND)
     return request
+
+
+@dataclass
+class RequestPage:
+    items: list[AdminRequest]
+    total: int  # nombre de demandes qui correspondent aux filtres, toutes pages confondues
+
+
+def list_all(db: Session, filters: RequestFilters, page: int, page_size: int) -> RequestPage:
+    """Toutes les demandes (scolarité), la plus ancienne d'abord, une page à la fois.
+
+    La recherche porte sur le numéro ou sur l'e-mail de l'étudiant.
+    """
+    statement = select(AdminRequest).join(User, User.id == AdminRequest.student_id)
+    statement = apply_filters(statement, replace(filters, query=None))
+    if filters.query and filters.query.strip():
+        pattern = f"%{filters.query.strip()}%"
+        statement = statement.where(or_(AdminRequest.number.ilike(pattern), User.email.ilike(pattern)))
+    total = db.scalar(select(func.count()).select_from(statement.subquery()))
+    items = db.scalars(
+        statement.order_by(AdminRequest.created_at, AdminRequest.id).offset((page - 1) * page_size).limit(page_size)
+    )
+    return RequestPage(items=list(items), total=total)
