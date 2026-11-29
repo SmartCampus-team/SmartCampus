@@ -2,14 +2,15 @@
 // et réponse de la scolarité. L'étudiant n'ouvre que ses demandes (l'API répond 404 sinon) et
 // n'a aucun bouton pour changer le statut ; l'agent de scolarité ouvre toutes les demandes.
 // SC-37 : l'agent y arrive depuis « Toutes les demandes » ou « Demandes en attente ».
+// SC-38 : panneau « Traitement » de l'agent, avec « Prendre en charge » pour une demande en attente.
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
-import { fetchRequest, formatDateTime, REQUEST_TYPE_LABELS, type AdminRequest } from '../api/requests'
+import { fetchRequest, formatDateTime, REQUEST_TYPE_LABELS, takeRequest, type AdminRequest } from '../api/requests'
 import type { Session } from '../auth/session'
 import RequestStatusBadge from '../components/RequestStatusBadge'
-import { ChevronLeftIcon } from '../components/icons'
+import { CheckIcon, ChevronLeftIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
 import StatusPage from './StatusPage'
 import './RequestDetailPage.css'
@@ -30,6 +31,25 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isRegistrar = session.user.role === 'scolarite'
+  // Actions de la scolarité (SC-38) : message de réussite ou d'erreur, bouton occupé
+  const [message, setMessage] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  /** Lance une action de la scolarité et affiche la demande renvoyée par l'API. */
+  async function act(action: () => Promise<AdminRequest>, success: string) {
+    setBusy(true)
+    setMessage(null)
+    setActionError(null)
+    try {
+      setRequest(await action())
+      setMessage(success)
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -100,6 +120,12 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                   <dt>Dernière mise à jour</dt>
                   <dd>{formatDateTime(request.updated_at)}</dd>
                 </div>
+                {request.agent && (
+                  <div>
+                    <dt>Agent responsable</dt>
+                    <dd>{request.agent.full_name}</dd>
+                  </div>
+                )}
                 {isRegistrar && (
                   <div>
                     <dt>Étudiant</dt>
@@ -115,6 +141,41 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
             </section>
 
             <div className="request-side">
+              {isRegistrar && (
+                <section className="panel request-actions" aria-labelledby="request-actions-title">
+                  <h2 id="request-actions-title" className="panel-title">
+                    Traitement
+                  </h2>
+                  {message && (
+                    <p className="notice notice-success" role="status">
+                      {message}
+                    </p>
+                  )}
+                  {actionError && (
+                    <p className="notice notice-error" role="alert">
+                      {actionError}
+                    </p>
+                  )}
+                  {request.status === 'en_attente' && (
+                    <button
+                      type="button"
+                      className="button-primary"
+                      disabled={busy}
+                      onClick={() =>
+                        act(
+                          () => takeRequest(session, request.id),
+                          "Demande prise en charge : vous en êtes l'agent responsable.",
+                        )
+                      }
+                    >
+                      <CheckIcon />
+                      Prendre en charge
+                    </button>
+                  )}
+                  {request.status !== 'en_attente' && <p className="request-empty">Aucune action pour ce statut.</p>}
+                </section>
+              )}
+
               <section className="panel" aria-labelledby="request-answer-title">
                 <h2 id="request-answer-title" className="panel-title">
                   Réponse de la scolarité
