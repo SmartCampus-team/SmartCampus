@@ -58,6 +58,7 @@ export interface AdminRequest {
   created_at: string // date de dépôt
   updated_at: string // dernière mise à jour
   student: RequestStudent
+  agent: RequestStudent | null // agent responsable, depuis la prise en charge (SC-38)
 }
 
 export interface RequestInput {
@@ -121,4 +122,11 @@ export const REQUESTS_PAGE_SIZE = 20
 /** Toutes les demandes, la plus ancienne d'abord ; q cherche dans le numéro et l'e-mail de l'étudiant. */
 export function fetchAllRequests(session: Session, filters: AllRequestsFilters): Promise<RequestPage> {
   return apiJson<RequestPage>(session, withQuery('/api/requests', { ...filters, page_size: REQUESTS_PAGE_SIZE }))
+}
+
+// Traitement par la scolarité (SC-38) : chaque action renvoie la demande à jour
+
+/** Prise en charge : En attente → En cours de traitement ; l'agent connecté devient responsable. */
+export function takeRequest(session: Session, id: number): Promise<AdminRequest> {
+  return apiJson<AdminRequest>(session, `/api/requests/${id}/take`, 'POST')
 }

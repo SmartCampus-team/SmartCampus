@@ -1,5 +1,6 @@
 """Demandes administratives : dépôt (SC-34 : EF-REQ-01, EF-REQ-02, RG-13), « Mes demandes »
-(SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14) et liste de la scolarité (SC-37 : EF-REQ-08)."""
+(SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14), liste de la scolarité (SC-37 : EF-REQ-08)
+et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13)."""
 
 from datetime import date as Date
 from datetime import datetime
@@ -13,7 +14,7 @@ from src.api.deps import require_roles
 from src.database import get_db
 from src.models.admin_request import AdminRequest, RequestStatus, RequestType
 from src.models.user import Role, User
-from src.services import request_service
+from src.services import request_service, request_workflow
 from src.services.request_service import RequestFilters
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
@@ -54,6 +55,7 @@ class RequestOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     student: RequestStudentOut
+    agent: RequestStudentOut | None  # agent responsable, depuis la prise en charge (SC-38)
 
 
 class RequestSummaryOut(BaseModel):
@@ -132,3 +134,12 @@ def create_request(body: RequestCreate, student: Student, db: Db) -> AdminReques
 def get_request(request_id: int, user: Viewer, db: Db) -> AdminRequest:
     """Le détail d'une demande ; 404 pour la demande d'un autre étudiant, même en modifiant l'URL."""
     return request_service.get_request(db, user, request_id)
+
+
+@router.post("/{request_id}/take", response_model=RequestOut)
+def take_request(request_id: int, agent: Registrar, db: Db) -> AdminRequest:
+    """Prise en charge : En attente → En cours de traitement ; l'agent connecté devient responsable.
+
+    409 : la demande n'est plus « En attente » (transition absente du tableau 13).
+    """
+    return request_workflow.take(db, agent, request_id)

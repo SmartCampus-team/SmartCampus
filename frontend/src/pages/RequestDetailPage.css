@@ -70,3 +70,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Traitement par la scolarité (SC-38) */
+.request-actions .notice {
+  margin: 0 0 0.75rem;
+}
+
+.request-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
