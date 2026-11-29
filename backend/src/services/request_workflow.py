@@ -1,0 +1,74 @@
+"""Cycle de vie d'une demande administrative (SC-38 : EF-REQ-09, RG-13).
+
+Toutes les transitions passent par transition(), qui applique le tableau 13 du cahier des charges :
+une transition absente du tableau (par exemple En attente → Acceptée) est refusée avec une erreur 409.
+Chaque transition change la date de mise à jour.
+
+    En attente ──prise en charge──▶ En cours de traitement ──acceptation──▶ Acceptée ──clôture──▶ Terminée
+                                       │      ▲            └──refus──▶ Refusée
+                         compléments   ▼      │  l'étudiant complète
+                              Informations complémentaires demandées
+
+La demande est verrouillée pendant la transition (SELECT … FOR UPDATE) : deux agents qui cliquent
+en même temps ne peuvent pas la prendre en charge tous les deux.
+"""
+
+from sqlalchemy.orm import Session
+
+from src.models.admin_request import AdminRequest, RequestStatus
+from src.models.user import User
+from src.services import campus_clock, request_service
+from src.services.common import ServiceError
+
+S = RequestStatus
+
+# Tableau 13 : statut actuel → statuts possibles ensuite. Refusée et Terminée sont des statuts finaux.
+TRANSITIONS: dict[RequestStatus, frozenset[RequestStatus]] = {
+    S.EN_ATTENTE: frozenset({S.EN_COURS}),  # prise en charge (SC-38)
+    S.EN_COURS: frozenset({S.ACCEPTEE, S.REFUSEE, S.INFOS_DEMANDEES}),  # décision (SC-40), compléments (SC-41)
+    S.INFOS_DEMANDEES: frozenset({S.EN_COURS}),  # l'étudiant complète sa demande (SC-42)
+    S.ACCEPTEE: frozenset({S.TERMINEE}),  # clôture une fois le document remis (SC-43)
+    S.REFUSEE: frozenset(),
+    S.TERMINEE: frozenset(),
+}
+
+LABELS = {
+    S.EN_ATTENTE: "En attente",
+    S.EN_COURS: "En cours de traitement",
+    S.INFOS_DEMANDEES: "Informations complémentaires demandées",
+    S.ACCEPTEE: "Acceptée",
+    S.REFUSEE: "Refusée",
+    S.TERMINEE: "Terminée",
+}
+
+FORBIDDEN = "Transition impossible : « {current} » → « {target} »."
+ALREADY = "La demande est déjà « {current} »."
+
+
+def lock(db: Session, user: User, request_id: int) -> AdminRequest:
+    """La demande, verrouillée jusqu'à la fin de la transaction ; 404 comme pour le détail (SC-36)."""
+    request = request_service.get_request(db, user, request_id)
+    db.refresh(request, with_for_update=True)  # relit le statut à jour sous verrou
+    return request
+
+
+def transition(db: Session, request: AdminRequest, target: RequestStatus, actor: User) -> None:
+    """Fait passer la demande au statut `target` si le tableau 13 le permet ; 409 sinon.
+
+    N'enregistre pas : l'appelant complète la demande (agent, décision…) puis valide (commit).
+    """
+    if target == request.status:
+        raise ServiceError(409, ALREADY.format(current=LABELS[target]))
+    if target not in TRANSITIONS[request.status]:
+        raise ServiceError(409, FORBIDDEN.format(current=LABELS[request.status], target=LABELS[target]))
+    request.status = target
+    request.updated_at = campus_clock.now()
+
+
+def take(db: Session, agent: User, request_id: int) -> AdminRequest:
+    """Prise en charge (SC-38) : En attente → En cours de traitement ; l'agent devient responsable."""
+    request = lock(db, agent, request_id)
+    transition(db, request, S.EN_COURS, agent)
+    request.agent = agent
+    db.commit()
+    return request

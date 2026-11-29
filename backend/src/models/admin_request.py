@@ -4,6 +4,8 @@ Chaque demande reçoit un numéro DA-AAAA-NNNNN : AAAA est l'année du dépôt, 
 séquence PostgreSQL request_number_seq. La séquence ne repart pas à 1 chaque année : deux dépôts
 simultanés, même sur deux réplicas de l'API, reçoivent deux numéros différents, et un numéro
 n'est jamais réutilisé.
+
+SC-38 : l'agent de scolarité qui prend la demande en charge en devient l'agent responsable.
 """
 
 import enum
@@ -70,5 +72,8 @@ class AdminRequest(Base):
     # Date de dépôt, et date de dernière mise à jour (changée à chaque transition)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Agent responsable, depuis la prise en charge (SC-38)
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
     student: Mapped[User] = relationship(foreign_keys=[student_id])
+    agent: Mapped[User | None] = relationship(foreign_keys=[agent_id])
