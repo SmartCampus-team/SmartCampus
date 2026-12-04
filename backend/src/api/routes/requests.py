@@ -1,6 +1,7 @@
 """Demandes administratives : dépôt (SC-34 : EF-REQ-01, EF-REQ-02, RG-13), « Mes demandes »
 (SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14), liste de la scolarité (SC-37 : EF-REQ-08)
-et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique des statuts (SC-39 : EF-REQ-13).
+et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique des statuts (SC-39 : EF-REQ-13),
+décision : acceptation ou refus motivé (SC-40 : EF-REQ-11, RG-15, ENF-18).
 
 Aucune route ne modifie ni ne supprime une ligne d'historique."""
 
@@ -8,7 +9,7 @@ from datetime import date as Date
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
@@ -58,6 +59,10 @@ class RequestOut(BaseModel):
     updated_at: datetime
     student: RequestStudentOut
     agent: RequestStudentOut | None  # agent responsable, depuis la prise en charge (SC-38)
+    # Décision (SC-40) : réponse visible par l'étudiant, date et agent
+    response: str | None
+    decided_at: datetime | None
+    decided_by: RequestStudentOut | None
 
 
 class RequestSummaryOut(BaseModel):
@@ -178,3 +183,30 @@ def take_request(request_id: int, agent: Registrar, db: Db) -> RequestDetailOut:
     409 : la demande n'est plus « En attente » (transition absente du tableau 13).
     """
     return detail_out(db, request_workflow.take(db, agent, request_id))
+
+
+def client_ip(http: Request) -> str | None:
+    return http.client.host if http.client else None
+
+
+class DecisionIn(BaseModel):
+    """Réponse visible par l'étudiant : facultative pour une acceptation, motif obligatoire pour un refus."""
+
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
+@router.post("/{request_id}/accept", response_model=RequestDetailOut)
+def accept_request(
+    request_id: int, agent: Registrar, db: Db, http: Request, body: DecisionIn | None = None
+) -> RequestDetailOut:
+    """Acceptation : En cours de traitement → Acceptée ; message facultatif pour l'étudiant."""
+    comment = body.comment if body else None
+    request = request_workflow.decide(db, agent, request_id, True, comment, ip=client_ip(http))
+    return detail_out(db, request)
+
+
+@router.post("/{request_id}/refuse", response_model=RequestDetailOut)
+def refuse_request(request_id: int, body: DecisionIn, agent: Registrar, db: Db, http: Request) -> RequestDetailOut:
+    """Refus : En cours de traitement → Refusée, statut final. 422 sans motif (RG-15)."""
+    request = request_workflow.decide(db, agent, request_id, False, body.comment, ip=client_ip(http))
+    return detail_out(db, request)

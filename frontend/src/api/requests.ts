@@ -1,6 +1,6 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
 // (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05), liste de la scolarité (SC-37, EF-REQ-08),
-// traitement (SC-38) et historique des statuts (SC-39, EF-REQ-13).
+// traitement (SC-38), historique des statuts (SC-39, EF-REQ-13) et décision (SC-40, EF-REQ-11).
 
 import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -60,6 +60,10 @@ export interface AdminRequest {
   updated_at: string // dernière mise à jour
   student: RequestStudent
   agent: RequestStudent | null // agent responsable, depuis la prise en charge (SC-38)
+  // Décision (SC-40) : réponse visible par l'étudiant (motif d'un refus), date et agent
+  response: string | null
+  decided_at: string | null
+  decided_by: RequestStudent | null
 }
 
 export interface RequestInput {
@@ -146,3 +150,16 @@ export function fetchAllRequests(session: Session, filters: AllRequestsFilters):
 export function takeRequest(session: Session, id: number): Promise<RequestDetail> {
   return apiJson<RequestDetail>(session, `/api/requests/${id}/take`, 'POST')
 }
+
+/** Acceptation (SC-40) : En cours de traitement → Acceptée ; message facultatif pour l'étudiant. */
+export function acceptRequest(session: Session, id: number, comment: string): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/accept`, 'POST', { comment })
+}
+
+/** Refus (SC-40, RG-15) : motif obligatoire, visible par l'étudiant ; Refusée est un statut final. */
+export function refuseRequest(session: Session, id: number, comment: string): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/refuse`, 'POST', { comment })
+}
+
+/** Longueur maximale d'un commentaire de la scolarité (motif, message). */
+export const MAX_COMMENT = 1000

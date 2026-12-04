@@ -14,6 +14,9 @@ en même temps ne peuvent pas la prendre en charge tous les deux.
 
 SC-39 (EF-REQ-13) : chaque transition écrit une ligne d'historique (ancien statut, nouveau statut,
 commentaire, auteur, date). Le dépôt écrit la première (request_service.create_request).
+
+SC-40 (EF-REQ-11, RG-15) : la décision (acceptation ou refus) enregistre la réponse, sa date et
+l'agent, et écrit une ligne dans AuditLog. Un refus sans motif est bloqué.
 """
 
 from sqlalchemy.orm import Session
@@ -21,7 +24,7 @@ from sqlalchemy.orm import Session
 from src.models.admin_request import AdminRequest, RequestStatus
 from src.models.request_history import RequestHistory
 from src.models.user import User
-from src.services import campus_clock, request_service
+from src.services import audit_service, campus_clock, request_service
 from src.services.common import ServiceError
 
 S = RequestStatus
@@ -47,6 +50,7 @@ LABELS = {
 
 FORBIDDEN = "Transition impossible : « {current} » → « {target} »."
 ALREADY = "La demande est déjà « {current} »."
+REFUSAL_REASON_REQUIRED = "Indiquez le motif du refus : l'étudiant le verra sur sa demande."
 
 
 def lock(db: Session, user: User, request_id: int) -> AdminRequest:
@@ -81,5 +85,32 @@ def take(db: Session, agent: User, request_id: int) -> AdminRequest:
     request = lock(db, agent, request_id)
     transition(db, request, S.EN_COURS, agent)
     request.agent = agent
+    db.commit()
+    return request
+
+
+def clean_comment(comment: str | None) -> str | None:
+    """Commentaire sans espaces autour ; None s'il est vide."""
+    return (comment or "").strip() or None
+
+
+def decide(
+    db: Session, agent: User, request_id: int, accepted: bool, comment: str | None = None, ip: str | None = None
+) -> AdminRequest:
+    """Décision (SC-40) : En cours de traitement → Acceptée ou Refusée.
+
+    Le commentaire est la réponse visible par l'étudiant : facultatif pour une acceptation,
+    obligatoire pour un refus (RG-15, 422 sinon). Date de décision, agent et AuditLog enregistrés.
+    """
+    comment = clean_comment(comment)
+    if not accepted and comment is None:
+        raise ServiceError(422, REFUSAL_REASON_REQUIRED)
+    request = lock(db, agent, request_id)
+    transition(db, request, S.ACCEPTEE if accepted else S.REFUSEE, agent, comment)
+    request.response = comment
+    request.decided_at = request.updated_at
+    request.decided_by = agent
+    action = "REQUEST_ACCEPTED" if accepted else "REQUEST_REFUSED"
+    audit_service.record(db, action, actor=agent, target=request.number, ip=ip)
     db.commit()
     return request
