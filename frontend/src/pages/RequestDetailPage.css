@@ -1,5 +1,5 @@
-/* Détail d'une demande (SC-36) : la demande à gauche, réponse et pièces à droite ;
-   une seule colonne sur téléphone */
+/* Détail d'une demande (SC-36) : la demande et son historique (SC-39) à gauche, réponse et pièces
+   à droite ; une seule colonne sur téléphone */
 
 .request-head h1 {
   display: flex;
@@ -23,6 +23,7 @@
   margin-bottom: 0;
 }
 
+.request-column,
 .request-side {
   display: grid;
   gap: 1.5rem;

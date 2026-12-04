@@ -1,0 +1,86 @@
+/* Frise de l'historique (SC-39) : un trait vertical, un point de la couleur du nouveau statut */
+
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 1.1rem 1.6rem;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+/* Trait qui relie les points, sauf après le dernier (le dépôt) */
+.timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 0.9rem;
+  bottom: -0.1rem;
+  left: 0.36rem;
+  width: 2px;
+  background: var(--sc-line-soft);
+}
+
+.timeline-dot {
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--sc-muted);
+  box-shadow: 0 0 0 1px var(--sc-line);
+}
+
+.timeline-item.is-en_attente .timeline-dot {
+  background: var(--sc-warning);
+}
+
+.timeline-item.is-en_cours .timeline-dot {
+  background: var(--sc-blue);
+}
+
+.timeline-item.is-infos_demandees .timeline-dot {
+  background: #6b21a8;
+}
+
+.timeline-item.is-acceptee .timeline-dot {
+  background: var(--sc-success);
+}
+
+.timeline-item.is-refusee .timeline-dot {
+  background: var(--sc-danger);
+}
+
+.timeline-item.is-terminee .timeline-dot {
+  background: var(--sc-neutral);
+}
+
+.timeline-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sc-ink);
+}
+
+.timeline-meta {
+  margin: 0.1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sc-muted);
+}
+
+.timeline-comment {
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--sc-line);
+  border-radius: 0 var(--sc-radius-control) var(--sc-radius-control) 0;
+  background: var(--sc-hover);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

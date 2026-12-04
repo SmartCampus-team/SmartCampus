@@ -12,13 +12,15 @@ ouvre toutes les demandes.
 
 SC-37 (EF-REQ-08) : l'agent de scolarité consulte toutes les demandes, les recherche par numéro
 ou par e-mail de l'étudiant, les filtre par date, statut et type ; la plus ancienne d'abord.
+
+SC-39 (EF-REQ-13) : l'historique d'une demande, du plus récent au plus ancien.
 """
 
 from dataclasses import dataclass, replace
 from datetime import date, time, timedelta
 
 from sqlalchemy import Select, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from src.models.admin_request import REQUEST_NUMBER_SEQ, AdminRequest, RequestStatus, RequestType
 from src.models.request_history import RequestHistory
@@ -114,3 +116,14 @@ def list_all(db: Session, filters: RequestFilters, page: int, page_size: int) ->
         statement.order_by(AdminRequest.created_at, AdminRequest.id).offset((page - 1) * page_size).limit(page_size)
     )
     return RequestPage(items=list(items), total=total)
+
+
+def list_history(db: Session, request: AdminRequest) -> list[RequestHistory]:
+    """Les changements de statut de la demande, le plus récent d'abord ; jamais modifiés ni supprimés."""
+    statement = (
+        select(RequestHistory)
+        .where(RequestHistory.request_id == request.id)
+        .options(selectinload(RequestHistory.author))
+        .order_by(RequestHistory.created_at.desc(), RequestHistory.id.desc())
+    )
+    return list(db.scalars(statement))

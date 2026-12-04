@@ -1,6 +1,8 @@
 """Demandes administratives : dépôt (SC-34 : EF-REQ-01, EF-REQ-02, RG-13), « Mes demandes »
 (SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14), liste de la scolarité (SC-37 : EF-REQ-08)
-et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13)."""
+et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique des statuts (SC-39 : EF-REQ-13).
+
+Aucune route ne modifie ni ne supprime une ligne d'historique."""
 
 from datetime import date as Date
 from datetime import datetime
@@ -130,16 +132,49 @@ def create_request(body: RequestCreate, student: Student, db: Db) -> AdminReques
     return request_service.create_request(db, student, body.request_type, body.description)
 
 
-@router.get("/{request_id}", response_model=RequestOut)
-def get_request(request_id: int, user: Viewer, db: Db) -> AdminRequest:
-    """Le détail d'une demande ; 404 pour la demande d'un autre étudiant, même en modifiant l'URL."""
-    return request_service.get_request(db, user, request_id)
+class HistoryAuthorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    full_name: str
+    role: Role
 
 
-@router.post("/{request_id}/take", response_model=RequestOut)
-def take_request(request_id: int, agent: Registrar, db: Db) -> AdminRequest:
+class HistoryLineOut(BaseModel):
+    """Un changement de statut : ancien statut (aucun pour le dépôt), nouveau, commentaire, auteur, date."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    from_status: RequestStatus | None
+    to_status: RequestStatus
+    comment: str | None
+    author: HistoryAuthorOut
+    created_at: datetime
+
+
+class RequestDetailOut(RequestOut):
+    history: list[HistoryLineOut]  # le plus récent d'abord (SC-39)
+
+
+def detail_out(db: Session, request: AdminRequest) -> RequestDetailOut:
+    """La demande et son historique : renvoyés par le détail et par chaque action de la scolarité."""
+    history = [HistoryLineOut.model_validate(line) for line in request_service.list_history(db, request)]
+    return RequestDetailOut(**RequestOut.model_validate(request).model_dump(), history=history)
+
+
+@router.get("/{request_id}", response_model=RequestDetailOut)
+def get_request(request_id: int, user: Viewer, db: Db) -> RequestDetailOut:
+    """Le détail d'une demande et son historique, le plus récent d'abord.
+
+    404 pour la demande d'un autre étudiant, même en modifiant l'URL (SC-36).
+    """
+    return detail_out(db, request_service.get_request(db, user, request_id))
+
+
+@router.post("/{request_id}/take", response_model=RequestDetailOut)
+def take_request(request_id: int, agent: Registrar, db: Db) -> RequestDetailOut:
     """Prise en charge : En attente → En cours de traitement ; l'agent connecté devient responsable.
 
     409 : la demande n'est plus « En attente » (transition absente du tableau 13).
     """
-    return request_workflow.take(db, agent, request_id)
+    return detail_out(db, request_workflow.take(db, agent, request_id))
