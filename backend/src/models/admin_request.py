@@ -74,6 +74,12 @@ class AdminRequest(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Agent responsable, depuis la prise en charge (SC-38)
     agent_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    # Décision de la scolarité (SC-40) : réponse visible par l'étudiant (motif obligatoire pour un refus),
+    # date de la décision et agent qui l'a prise
+    response: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
     student: Mapped[User] = relationship(foreign_keys=[student_id])
     agent: Mapped[User | None] = relationship(foreign_keys=[agent_id])
+    decided_by: Mapped[User | None] = relationship(foreign_keys=[decided_by_id])
