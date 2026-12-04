@@ -1,7 +1,8 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
-// (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05) et liste de la scolarité (SC-37, EF-REQ-08).
+// (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05), liste de la scolarité (SC-37, EF-REQ-08),
+// traitement (SC-38) et historique des statuts (SC-39, EF-REQ-13).
 
-import type { Session } from '../auth/session'
+import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
 import { apiJson } from './client'
 
@@ -93,9 +94,24 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('fr-FR')
 }
 
+/** Un changement de statut (SC-39) ; `from_status` est absent pour le dépôt. */
+export interface HistoryLine {
+  id: number
+  from_status: RequestStatus | null
+  to_status: RequestStatus
+  comment: string | null
+  author: { full_name: string; role: Role }
+  created_at: string
+}
+
+/** La demande et son historique, le plus récent d'abord. */
+export interface RequestDetail extends AdminRequest {
+  history: HistoryLine[]
+}
+
 /** Détail d'une demande (SC-36) : 404 pour la demande d'un autre étudiant. */
-export function fetchRequest(session: Session, id: number): Promise<AdminRequest> {
-  return apiJson<AdminRequest>(session, `/api/requests/${id}`)
+export function fetchRequest(session: Session, id: number): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}`)
 }
 
 // Toutes les demandes, pour la scolarité (SC-37, EF-REQ-08)
@@ -124,9 +140,9 @@ export function fetchAllRequests(session: Session, filters: AllRequestsFilters):
   return apiJson<RequestPage>(session, withQuery('/api/requests', { ...filters, page_size: REQUESTS_PAGE_SIZE }))
 }
 
-// Traitement par la scolarité (SC-38) : chaque action renvoie la demande à jour
+// Traitement par la scolarité (SC-38) : chaque action renvoie la demande à jour, avec son historique (SC-39)
 
 /** Prise en charge : En attente → En cours de traitement ; l'agent connecté devient responsable. */
-export function takeRequest(session: Session, id: number): Promise<AdminRequest> {
-  return apiJson<AdminRequest>(session, `/api/requests/${id}/take`, 'POST')
+export function takeRequest(session: Session, id: number): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/take`, 'POST')
 }

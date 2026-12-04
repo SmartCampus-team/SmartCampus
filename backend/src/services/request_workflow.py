@@ -11,11 +11,15 @@ Chaque transition change la date de mise à jour.
 
 La demande est verrouillée pendant la transition (SELECT … FOR UPDATE) : deux agents qui cliquent
 en même temps ne peuvent pas la prendre en charge tous les deux.
+
+SC-39 (EF-REQ-13) : chaque transition écrit une ligne d'historique (ancien statut, nouveau statut,
+commentaire, auteur, date). Le dépôt écrit la première (request_service.create_request).
 """
 
 from sqlalchemy.orm import Session
 
 from src.models.admin_request import AdminRequest, RequestStatus
+from src.models.request_history import RequestHistory
 from src.models.user import User
 from src.services import campus_clock, request_service
 from src.services.common import ServiceError
@@ -52,17 +56,24 @@ def lock(db: Session, user: User, request_id: int) -> AdminRequest:
     return request
 
 
-def transition(db: Session, request: AdminRequest, target: RequestStatus, actor: User) -> None:
+def transition(
+    db: Session, request: AdminRequest, target: RequestStatus, actor: User, comment: str | None = None
+) -> None:
     """Fait passer la demande au statut `target` si le tableau 13 le permet ; 409 sinon.
 
-    N'enregistre pas : l'appelant complète la demande (agent, décision…) puis valide (commit).
+    Écrit la ligne d'historique (SC-39). N'enregistre pas : l'appelant complète la demande
+    (agent, décision…) puis valide (commit).
     """
     if target == request.status:
         raise ServiceError(409, ALREADY.format(current=LABELS[target]))
     if target not in TRANSITIONS[request.status]:
         raise ServiceError(409, FORBIDDEN.format(current=LABELS[request.status], target=LABELS[target]))
+    line = RequestHistory(request_id=request.id, from_status=request.status, to_status=target, comment=comment)
+    line.author_id = actor.id
+    line.created_at = campus_clock.now()
+    db.add(line)
     request.status = target
-    request.updated_at = campus_clock.now()
+    request.updated_at = line.created_at
 
 
 def take(db: Session, agent: User, request_id: int) -> AdminRequest:

@@ -3,13 +3,15 @@
 // n'a aucun bouton pour changer le statut ; l'agent de scolarité ouvre toutes les demandes.
 // SC-37 : l'agent y arrive depuis « Toutes les demandes » ou « Demandes en attente ».
 // SC-38 : panneau « Traitement » de l'agent, avec « Prendre en charge » pour une demande en attente.
+// SC-39 : historique des changements de statut, sous la demande, le plus récent en haut.
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
-import { fetchRequest, formatDateTime, REQUEST_TYPE_LABELS, takeRequest, type AdminRequest } from '../api/requests'
+import { fetchRequest, formatDateTime, REQUEST_TYPE_LABELS, takeRequest, type RequestDetail } from '../api/requests'
 import type { Session } from '../auth/session'
 import RequestStatusBadge from '../components/RequestStatusBadge'
+import RequestTimeline from '../components/RequestTimeline'
 import { CheckIcon, ChevronLeftIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
 import StatusPage from './StatusPage'
@@ -27,7 +29,7 @@ export function requestPath(id: number, back?: string): string {
 }
 
 export default function RequestDetailPage({ session, requestId, back }: Props) {
-  const [request, setRequest] = useState<AdminRequest | null>(null)
+  const [request, setRequest] = useState<RequestDetail | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isRegistrar = session.user.role === 'scolarite'
@@ -36,8 +38,8 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  /** Lance une action de la scolarité et affiche la demande renvoyée par l'API. */
-  async function act(action: () => Promise<AdminRequest>, success: string) {
+  /** Lance une action de la scolarité et affiche la demande renvoyée par l'API, historique compris. */
+  async function act(action: () => Promise<RequestDetail>, success: string) {
     setBusy(true)
     setMessage(null)
     setActionError(null)
@@ -103,42 +105,51 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
           </header>
 
           <div className="request-detail">
-            <section className="panel request-main" aria-labelledby="request-info-title">
-              <h2 id="request-info-title" className="panel-title">
-                Demande
-              </h2>
-              <dl className="request-facts">
-                <div>
-                  <dt>Type</dt>
-                  <dd>{REQUEST_TYPE_LABELS[request.request_type]}</dd>
-                </div>
-                <div>
-                  <dt>Déposée le</dt>
-                  <dd>{formatDateTime(request.created_at)}</dd>
-                </div>
-                <div>
-                  <dt>Dernière mise à jour</dt>
-                  <dd>{formatDateTime(request.updated_at)}</dd>
-                </div>
-                {request.agent && (
+            <div className="request-column">
+              <section className="panel request-main" aria-labelledby="request-info-title">
+                <h2 id="request-info-title" className="panel-title">
+                  Demande
+                </h2>
+                <dl className="request-facts">
                   <div>
-                    <dt>Agent responsable</dt>
-                    <dd>{request.agent.full_name}</dd>
+                    <dt>Type</dt>
+                    <dd>{REQUEST_TYPE_LABELS[request.request_type]}</dd>
                   </div>
-                )}
-                {isRegistrar && (
                   <div>
-                    <dt>Étudiant</dt>
-                    <dd>
-                      {request.student.full_name} ·{' '}
-                      <a href={`mailto:${request.student.email}`}>{request.student.email}</a>
-                    </dd>
+                    <dt>Déposée le</dt>
+                    <dd>{formatDateTime(request.created_at)}</dd>
                   </div>
-                )}
-              </dl>
-              <h3 className="request-subtitle">Description</h3>
-              <p className="request-description">{request.description}</p>
-            </section>
+                  <div>
+                    <dt>Dernière mise à jour</dt>
+                    <dd>{formatDateTime(request.updated_at)}</dd>
+                  </div>
+                  {request.agent && (
+                    <div>
+                      <dt>Agent responsable</dt>
+                      <dd>{request.agent.full_name}</dd>
+                    </div>
+                  )}
+                  {isRegistrar && (
+                    <div>
+                      <dt>Étudiant</dt>
+                      <dd>
+                        {request.student.full_name} ·{' '}
+                        <a href={`mailto:${request.student.email}`}>{request.student.email}</a>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <h3 className="request-subtitle">Description</h3>
+                <p className="request-description">{request.description}</p>
+              </section>
+
+              <section className="panel" aria-labelledby="request-history-title">
+                <h2 id="request-history-title" className="panel-title">
+                  Historique
+                </h2>
+                <RequestTimeline history={request.history} />
+              </section>
+            </div>
 
             <div className="request-side">
               {isRegistrar && (
