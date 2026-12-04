@@ -5,12 +5,14 @@
 // SC-38 : panneau « Traitement » de l'agent, avec « Prendre en charge » pour une demande en attente.
 // SC-39 : historique des changements de statut, sous la demande, le plus récent en haut.
 // SC-40 : « Accepter » et « Refuser » (motif obligatoire, confirmation) ; la réponse s'affiche pour l'étudiant.
+// SC-41 : « Demander des compléments » (commentaire obligatoire), affiché à l'étudiant dans « Réponse ».
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
 import {
   acceptRequest,
+  askForInfo,
   fetchRequest,
   formatDateTime,
   REQUEST_TYPE_LABELS,
@@ -21,7 +23,7 @@ import {
 import type { Session } from '../auth/session'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import RequestTimeline from '../components/RequestTimeline'
-import { CheckIcon, ChevronLeftIcon, CloseIcon } from '../components/icons'
+import { CheckIcon, ChevronLeftIcon, CloseIcon, InfoIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
 import RequestActionDialog, { type RequestAction } from './RequestActionDialog'
 import StatusPage from './StatusPage'
@@ -38,8 +40,28 @@ export function requestPath(id: number, back?: string): string {
   return withQuery(`/demandes/${id}`, { retour: back })
 }
 
-/** Réponse de la scolarité (SC-40) : décision, date, agent, puis le message ou le motif du refus. */
+/** Réponse de la scolarité (SC-40) : décision, date, agent, puis le message ou le motif du refus.
+ * SC-41 : tant que la scolarité attend des compléments, son dernier commentaire. */
 function Answer({ request }: { request: RequestDetail }) {
+  const asked =
+    request.status === 'infos_demandees'
+      ? request.history.find((line) => line.to_status === 'infos_demandees') // le plus récent d'abord
+      : undefined
+  if (asked) {
+    return (
+      <>
+        <p className="request-decision is-info">
+          <InfoIcon />
+          <span>
+            <strong>Informations complémentaires demandées</strong> le {formatDateTime(asked.created_at)} par{' '}
+            {asked.author.full_name}
+          </span>
+        </p>
+        <h3 className="request-subtitle">Ce qui manque</h3>
+        <p className="request-response">{asked.comment}</p>
+      </>
+    )
+  }
   if (!request.decided_at) return <p className="request-empty">La scolarité n'a pas encore répondu.</p>
   const refused = request.status === 'refusee' // Refusée est un statut final ; sinon Acceptée, puis Terminée
   return (
@@ -135,6 +157,23 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
       },
       success: "Demande refusée : l'étudiant voit le motif sur sa demande.",
       send: (comment) => refuseRequest(session, id, comment),
+    }
+  }
+
+  /** Compléments (SC-41, RG-15) : commentaire obligatoire, sans confirmation (la demande reprendra ensuite). */
+  function askInfoAction(id: number): RequestAction {
+    return {
+      title: 'Demander des compléments',
+      description: "La demande passera « Informations complémentaires demandées » jusqu'à la réponse de l'étudiant.",
+      label: 'Informations ou pièce attendues',
+      hint: "Visible par l'étudiant",
+      placeholder: "Ajoutez une copie de votre carte d'étudiant.",
+      required: true,
+      requiredMessage: "Précisez les informations ou la pièce attendues : l'étudiant verra ce commentaire.",
+      submitLabel: 'Envoyer la demande de compléments',
+      busyLabel: 'Envoi…',
+      success: "Compléments demandés : l'étudiant voit votre commentaire sur sa demande.",
+      send: (comment) => askForInfo(session, id, comment),
     }
   }
 
@@ -285,6 +324,14 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                       >
                         <CloseIcon />
                         Refuser
+                      </button>
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        onClick={() => openDialog(askInfoAction(request.id))}
+                      >
+                        <InfoIcon />
+                        Demander des compléments
                       </button>
                     </div>
                   )}
