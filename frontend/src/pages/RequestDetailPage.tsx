@@ -4,16 +4,26 @@
 // SC-37 : l'agent y arrive depuis « Toutes les demandes » ou « Demandes en attente ».
 // SC-38 : panneau « Traitement » de l'agent, avec « Prendre en charge » pour une demande en attente.
 // SC-39 : historique des changements de statut, sous la demande, le plus récent en haut.
+// SC-40 : « Accepter » et « Refuser » (motif obligatoire, confirmation) ; la réponse s'affiche pour l'étudiant.
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
-import { fetchRequest, formatDateTime, REQUEST_TYPE_LABELS, takeRequest, type RequestDetail } from '../api/requests'
+import {
+  acceptRequest,
+  fetchRequest,
+  formatDateTime,
+  REQUEST_TYPE_LABELS,
+  refuseRequest,
+  takeRequest,
+  type RequestDetail,
+} from '../api/requests'
 import type { Session } from '../auth/session'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import RequestTimeline from '../components/RequestTimeline'
-import { CheckIcon, ChevronLeftIcon } from '../components/icons'
+import { CheckIcon, ChevronLeftIcon, CloseIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
+import RequestActionDialog, { type RequestAction } from './RequestActionDialog'
 import StatusPage from './StatusPage'
 import './RequestDetailPage.css'
 
@@ -28,6 +38,29 @@ export function requestPath(id: number, back?: string): string {
   return withQuery(`/demandes/${id}`, { retour: back })
 }
 
+/** Réponse de la scolarité (SC-40) : décision, date, agent, puis le message ou le motif du refus. */
+function Answer({ request }: { request: RequestDetail }) {
+  if (!request.decided_at) return <p className="request-empty">La scolarité n'a pas encore répondu.</p>
+  const refused = request.status === 'refusee' // Refusée est un statut final ; sinon Acceptée, puis Terminée
+  return (
+    <>
+      <p className={refused ? 'request-decision is-refused' : 'request-decision is-accepted'}>
+        {refused ? <CloseIcon /> : <CheckIcon />}
+        <span>
+          <strong>{refused ? 'Demande refusée' : 'Demande acceptée'}</strong> le {formatDateTime(request.decided_at)}
+          {request.decided_by && ` par ${request.decided_by.full_name}`}
+        </span>
+      </p>
+      {request.response && (
+        <>
+          <h3 className="request-subtitle">{refused ? 'Motif du refus' : 'Message de la scolarité'}</h3>
+          <p className="request-response">{request.response}</p>
+        </>
+      )}
+    </>
+  )
+}
+
 export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [request, setRequest] = useState<RequestDetail | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -37,6 +70,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [message, setMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [dialog, setDialog] = useState<RequestAction | null>(null) // décision en cours (SC-40)
 
   /** Lance une action de la scolarité et affiche la demande renvoyée par l'API, historique compris. */
   async function act(action: () => Promise<RequestDetail>, success: string) {
@@ -50,6 +84,57 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
       setActionError(errorMessage(err))
     } finally {
       setBusy(false)
+    }
+  }
+
+  function openDialog(action: RequestAction) {
+    setMessage(null)
+    setActionError(null)
+    setDialog(action)
+  }
+
+  function handleDone(updated: RequestDetail) {
+    setRequest(updated)
+    setMessage(dialog?.success ?? null)
+    setDialog(null)
+  }
+
+  /** Acceptation (SC-40) : message facultatif pour l'étudiant. */
+  function acceptAction(id: number): RequestAction {
+    return {
+      title: 'Accepter la demande',
+      description: 'La demande passera « Acceptée ». Vous la clôturerez une fois le document remis.',
+      label: "Message pour l'étudiant",
+      hint: "L'étudiant le verra sur sa demande",
+      placeholder: 'Votre attestation est prête : retirez-la au guichet de la scolarité.',
+      required: false,
+      submitLabel: 'Accepter la demande',
+      busyLabel: 'Acceptation…',
+      success: "Demande acceptée : l'étudiant voit la décision sur sa demande.",
+      send: (comment) => acceptRequest(session, id, comment),
+    }
+  }
+
+  /** Refus (SC-40, RG-15) : motif obligatoire, puis confirmation, car Refusée est un statut final (ENF-18). */
+  function refuseAction(id: number, number: string): RequestAction {
+    return {
+      title: 'Refuser la demande',
+      description: "Le motif est obligatoire : l'étudiant le verra sur sa demande.",
+      label: 'Motif du refus',
+      hint: "Visible par l'étudiant",
+      placeholder: "Le stage doit d'abord être validé par le responsable de filière.",
+      required: true,
+      requiredMessage: "Indiquez le motif du refus : l'étudiant le verra sur sa demande.",
+      submitLabel: 'Continuer',
+      busyLabel: 'Refus…',
+      danger: true,
+      confirm: {
+        title: 'Confirmer le refus ?',
+        message: `La demande ${number} passera « Refusée », un statut final : elle ne pourra plus être traitée. Motif envoyé à l'étudiant :`,
+        submitLabel: 'Refuser la demande',
+      },
+      success: "Demande refusée : l'étudiant voit le motif sur sa demande.",
+      send: (comment) => refuseRequest(session, id, comment),
     }
   }
 
@@ -183,7 +268,29 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                       Prendre en charge
                     </button>
                   )}
-                  {request.status !== 'en_attente' && <p className="request-empty">Aucune action pour ce statut.</p>}
+                  {request.status === 'en_cours' && (
+                    <div className="request-actions-buttons">
+                      <button
+                        type="button"
+                        className="button-primary"
+                        onClick={() => openDialog(acceptAction(request.id))}
+                      >
+                        <CheckIcon />
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        className="button-secondary"
+                        onClick={() => openDialog(refuseAction(request.id, request.number))}
+                      >
+                        <CloseIcon />
+                        Refuser
+                      </button>
+                    </div>
+                  )}
+                  {request.status !== 'en_attente' && request.status !== 'en_cours' && (
+                    <p className="request-empty">Aucune action pour ce statut.</p>
+                  )}
                 </section>
               )}
 
@@ -191,7 +298,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                 <h2 id="request-answer-title" className="panel-title">
                   Réponse de la scolarité
                 </h2>
-                <p className="request-empty">La scolarité n'a pas encore répondu.</p>
+                <Answer request={request} />
               </section>
 
               <section className="panel" aria-labelledby="request-files-title">
@@ -204,6 +311,8 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
           </div>
         </>
       )}
+
+      {dialog && <RequestActionDialog action={dialog} onClose={() => setDialog(null)} onDone={handleDone} />}
     </>
   )
 }

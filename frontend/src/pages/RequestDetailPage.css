@@ -82,3 +82,47 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.request-actions-buttons .button-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.request-actions-buttons svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Réponse de la scolarité (SC-40) : la décision en couleur, le texte toujours écrit */
+.request-decision {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--sc-radius-control);
+}
+
+.request-decision svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15rem;
+}
+
+.request-decision.is-accepted {
+  background: var(--sc-success-bg);
+  color: var(--sc-success);
+}
+
+.request-decision.is-refused {
+  background: var(--sc-danger-bg);
+  color: var(--sc-danger);
+}
+
+.request-response {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
