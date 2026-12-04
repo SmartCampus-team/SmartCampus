@@ -1,7 +1,8 @@
 """Demandes administratives : dépôt (SC-34 : EF-REQ-01, EF-REQ-02, RG-13), « Mes demandes »
 (SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14), liste de la scolarité (SC-37 : EF-REQ-08)
 et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique des statuts (SC-39 : EF-REQ-13),
-décision : acceptation ou refus motivé (SC-40 : EF-REQ-11, RG-15, ENF-18).
+décision : acceptation ou refus motivé (SC-40 : EF-REQ-11, RG-15, ENF-18) et demande de compléments
+(SC-41 : EF-REQ-10, RG-15).
 
 Aucune route ne modifie ni ne supprime une ligne d'historique."""
 
@@ -190,7 +191,8 @@ def client_ip(http: Request) -> str | None:
 
 
 class DecisionIn(BaseModel):
-    """Réponse visible par l'étudiant : facultative pour une acceptation, motif obligatoire pour un refus."""
+    """Commentaire visible par l'étudiant : facultatif pour une acceptation, obligatoire pour un refus
+    et pour une demande de compléments (RG-15)."""
 
     comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
 
@@ -210,3 +212,9 @@ def refuse_request(request_id: int, body: DecisionIn, agent: Registrar, db: Db, 
     """Refus : En cours de traitement → Refusée, statut final. 422 sans motif (RG-15)."""
     request = request_workflow.decide(db, agent, request_id, False, body.comment, ip=client_ip(http))
     return detail_out(db, request)
+
+
+@router.post("/{request_id}/ask-info", response_model=RequestDetailOut)
+def ask_info(request_id: int, body: DecisionIn, agent: Registrar, db: Db) -> RequestDetailOut:
+    """Compléments : En cours de traitement → Informations complémentaires demandées. 422 sans commentaire."""
+    return detail_out(db, request_workflow.ask_info(db, agent, request_id, body.comment))

@@ -121,6 +121,12 @@
   color: var(--sc-danger);
 }
 
+/* Compléments demandés (SC-41) : violet, comme le badge du statut */
+.request-decision.is-info {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+
 .request-response {
   margin: 0;
   white-space: pre-wrap;

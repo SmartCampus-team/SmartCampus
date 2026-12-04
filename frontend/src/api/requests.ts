@@ -1,6 +1,7 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
 // (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05), liste de la scolarité (SC-37, EF-REQ-08),
-// traitement (SC-38), historique des statuts (SC-39, EF-REQ-13) et décision (SC-40, EF-REQ-11).
+// traitement (SC-38), historique des statuts (SC-39, EF-REQ-13), décision (SC-40, EF-REQ-11)
+// et demande de compléments (SC-41, EF-REQ-10).
 
 import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -161,5 +162,10 @@ export function refuseRequest(session: Session, id: number, comment: string): Pr
   return apiJson<RequestDetail>(session, `/api/requests/${id}/refuse`, 'POST', { comment })
 }
 
-/** Longueur maximale d'un commentaire de la scolarité (motif, message). */
+/** Compléments (SC-41, RG-15) : commentaire obligatoire, visible par l'étudiant sur le détail. */
+export function askForInfo(session: Session, id: number, comment: string): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/ask-info`, 'POST', { comment })
+}
+
+/** Longueur maximale d'un commentaire de la scolarité (motif, message, compléments demandés). */
 export const MAX_COMMENT = 1000

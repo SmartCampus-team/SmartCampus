@@ -17,6 +17,9 @@ commentaire, auteur, date). Le dépôt écrit la première (request_service.crea
 
 SC-40 (EF-REQ-11, RG-15) : la décision (acceptation ou refus) enregistre la réponse, sa date et
 l'agent, et écrit une ligne dans AuditLog. Un refus sans motif est bloqué.
+
+SC-41 (EF-REQ-10, RG-15) : la demande de compléments exige un commentaire, visible par l'étudiant
+dans l'historique et sur le détail.
 """
 
 from sqlalchemy.orm import Session
@@ -51,6 +54,7 @@ LABELS = {
 FORBIDDEN = "Transition impossible : « {current} » → « {target} »."
 ALREADY = "La demande est déjà « {current} »."
 REFUSAL_REASON_REQUIRED = "Indiquez le motif du refus : l'étudiant le verra sur sa demande."
+INFO_COMMENT_REQUIRED = "Précisez les informations ou la pièce attendues : l'étudiant verra ce commentaire."
 
 
 def lock(db: Session, user: User, request_id: int) -> AdminRequest:
@@ -112,5 +116,19 @@ def decide(
     request.decided_by = agent
     action = "REQUEST_ACCEPTED" if accepted else "REQUEST_REFUSED"
     audit_service.record(db, action, actor=agent, target=request.number, ip=ip)
+    db.commit()
+    return request
+
+
+def ask_info(db: Session, agent: User, request_id: int, comment: str | None) -> AdminRequest:
+    """Demande de compléments (SC-41) : En cours de traitement → Informations complémentaires demandées.
+
+    Le commentaire dit à l'étudiant ce qui manque ; il est obligatoire (RG-15, 422 sinon).
+    """
+    comment = clean_comment(comment)
+    if comment is None:
+        raise ServiceError(422, INFO_COMMENT_REQUIRED)
+    request = lock(db, agent, request_id)
+    transition(db, request, S.INFOS_DEMANDEES, agent, comment)
     db.commit()
     return request
