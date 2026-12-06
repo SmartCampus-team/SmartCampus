@@ -141,3 +141,27 @@
 .request-side .attachment-picker {
   margin-top: 0.9rem;
 }
+
+/* Compléter sa demande (SC-42) : sous le commentaire de la scolarité */
+.complete-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--sc-line-soft);
+}
+
+.complete-form .request-subtitle {
+  margin: 0;
+}
+
+.complete-form .button-primary {
+  justify-self: start;
+}
+
+/* Clôture (SC-43) */
+.request-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}
