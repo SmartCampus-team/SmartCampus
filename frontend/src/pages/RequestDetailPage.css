@@ -132,3 +132,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Pièces jointes (SC-44) */
+.request-files-notice {
+  margin: 0.75rem 0 0;
+}
+
+.request-side .attachment-picker {
+  margin-top: 0.9rem;
+}

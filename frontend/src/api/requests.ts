@@ -1,11 +1,11 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
 // (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05), liste de la scolarité (SC-37, EF-REQ-08),
 // traitement (SC-38), historique des statuts (SC-39, EF-REQ-13), décision (SC-40, EF-REQ-11)
-// et demande de compléments (SC-41, EF-REQ-10).
+// demande de compléments (SC-41, EF-REQ-10) et pièces justificatives (SC-44, EF-REQ-03, RG-16).
 
 import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
-import { apiJson } from './client'
+import { apiJson, authFetch } from './client'
 
 export type RequestType =
   'attestation_scolarite' | 'releve_notes' | 'certificat_reussite' | 'demande_stage' | 'reclamation' | 'autre'
@@ -109,9 +109,20 @@ export interface HistoryLine {
   created_at: string
 }
 
-/** La demande et son historique, le plus récent d'abord. */
+/** Une pièce justificative (SC-44) : son contenu se télécharge seulement par l'API. */
+export interface Attachment {
+  id: number
+  filename: string
+  content_type: string // type réel : application/pdf, image/jpeg ou image/png
+  size: number // octets
+  created_at: string
+  uploaded_by: { full_name: string; role: Role }
+}
+
+/** La demande, son historique (le plus récent d'abord) et ses pièces jointes. */
 export interface RequestDetail extends AdminRequest {
   history: HistoryLine[]
+  attachments: Attachment[]
 }
 
 /** Détail d'une demande (SC-36) : 404 pour la demande d'un autre étudiant. */
@@ -169,3 +180,47 @@ export function askForInfo(session: Session, id: number, comment: string): Promi
 
 /** Longueur maximale d'un commentaire de la scolarité (motif, message, compléments demandés). */
 export const MAX_COMMENT = 1000
+
+// Pièces justificatives (SC-44, RG-16) : PDF, JPG ou PNG, 5 Mo au plus, 3 par demande.
+// L'API vérifie le type réel du fichier ; les contrôles ci-dessous donnent seulement la raison plus tôt.
+
+export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
+export const ATTACHMENT_MAX_COUNT = 3
+export const ATTACHMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
+
+/** Raison du refus d'un fichier avant l'envoi ; null s'il peut partir. */
+export function attachmentProblem(file: File): string | null {
+  if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+    return `« ${file.name} » n'est pas un PDF, un JPG ou un PNG : seuls ces formats sont acceptés.`
+  }
+  if (file.size === 0) return `« ${file.name} » est vide.`
+  if (file.size > ATTACHMENT_MAX_BYTES) return `« ${file.name} » dépasse 5 Mo : choisissez un fichier plus léger.`
+  return null
+}
+
+/** « 340 Ko », « 1,2 Mo » */
+export function formatSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} Ko`
+  return `${(bytes / (1024 * 1024)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
+}
+
+/** Envoi multipart d'une pièce, tant que la demande est « En attente » ; renvoie la demande à jour. */
+export async function uploadAttachment(session: Session, id: number, file: File): Promise<RequestDetail> {
+  const body = new FormData()
+  body.append('file', file)
+  const response = await authFetch(session, `/api/requests/${id}/attachments`, { method: 'POST', body })
+  return response.json()
+}
+
+/** Téléchargement par l'API, jeton compris : aucune pièce n'a d'adresse publique. */
+export async function downloadAttachment(session: Session, requestId: number, attachment: Attachment): Promise<void> {
+  const response = await authFetch(session, `/api/requests/${requestId}/attachments/${attachment.id}`)
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = attachment.filename
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

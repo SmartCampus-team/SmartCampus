@@ -6,21 +6,25 @@
 // SC-39 : historique des changements de statut, sous la demande, le plus récent en haut.
 // SC-40 : « Accepter » et « Refuser » (motif obligatoire, confirmation) ; la réponse s'affiche pour l'étudiant.
 // SC-41 : « Demander des compléments » (commentaire obligatoire), affiché à l'étudiant dans « Réponse ».
+// SC-44 : pièces jointes téléchargées par l'API ; l'étudiant en ajoute tant que la demande est en attente.
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
 import {
   acceptRequest,
+  ATTACHMENT_MAX_COUNT,
   askForInfo,
   fetchRequest,
   formatDateTime,
   REQUEST_TYPE_LABELS,
   refuseRequest,
   takeRequest,
+  uploadAttachment,
   type RequestDetail,
 } from '../api/requests'
 import type { Session } from '../auth/session'
+import { AttachmentList, AttachmentPicker } from '../components/Attachments'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import RequestTimeline from '../components/RequestTimeline'
 import { CheckIcon, ChevronLeftIcon, CloseIcon, InfoIcon } from '../components/icons'
@@ -93,6 +97,10 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState<RequestAction | null>(null) // décision en cours (SC-40)
+  // Pièces ajoutées par l'étudiant depuis le détail (SC-44)
+  const [files, setFiles] = useState<File[]>([])
+  const [fileMessage, setFileMessage] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
 
   /** Lance une action de la scolarité et affiche la demande renvoyée par l'API, historique compris. */
   async function act(action: () => Promise<RequestDetail>, success: string) {
@@ -105,6 +113,28 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Envoie les fichiers choisis, l'un après l'autre ; la demande renvoyée affiche les pièces ajoutées. */
+  async function handleAttach(chosen: File[]) {
+    setFiles(chosen)
+    if (!request || chosen.length === 0) return
+    setFileMessage(null)
+    setFileError(null)
+    setBusy(true)
+    let sent = 0
+    try {
+      for (const file of chosen) {
+        setRequest(await uploadAttachment(session, request.id, file))
+        sent += 1
+      }
+    } catch (err) {
+      setFileError(errorMessage(err))
+    } finally {
+      if (sent > 0) setFileMessage(sent > 1 ? `${sent} pièces jointes.` : 'Pièce jointe.')
+      setFiles([])
       setBusy(false)
     }
   }
@@ -352,7 +382,29 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                 <h2 id="request-files-title" className="panel-title">
                   Pièces jointes
                 </h2>
-                <p className="request-empty">Aucune pièce jointe.</p>
+                <AttachmentList session={session} requestId={request.id} attachments={request.attachments} />
+                {fileMessage && (
+                  <p className="notice notice-success request-files-notice" role="status">
+                    {fileMessage}
+                  </p>
+                )}
+                {fileError && (
+                  <p className="notice notice-error request-files-notice" role="alert">
+                    {fileError}
+                  </p>
+                )}
+                {!isRegistrar &&
+                  request.status === 'en_attente' &&
+                  request.attachments.length < ATTACHMENT_MAX_COUNT &&
+                  !busy && (
+                    <AttachmentPicker
+                      files={files}
+                      onChange={handleAttach}
+                      max={ATTACHMENT_MAX_COUNT - request.attachments.length}
+                      label="Ajouter une pièce"
+                      optional={false}
+                    />
+                  )}
               </section>
             </div>
           </div>
