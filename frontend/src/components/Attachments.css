@@ -1,0 +1,103 @@
+/* Pièces justificatives (SC-44) : une ligne par fichier, nom cliquable pour le télécharger */
+
+.attachments {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--sc-line-soft);
+  border-radius: var(--sc-radius-control);
+  background: #fff;
+}
+
+.attachment-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--sc-blue);
+}
+
+.attachment-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.attachment-name {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--sc-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-meta {
+  font-size: 0.8rem;
+  color: var(--sc-muted);
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.attachment-name {
+  color: var(--sc-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.attachment-name:hover {
+  color: var(--sc-blue-dark);
+}
+
+.attachment .icon-button {
+  flex: none;
+}
+
+/* Choix des fichiers : l'input est masqué, son libellé sert de bouton */
+.attachment-picker {
+  gap: 0.5rem;
+}
+
+.attachment-picker-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sc-ink);
+}
+
+.attachment-add {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.5rem;
+  border-radius: var(--sc-radius-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.attachment-add:hover {
+  background: var(--sc-hover);
+}
+
+.attachment-add svg {
+  width: 18px;
+  height: 18px;
+}
+
+.attachment-add:focus-within {
+  outline: 2px solid var(--sc-blue);
+  outline-offset: 2px;
+}

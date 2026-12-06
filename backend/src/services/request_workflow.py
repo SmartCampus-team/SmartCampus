@@ -20,6 +20,9 @@ l'agent, et écrit une ligne dans AuditLog. Un refus sans motif est bloqué.
 
 SC-41 (EF-REQ-10, RG-15) : la demande de compléments exige un commentaire, visible par l'étudiant
 dans l'historique et sur le détail.
+
+SC-42 (EF-REQ-06, RG-16) : l'étudiant répond par un message ou une pièce ; la demande repasse
+« En cours de traitement ».
 """
 
 from sqlalchemy.orm import Session
@@ -55,6 +58,8 @@ FORBIDDEN = "Transition impossible : « {current} » → « {target} »."
 ALREADY = "La demande est déjà « {current} »."
 REFUSAL_REASON_REQUIRED = "Indiquez le motif du refus : l'étudiant le verra sur sa demande."
 INFO_COMMENT_REQUIRED = "Précisez les informations ou la pièce attendues : l'étudiant verra ce commentaire."
+COMPLETE_EMPTY = "Ajoutez un message ou une pièce pour compléter votre demande."
+NOT_WAITING = "Votre demande n'attend pas de compléments : elle est « {status} »."
 
 
 def lock(db: Session, user: User, request_id: int) -> AdminRequest:
@@ -130,5 +135,36 @@ def ask_info(db: Session, agent: User, request_id: int, comment: str | None) -> 
         raise ServiceError(422, INFO_COMMENT_REQUIRED)
     request = lock(db, agent, request_id)
     transition(db, request, S.INFOS_DEMANDEES, agent, comment)
+    db.commit()
+    return request
+
+
+def complete(
+    db: Session,
+    student: User,
+    request_id: int,
+    message: str | None,
+    filename: str | None = None,
+    content: bytes | None = None,
+) -> AdminRequest:
+    """Complément (SC-42) : Informations complémentaires demandées → En cours de traitement.
+
+    L'étudiant envoie un message, une pièce (contrôlée comme dans SC-44, RG-16) ou les deux ; 422 sans
+    aucun des deux, 409 si la demande n'attend pas de compléments. Rien n'est enregistré si la pièce
+    est refusée.
+    """
+    from src.services import attachment_service  # import local : attachment_service utilise déjà ce module
+
+    message = clean_comment(message)
+    if message is None and content is None:
+        raise ServiceError(422, COMPLETE_EMPTY)
+    request = lock(db, student, request_id)  # 404 pour la demande d'un autre étudiant
+    if request.status != S.INFOS_DEMANDEES:
+        raise ServiceError(409, NOT_WAITING.format(status=LABELS[request.status]))
+    lines = [message] if message else []
+    if content is not None:
+        attachment = attachment_service.add(db, request, student, filename, content)
+        lines.append(f"Pièce jointe : « {attachment.filename} »")
+    transition(db, request, S.EN_COURS, student, "\n".join(lines))
     db.commit()
     return request

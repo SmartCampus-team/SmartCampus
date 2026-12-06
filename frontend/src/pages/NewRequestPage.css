@@ -62,3 +62,25 @@
 .request-created .form-actions {
   justify-content: center;
 }
+
+/* Pièces justificatives après le dépôt (SC-44) */
+.request-created-files {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+  overflow-wrap: anywhere;
+}
+
+.request-created-failures {
+  margin: 0 0 1rem;
+  text-align: left;
+}
+
+.request-created-failures p,
+.request-created-failures ul {
+  margin: 0;
+}
+
+.request-created-failures ul {
+  padding-left: 1.2rem;
+}

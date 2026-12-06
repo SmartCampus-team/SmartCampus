@@ -1,6 +1,8 @@
 // Nouvelle demande administrative (SC-34, EF-REQ-01, EF-REQ-02) : l'étudiant choisit un type et
 // décrit sa demande ; son nom et son e-mail viennent de son compte. Après le dépôt, le numéro
 // DA-AAAA-NNNNN attribué par l'API s'affiche (SC-35 : lien vers « Mes demandes »). Adresse : #/demandes/nouvelle
+// SC-44 : jusqu'à 3 pièces justificatives, envoyées juste après le dépôt ; une pièce refusée par l'API
+// est signalée avec sa raison et peut être jointe ensuite depuis le détail de la demande.
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -9,12 +11,15 @@ import {
   REQUEST_STATUS_LABELS,
   REQUEST_TYPE_LABELS,
   REQUEST_TYPES,
+  uploadAttachment,
   type AdminRequest,
   type RequestType,
 } from '../api/requests'
 import type { Session } from '../auth/session'
+import { AttachmentPicker } from '../components/Attachments'
 import { CheckIcon, FileIcon } from '../components/icons'
 import { Link } from '../router'
+import { requestPath } from './RequestDetailPage'
 import './NewRequestPage.css'
 
 interface Props {
@@ -30,6 +35,9 @@ export default function NewRequestPage({ session }: Props) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<AdminRequest | null>(null)
+  const [files, setFiles] = useState<File[]>([]) // SC-44
+  const [attached, setAttached] = useState<string[]>([])
+  const [failures, setFailures] = useState<string[]>([]) // raisons données par l'API
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -39,19 +47,38 @@ export default function NewRequestPage({ session }: Props) {
     if (text.length < 3) return
 
     setBusy(true)
+    let request: AdminRequest
     try {
-      setCreated(await createRequest(session, { request_type: requestType, description: text }))
+      request = await createRequest(session, { request_type: requestType, description: text })
     } catch (err) {
       setServerError(errorMessage(err))
-    } finally {
       setBusy(false)
+      return
     }
+    // La demande existe : chaque pièce part ensuite, l'une après l'autre (SC-44)
+    const sent: string[] = []
+    const refused: string[] = []
+    for (const file of files) {
+      try {
+        await uploadAttachment(session, request.id, file)
+        sent.push(file.name)
+      } catch (err) {
+        refused.push(errorMessage(err))
+      }
+    }
+    setAttached(sent)
+    setFailures(refused)
+    setCreated(request)
+    setBusy(false)
   }
 
   function startOver() {
     setCreated(null)
     setDescription('')
     setRequestType('attestation_scolarite')
+    setFiles([])
+    setAttached([])
+    setFailures([])
   }
 
   if (created) {
@@ -71,10 +98,29 @@ export default function NewRequestPage({ session }: Props) {
             {REQUEST_TYPE_LABELS[created.request_type]} · statut « {REQUEST_STATUS_LABELS[created.status]} ». Notez ce
             numéro : il identifie votre demande auprès de la scolarité.
           </p>
+          {attached.length > 0 && (
+            <p className="request-created-files">
+              Pièce{attached.length > 1 ? 's' : ''} jointe{attached.length > 1 ? 's' : ''} : {attached.join(', ')}
+            </p>
+          )}
+          {failures.length > 0 && (
+            <div className="notice notice-error request-created-failures" role="alert">
+              <p>Certaines pièces n'ont pas été jointes :</p>
+              <ul>
+                {failures.map((failure) => (
+                  <li key={failure}>{failure}</li>
+                ))}
+              </ul>
+              <p>Vous pouvez les joindre depuis le détail de la demande, tant qu'elle est en attente.</p>
+            </div>
+          )}
           <div className="form-actions">
             <button type="button" className="button-secondary" onClick={startOver}>
               Déposer une autre demande
             </button>
+            <Link to={requestPath(created.id, '/demandes')} className="button-secondary">
+              Voir la demande
+            </Link>
             <Link to="/demandes" className="button-secondary">
               Voir mes demandes
             </Link>
@@ -150,6 +196,8 @@ export default function NewRequestPage({ session }: Props) {
           )}
         </div>
 
+        <AttachmentPicker files={files} onChange={setFiles} />
+
         {serverError && (
           <p className="notice notice-error" role="alert">
             {serverError}
@@ -159,7 +207,7 @@ export default function NewRequestPage({ session }: Props) {
         <div className="form-actions">
           <button type="submit" className="button-primary" disabled={busy}>
             <FileIcon />
-            {busy ? 'Dépôt…' : 'Déposer la demande'}
+            {busy ? (files.length > 0 ? 'Dépôt et envoi des pièces…' : 'Dépôt…') : 'Déposer la demande'}
           </button>
         </div>
       </form>
