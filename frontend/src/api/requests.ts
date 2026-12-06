@@ -1,7 +1,8 @@
 // Demandes administratives des étudiants : dépôt (SC-34, EF-REQ-01, EF-REQ-02), « Mes demandes »
 // (SC-35, EF-REQ-04), détail (SC-36, EF-REQ-05), liste de la scolarité (SC-37, EF-REQ-08),
 // traitement (SC-38), historique des statuts (SC-39, EF-REQ-13), décision (SC-40, EF-REQ-11)
-// demande de compléments (SC-41, EF-REQ-10) et pièces justificatives (SC-44, EF-REQ-03, RG-16).
+// demande de compléments (SC-41, EF-REQ-10), pièces justificatives (SC-44, EF-REQ-03, RG-16)
+// complément de l'étudiant (SC-42, EF-REQ-06) et clôture (SC-43, EF-REQ-12).
 
 import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -178,6 +179,11 @@ export function askForInfo(session: Session, id: number, comment: string): Promi
   return apiJson<RequestDetail>(session, `/api/requests/${id}/ask-info`, 'POST', { comment })
 }
 
+/** Clôture (SC-43) : Acceptée → Terminée, une fois le document remis ; statut final. */
+export function closeRequest(session: Session, id: number): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/close`, 'POST')
+}
+
 /** Longueur maximale d'un commentaire de la scolarité (motif, message, compléments demandés). */
 export const MAX_COMMENT = 1000
 
@@ -209,6 +215,20 @@ export async function uploadAttachment(session: Session, id: number, file: File)
   const body = new FormData()
   body.append('file', file)
   const response = await authFetch(session, `/api/requests/${id}/attachments`, { method: 'POST', body })
+  return response.json()
+}
+
+/** Complément de l'étudiant (SC-42) : un message, une pièce ou les deux ; la demande reprend son traitement. */
+export async function completeRequest(
+  session: Session,
+  id: number,
+  message: string,
+  file: File | null,
+): Promise<RequestDetail> {
+  const body = new FormData()
+  body.append('message', message)
+  if (file) body.append('file', file)
+  const response = await authFetch(session, `/api/requests/${id}/complete`, { method: 'POST', body })
   return response.json()
 }
 

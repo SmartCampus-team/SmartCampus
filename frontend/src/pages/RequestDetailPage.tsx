@@ -7,6 +7,8 @@
 // SC-40 : « Accepter » et « Refuser » (motif obligatoire, confirmation) ; la réponse s'affiche pour l'étudiant.
 // SC-41 : « Demander des compléments » (commentaire obligatoire), affiché à l'étudiant dans « Réponse ».
 // SC-44 : pièces jointes téléchargées par l'API ; l'étudiant en ajoute tant que la demande est en attente.
+// SC-42 : « Compléter » (message et/ou pièce) pour l'étudiant, seulement quand des compléments sont demandés.
+// SC-43 : « Marquer comme terminée » (avec confirmation) pour une demande acceptée.
 // Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
 
 import { useEffect, useState } from 'react'
@@ -29,6 +31,8 @@ import RequestStatusBadge from '../components/RequestStatusBadge'
 import RequestTimeline from '../components/RequestTimeline'
 import { CheckIcon, ChevronLeftIcon, CloseIcon, InfoIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
+import CloseRequestDialog from './CloseRequestDialog'
+import CompleteRequestForm from './CompleteRequestForm'
 import RequestActionDialog, { type RequestAction } from './RequestActionDialog'
 import StatusPage from './StatusPage'
 import './RequestDetailPage.css'
@@ -101,6 +105,8 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [files, setFiles] = useState<File[]>([])
   const [fileMessage, setFileMessage] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [completed, setCompleted] = useState(false) // complément envoyé (SC-42)
+  const [closing, setClosing] = useState(false) // confirmation de clôture (SC-43)
 
   /** Lance une action de la scolarité et affiche la demande renvoyée par l'API, historique compris. */
   async function act(action: () => Promise<RequestDetail>, success: string) {
@@ -365,8 +371,29 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                       </button>
                     </div>
                   )}
-                  {request.status !== 'en_attente' && request.status !== 'en_cours' && (
-                    <p className="request-empty">Aucune action pour ce statut.</p>
+                  {request.status === 'acceptee' && (
+                    <>
+                      <p className="request-hint">Une fois le document remis à l'étudiant, clôturez la demande.</p>
+                      <button
+                        type="button"
+                        className="button-primary"
+                        onClick={() => {
+                          setMessage(null)
+                          setActionError(null)
+                          setClosing(true)
+                        }}
+                      >
+                        <CheckIcon />
+                        Marquer comme terminée
+                      </button>
+                    </>
+                  )}
+                  {['infos_demandees', 'refusee', 'terminee'].includes(request.status) && (
+                    <p className="request-empty">
+                      {request.status === 'infos_demandees'
+                        ? "En attente des compléments de l'étudiant."
+                        : 'Aucune action : statut final.'}
+                    </p>
                   )}
                 </section>
               )}
@@ -376,6 +403,22 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                   Réponse de la scolarité
                 </h2>
                 <Answer request={request} />
+                {completed && (
+                  <p className="notice notice-success request-files-notice" role="status">
+                    Compléments envoyés : votre demande reprend son traitement.
+                  </p>
+                )}
+                {!isRegistrar && request.status === 'infos_demandees' && (
+                  <CompleteRequestForm
+                    session={session}
+                    request={request}
+                    remaining={ATTACHMENT_MAX_COUNT - request.attachments.length}
+                    onCompleted={(updated) => {
+                      setRequest(updated)
+                      setCompleted(true)
+                    }}
+                  />
+                )}
               </section>
 
               <section className="panel" aria-labelledby="request-files-title">
@@ -412,6 +455,18 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
       )}
 
       {dialog && <RequestActionDialog action={dialog} onClose={() => setDialog(null)} onDone={handleDone} />}
+      {closing && request && (
+        <CloseRequestDialog
+          session={session}
+          request={request}
+          onClose={() => setClosing(false)}
+          onClosed={(updated) => {
+            setRequest(updated)
+            setClosing(false)
+            setMessage('Demande terminée : le suivi est à jour.')
+          }}
+        />
+      )}
     </>
   )
 }

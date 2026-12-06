@@ -23,6 +23,9 @@ dans l'historique et sur le détail.
 
 SC-42 (EF-REQ-06, RG-16) : l'étudiant répond par un message ou une pièce ; la demande repasse
 « En cours de traitement ».
+
+SC-43 (EF-REQ-12, ENF-18) : une demande acceptée est clôturée une fois le document remis ;
+« Terminée » est un statut final.
 """
 
 from sqlalchemy.orm import Session
@@ -166,5 +169,13 @@ def complete(
         attachment = attachment_service.add(db, request, student, filename, content)
         lines.append(f"Pièce jointe : « {attachment.filename} »")
     transition(db, request, S.EN_COURS, student, "\n".join(lines))
+    db.commit()
+    return request
+
+
+def close(db: Session, agent: User, request_id: int) -> AdminRequest:
+    """Clôture (SC-43) : Acceptée → Terminée, statut final ; 409 depuis tout autre statut."""
+    request = lock(db, agent, request_id)
+    transition(db, request, S.TERMINEE, agent)
     db.commit()
     return request

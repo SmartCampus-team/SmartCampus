@@ -2,7 +2,8 @@
 (SC-35 : EF-REQ-04, RG-14), détail (SC-36 : EF-REQ-05, RG-14), liste de la scolarité (SC-37 : EF-REQ-08)
 et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique des statuts (SC-39 : EF-REQ-13),
 décision : acceptation ou refus motivé (SC-40 : EF-REQ-11, RG-15, ENF-18), demande de compléments
-(SC-41 : EF-REQ-10, RG-15) et pièces justificatives (SC-44 : EF-REQ-03, RG-16, ENF-17).
+(SC-41 : EF-REQ-10, RG-15), pièces justificatives (SC-44 : EF-REQ-03, RG-16, ENF-17) et complément
+de l'étudiant (SC-42 : EF-REQ-06, RG-16) et clôture (SC-43 : EF-REQ-12, ENF-18).
 
 Aucune route ne modifie ni ne supprime une ligne d'historique."""
 
@@ -11,7 +12,7 @@ from datetime import datetime
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
@@ -265,3 +266,26 @@ def download_attachment(request_id: int, attachment_id: int, user: Viewer, db: D
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.post("/{request_id}/complete", response_model=RequestDetailOut)
+def complete_request(
+    request_id: int,
+    student: Student,
+    db: Db,
+    message: Annotated[str, Form(max_length=2000)] = "",
+    file: UploadFile | None = None,
+) -> RequestDetailOut:
+    """Complément de l'étudiant (multipart : « message » et/ou « file ») : la demande reprend son traitement.
+
+    Seulement quand la scolarité a demandé des compléments (409 sinon) ; la pièce suit RG-16 comme dans SC-44.
+    """
+    content = file.file.read(attachment_service.MAX_BYTES + 1) if file else None
+    filename = file.filename if file else None
+    return detail_out(db, request_workflow.complete(db, student, request_id, message, filename, content))
+
+
+@router.post("/{request_id}/close", response_model=RequestDetailOut)
+def close_request(request_id: int, agent: Registrar, db: Db) -> RequestDetailOut:
+    """Clôture une fois le document remis : Acceptée → Terminée, statut final. 409 depuis un autre statut."""
+    return detail_out(db, request_workflow.close(db, agent, request_id))
