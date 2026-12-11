@@ -1,4 +1,3 @@
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,7 +19,7 @@ spec:
     spec:
       containers:
         - name: smartcampus
-          image: smartcampus-backend:1.0
+          image: smartcampus-backend:1.1
           imagePullPolicy: Never
 
           ports:
@@ -32,16 +31,23 @@ spec:
             - secretRef:
                 name: smartcampus-secret
 
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: smartcampus-db-secret
+                  key: DATABASE_URL
+
           readinessProbe:
             httpGet:
-              path: /docs
+              path: /health
               port: 8000
             initialDelaySeconds: 5
             periodSeconds: 5
 
           livenessProbe:
             httpGet:
-              path: /docs
+              path: /health
               port: 8000
             initialDelaySeconds: 15
             periodSeconds: 10
