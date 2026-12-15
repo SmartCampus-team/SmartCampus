@@ -21,3 +21,14 @@ dist/
 .vscode/
 Thumbs.db
 .DS_Store
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
