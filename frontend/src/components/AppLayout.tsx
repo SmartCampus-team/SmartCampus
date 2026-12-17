@@ -1,11 +1,12 @@
 // Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28, SC-35, SC-37) : barre du haut, navigation selon le rôle,
-// déconnexion (SC-15) et retour à la connexion quand le jeton expire.
+// déconnexion (SC-15) et retour à la connexion quand le jeton expire. SC-46 : icône des notifications.
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
 import { clearSession, isExpired, ROLE_LABELS, type Role, type Session, type SessionUser } from '../auth/session'
 import { Link } from '../router'
 import Avatar, { useProfilePhoto } from './Avatar'
+import NotificationBell from './NotificationBell'
 import {
   CalendarCheckIcon,
   FileIcon,
@@ -164,6 +165,8 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
               )
             })}
           </nav>
+
+          <NotificationBell session={session} active={path === '/notifications'} />
 
           <Link
             to="/profil"
