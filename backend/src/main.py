@@ -7,6 +7,7 @@ from src.api.routes import (
     equipment,
     login,
     me,
+    notifications,
     passwords,
     planning,
     requests,
@@ -29,6 +30,7 @@ ROUTERS = (
     bookings.router,
     requests.router,
     me.router,
+    notifications.router,
 )
 for router in ROUTERS:
     app.include_router(router)

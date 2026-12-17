@@ -1,0 +1,73 @@
+/* Centre de notifications (SC-46) : une ligne par notification, les non lues en gras avec un point bleu */
+
+.notifications-summary {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}
+
+.notifications {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--sc-line-soft);
+  border-radius: var(--sc-radius-control);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification:hover {
+  background: var(--sc-hover);
+}
+
+.notification-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.4rem;
+  border-radius: 50%;
+}
+
+.notification.is-unread {
+  border-color: var(--sc-blue);
+}
+
+.notification.is-unread .notification-dot {
+  background: var(--sc-blue);
+}
+
+.notification-text {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.notification-title {
+  color: var(--sc-ink);
+}
+
+.notification.is-unread .notification-title {
+  font-weight: 700;
+}
+
+.notification-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notification-date {
+  font-size: 0.8rem;
+  color: var(--sc-muted);
+}

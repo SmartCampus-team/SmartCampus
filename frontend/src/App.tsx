@@ -13,6 +13,7 @@ import ManageRoomsPage from './pages/ManageRoomsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
 import MyRequestsPage from './pages/MyRequestsPage'
 import NewRequestPage from './pages/NewRequestPage'
+import NotificationsPage from './pages/NotificationsPage'
 import ProfilePage from './pages/ProfilePage'
 import RequestDetailPage from './pages/RequestDetailPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -29,6 +30,8 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
   const { path } = location
   if (path === '/') return <HomePage user={session.user} />
   if (path === '/profil') return <ProfilePage session={session} onUserUpdated={onUserUpdated} />
+  // SC-46 : centre de notifications, pour tous les rôles (chacun ne voit que les siennes)
+  if (path === '/notifications') return <NotificationsPage session={session} />
   if (path === '/salles') return <RoomsPage session={session} location={location} />
   if (path === '/reservations') {
     // SC-28 : l'étudiant et l'enseignant ont des réservations ; l'API refuse aussi les autres rôles (403)

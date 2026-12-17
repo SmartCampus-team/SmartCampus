@@ -37,6 +37,7 @@ from src.database import Base, SessionLocal, engine
 from src.main import app
 from src.models.setting import Setting
 from src.models.user import Role, User
+from src.services import mail_service
 from src.services.security import hash_password
 from tests.factories import DEFAULT_SETTINGS
 from tests.helpers import PASSWORD
@@ -79,6 +80,12 @@ def default_settings(db: Session) -> None:
     """Valeurs des règles de gestion, comme après « alembic upgrade head » (SC-26)."""
     db.add_all(Setting(key=key, value=value, description=key) for key, value in DEFAULT_SETTINGS.items())
     db.commit()
+
+
+@pytest.fixture(autouse=True)
+def empty_outbox() -> None:
+    """Chaque test part d'une boîte d'envoi vide : les notifications envoient des e-mails (SC-46)."""
+    mail_service.OUTBOX.clear()
 
 
 @pytest.fixture
