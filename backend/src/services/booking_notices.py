@@ -1,0 +1,61 @@
+"""Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation.
+
+Le titulaire reçoit chaque fois un e-mail et une notification dans l'application, avec la salle,
+la date, les horaires et le nouveau statut. L'envoi passe par notification_service (SC-46).
+"""
+
+from sqlalchemy.orm import Session
+
+from src.models.booking import Booking, BookingStatus
+from src.services import campus_clock, notification_service
+
+DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+
+STATUS_LABELS = {
+    BookingStatus.EN_ATTENTE: "En attente de validation",
+    BookingStatus.CONFIRMEE: "Confirmée",
+    BookingStatus.REFUSEE: "Refusée",
+    BookingStatus.ANNULEE: "Annulée",
+    BookingStatus.NON_HONOREE: "Non honorée",
+    BookingStatus.TERMINEE: "Terminée",
+}
+
+MY_BOOKINGS = "/reservations"
+MY_CANCELLED_BOOKINGS = "/reservations?onglet=annulees"
+
+
+def when(booking: Booking) -> str:
+    """« lundi 14/12/2026, 10:00 – 12:00 », à l'heure du campus."""
+    start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
+    return f"{DAYS[start.weekday()]} {start:%d/%m/%Y}, {start:%H:%M} – {end:%H:%M}"
+
+
+def details(booking: Booking) -> str:
+    """Salle, date, horaires, motif et statut, une information par ligne."""
+    return (
+        f"Salle : {booking.room.code} ({booking.room.building})\n"
+        f"Date et horaires : {when(booking)}\n"
+        f"Motif : {booking.purpose}\n"
+        f"Statut : {STATUS_LABELS[booking.status]}"
+    )
+
+
+def created(db: Session, booking: Booking) -> None:
+    title = f"Réservation {STATUS_LABELS[booking.status].lower()} : salle {booking.room.code}"
+    body = f"Votre réservation est enregistrée.\n\n{details(booking)}"
+    notification_service.notify(db, booking.holder, "booking_created", title, body, MY_BOOKINGS)
+
+
+def updated(db: Session, booking: Booking, before: str) -> None:
+    """before : l'ancien créneau, tel que booking_service.describe l'écrit."""
+    title = f"Réservation modifiée : salle {booking.room.code}"
+    body = f"Votre réservation a été modifiée (avant : {before}).\n\n{details(booking)}"
+    notification_service.notify(db, booking.holder, "booking_updated", title, body, MY_BOOKINGS)
+
+
+def cancelled(db: Session, booking: Booking, by_manager: bool) -> None:
+    title = f"Réservation annulée : salle {booking.room.code}"
+    who = "Le gestionnaire des salles a annulé" if by_manager else "Vous avez annulé"
+    reason = f"\nMotif de l'annulation : {booking.cancel_reason}" if booking.cancel_reason else ""
+    body = f"{who} votre réservation ; le créneau est de nouveau libre.\n\n{details(booking)}{reason}"
+    notification_service.notify(db, booking.holder, "booking_cancelled", title, body, MY_CANCELLED_BOOKINGS)
