@@ -135,6 +135,8 @@ def seed_rooms(db: Session) -> None:
                 capacity=capacity,
                 status=status,
                 description=description,
+                # SC-53 : une salle hors service porte son motif
+                status_reason=description if status == RoomStatus.HORS_SERVICE else None,
             )
         )
         print(f"créée         : salle {code}")

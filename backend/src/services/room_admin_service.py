@@ -2,22 +2,30 @@
 
 Une salle n'est jamais supprimée : archivée, elle disparaît de la liste et de la recherche,
 mais reste en base avec ses réservations passées. Chaque action écrit une ligne dans AuditLog.
+
+SC-53 (EF-ROOM-07, RG-10) : mise hors service et remise en service. Hors service, la salle disparaît
+de la recherche et ne se réserve plus ; ses réservations non terminées passent « Annulée » avec le
+motif. Remise en service, elle redevient réservable ; les réservations annulées ne sont pas restaurées.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import User
-from src.services import audit_service
+from src.services import audit_service, booking_service, campus_clock
 from src.services.common import ServiceError
 from src.services.room_service import get_room
 
 CODE_TAKEN = "Une salle porte déjà le code {code}."
 ROOM_ARCHIVED = "Cette salle est archivée : elle ne peut plus être modifiée."
 ALREADY_ARCHIVED = "Cette salle est déjà archivée."
+ALREADY_OUT = "La salle {code} est déjà hors service."
+ALREADY_IN = "La salle {code} est déjà en service."
 
 
 @dataclass
@@ -96,5 +104,54 @@ def archive_room(db: Session, room_id: int, actor: User, ip: str | None) -> Room
         raise ServiceError(409, ALREADY_ARCHIVED)
     room.status = RoomStatus.ARCHIVEE
     audit_service.record(db, "ROOM_ARCHIVED", actor=actor, target=room.code, ip=ip)
+    db.commit()
+    return room
+
+
+@dataclass
+class OutOfService:
+    room: Room
+    cancelled: list[Booking]  # réservations annulées par la mise hors service
+
+
+def set_out_of_service(
+    db: Session, room_id: int, reason: str, actor: User, ip: str | None, now: datetime | None = None
+) -> OutOfService:
+    """Met la salle hors service et annule ses réservations non terminées ; tout est journalisé."""
+    now = now or campus_clock.now()
+    room = booking_service.lock_room(db, room_id)  # 404 si inconnue ou archivée
+    if room.status == RoomStatus.HORS_SERVICE:
+        raise ServiceError(409, ALREADY_OUT.format(code=room.code))
+    reason = reason.strip()
+    room.status = RoomStatus.HORS_SERVICE
+    room.status_reason = reason
+    cancelled = list(
+        db.scalars(
+            select(Booking)
+            .where(Booking.room_id == room.id, Booking.status.in_(OCCUPYING_STATUSES), Booking.end_at > now)
+            .order_by(Booking.start_at)
+        )
+    )
+    for booking in cancelled:
+        booking.status = BookingStatus.ANNULEE
+        booking.cancelled_at = now
+        booking.cancel_reason = f"Salle hors service : {reason}"[:200]
+        target = f"réservation {booking.id} : {booking_service.describe(booking)} (hors service)"
+        audit_service.record(db, "BOOKING_CANCELLED", actor=actor, target=target, ip=ip)
+    plural = "s" if len(cancelled) > 1 else ""
+    target = f"{room.code} : {reason} ; {len(cancelled)} réservation{plural} annulée{plural}"
+    audit_service.record(db, "ROOM_OUT_OF_SERVICE", actor=actor, target=target[:255], ip=ip)
+    db.commit()
+    return OutOfService(room=room, cancelled=cancelled)
+
+
+def set_back_in_service(db: Session, room_id: int, actor: User, ip: str | None) -> Room:
+    """La salle redevient réservable ; les réservations annulées ne sont pas restaurées."""
+    room = booking_service.lock_room(db, room_id)
+    if room.status == RoomStatus.ACTIVE:
+        raise ServiceError(409, ALREADY_IN.format(code=room.code))
+    room.status = RoomStatus.ACTIVE
+    room.status_reason = None
+    audit_service.record(db, "ROOM_BACK_IN_SERVICE", actor=actor, target=room.code, ip=ip)
     db.commit()
     return room
