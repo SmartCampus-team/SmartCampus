@@ -26,6 +26,8 @@ SC-42 (EF-REQ-06, RG-16) : l'étudiant répond par un message ou une pièce ; la
 
 SC-43 (EF-REQ-12, ENF-18) : une demande acceptée est clôturée une fois le document remis ;
 « Terminée » est un statut final.
+
+SC-49 (EF-NOTIF-07) : chaque transition décidée par la scolarité prévient l'étudiant (request_notices).
 """
 
 from sqlalchemy.orm import Session
@@ -33,7 +35,7 @@ from sqlalchemy.orm import Session
 from src.models.admin_request import AdminRequest, RequestStatus
 from src.models.request_history import RequestHistory
 from src.models.user import User
-from src.services import audit_service, campus_clock, request_service
+from src.services import audit_service, campus_clock, request_notices, request_service
 from src.services.common import ServiceError
 
 S = RequestStatus
@@ -90,6 +92,9 @@ def transition(
     db.add(line)
     request.status = target
     request.updated_at = line.created_at
+    # SC-49 : l'étudiant est prévenu de chaque décision de la scolarité (pas de son propre complément)
+    if actor.id != request.student_id:
+        request_notices.status_changed(db, request, LABELS[target], comment)
 
 
 def take(db: Session, agent: User, request_id: int) -> AdminRequest:
