@@ -22,6 +22,9 @@ reste en base, avec la date et le motif de l'annulation.
 
 SC-30 (EF-BOOK-05) : une réservation non commencée change de créneau ou de salle avec les mêmes
 contrôles qu'à la création (RG-01, RG-03, RG-04, RG-07, RG-08) ; si l'un d'eux refuse, rien ne change.
+
+SC-47 (EF-NOTIF-01) : création, modification et annulation envoient un e-mail et une notification
+au titulaire (booking_notices) ; une panne SMTP n'annule pas l'action.
 """
 
 from dataclasses import dataclass
@@ -36,7 +39,7 @@ from src.models.blocking import Blocking
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import Role, User
-from src.services import audit_service, campus_clock, quota_service, room_service, setting_service
+from src.services import audit_service, booking_notices, campus_clock, quota_service, room_service, setting_service
 from src.services.common import ServiceError
 from src.services.setting_service import SettingKey
 
@@ -226,6 +229,7 @@ def create_booking(
     save(db)  # attribue l'identifiant, écrit dans le journal
     target = f"réservation {booking.id} : {describe(booking)}"
     audit_service.record(db, "BOOKING_CREATED", actor=user, target=target, ip=ip)
+    booking_notices.created(db, booking)
     db.commit()
     return booking
 
@@ -282,6 +286,7 @@ def cancel_booking(db: Session, user: User, booking_id: int, reason: str | None,
     by_manager = " (par le gestionnaire)" if booking.holder_id != user.id else ""
     target = f"réservation {booking.id} : {describe(booking)}{by_manager}"
     audit_service.record(db, "BOOKING_CANCELLED", actor=user, target=target[:255], ip=ip)
+    booking_notices.cancelled(db, booking, by_manager=booking.holder_id != user.id)
     db.commit()
     return booking
 
@@ -335,5 +340,6 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     # L'ancien et le nouveau créneau, dans le journal
     target = f"réservation {booking.id} : {before} → {describe(booking)}"
     audit_service.record(db, "BOOKING_UPDATED", actor=user, target=target, ip=ip)
+    booking_notices.updated(db, booking, before)
     db.commit()
     return booking
