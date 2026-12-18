@@ -292,3 +292,10 @@
 .planning-entry-button.is-attente:hover:not(:disabled) {
   background: repeating-linear-gradient(135deg, #fff4e0 0 6px, #fbe6c4 6px 12px);
 }
+
+/* Actions du gestionnaire sur la fiche : bloquer (SC-32), hors service (SC-53) */
+.planning-manager-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
