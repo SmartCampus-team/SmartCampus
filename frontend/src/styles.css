@@ -957,6 +957,39 @@ a.topnav-link:hover {
   }
 }
 
+/* Barre du haut chargée (icône des notifications SC-46, entrée Validations SC-50) : sur un écran moyen,
+   « Se déconnecter » garde seulement son icône, et le nom ne passe jamais à la ligne */
+.topbar-user-text strong,
+.topbar-user-text span {
+  white-space: nowrap;
+}
+
+@media (max-width: 1360px) {
+  .logout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .button-secondary.logout {
+    padding-inline: 0.65rem;
+  }
+}
+
+@media (max-width: 1180px) {
+  .topbar-user-text {
+    display: none;
+  }
+
+  .topbar-user {
+    padding-left: 0.75rem;
+  }
+}
+
 /* Mobile : avatar et icône seuls dans la barre, tout le contenu sur une colonne */
 @media (max-width: 640px) {
   .topbar-user {

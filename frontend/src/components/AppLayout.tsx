@@ -9,6 +9,7 @@ import Avatar, { useProfilePhoto } from './Avatar'
 import NotificationBell from './NotificationBell'
 import {
   CalendarCheckIcon,
+  CheckIcon,
   FileIcon,
   HomeIcon,
   LogoutIcon,
@@ -61,7 +62,15 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Gestion des salles',
     Icon: SettingsIcon,
     roles: ['gestionnaire'],
-    isActive: (path) => path.startsWith('/gestion/'), // salles et catalogue d'équipements (SC-31)
+    // Salles et catalogue d'équipements (SC-31) ; les demandes à valider ont leur entrée (SC-50)
+    isActive: (path) => path.startsWith('/gestion/') && path !== '/gestion/validations',
+  },
+  {
+    to: '/gestion/validations',
+    label: 'Validations',
+    Icon: CheckIcon,
+    roles: ['gestionnaire'],
+    isActive: (path) => path === '/gestion/validations',
   },
   {
     to: '/admin/comptes',

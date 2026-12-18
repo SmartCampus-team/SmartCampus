@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { BlockingCreated } from '../api/blockings'
-import { canBook, type Booking } from '../api/bookings'
+import { bookingCreatedTitle, canBook, type Booking } from '../api/bookings'
 import { ApiError, errorMessage } from '../api/client'
 import { fetchPlanning, type Planning, type PlanningEntry, type PlanningView } from '../api/planning'
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '../api/rooms'
@@ -246,7 +246,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
             </ul>
           )}
         </div>
-        {bookable && room.room_type !== 'amphitheatre' && (
+        {bookable && (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') && (
           <button
             type="button"
             className="button-primary"
@@ -256,7 +256,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
             }}
           >
             <CalendarCheckIcon />
-            Réserver un créneau
+            {room.room_type === 'amphitheatre' ? 'Demander un créneau' : 'Réserver un créneau'}
           </button>
         )}
         {isManager && room && room.status !== 'archivee' && (
@@ -286,15 +286,20 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           </div>
         )}
         {bookable && room.room_type === 'amphitheatre' && (
-          <p className="planning-book-note">Un amphithéâtre se réserve sur demande validée par le gestionnaire des salles.</p>
+          <p className="planning-book-note">
+            {session.user.role === 'enseignant'
+              ? 'Un amphithéâtre se réserve sur demande : le gestionnaire des salles la valide ou la refuse.'
+              : 'Un amphithéâtre se demande par un enseignant, puis le gestionnaire des salles valide la demande.'}
+          </p>
         )}
       </header>
 
       {confirmation && (
         <p className="notice notice-success planning-status" role="status">
           <span>
-            Réservation confirmée : {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
+            {bookingCreatedTitle(confirmation)} : {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
             {shortTime(confirmation.end)}, « {confirmation.purpose} ».{' '}
+            {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
             <Link to="/reservations">Voir mes réservations</Link>
           </span>
         </p>

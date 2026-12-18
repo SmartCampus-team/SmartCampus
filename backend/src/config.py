@@ -52,6 +52,8 @@ class Settings(BaseSettings):
 
     # Rappel avant une réservation (SC-48, EF-NOTIF-02) : envoyé par le CronJob, N minutes avant le début
     reminder_minutes: int = 60
+    # Demande d'amphithéâtre ou hors quota sans décision N heures avant son début : refusée (SC-50)
+    approval_deadline_hours: int = 24
 
 
 settings = Settings()

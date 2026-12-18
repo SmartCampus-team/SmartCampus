@@ -4,9 +4,11 @@
 - Quotas d'un étudiant (RG-07) : 4 réservations à venir et 8 h par semaine au plus.
 
 Les valeurs 7, 30, 4 et 8 sont lues dans la table settings, jamais écrites dans le code.
-À partir de SC-50, une demande hors quota partira en validation au lieu d'être refusée (RG-07).
+SC-50 (RG-07) : à la création, une demande hors quota part en validation au lieu d'être refusée
+(quota_exceeded donne le motif) ; une modification qui dépasse un quota reste refusée (check_quotas).
 """
 
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, select, true
@@ -23,6 +25,9 @@ UPCOMING_QUOTA = (
     "Quota atteint : un étudiant a au plus {limit} réservations à venir. Annulez-en une pour en créer une autre."
 )
 WEEKLY_QUOTA = "Quota atteint : un étudiant réserve au plus {limit} h de salle par semaine (du lundi au samedi)."
+# Motifs affichés au gestionnaire quand la demande part en validation (SC-50)
+UPCOMING_REASON = "Hors quota : déjà {count} réservations à venir (au plus {limit})"
+WEEKLY_REASON = "Hors quota : plus de {limit} h de salle dans la semaine"
 
 WHO = {Role.ETUDIANT: "un étudiant", Role.ENSEIGNANT: "un enseignant"}
 HORIZON_KEYS = {Role.ETUDIANT: SettingKey.HORIZON_DAYS_STUDENT, Role.ENSEIGNANT: SettingKey.HORIZON_DAYS_TEACHER}
@@ -45,6 +50,12 @@ def week_bounds(day: date) -> tuple[datetime, datetime]:
     return campus_clock.at(monday, time(0)), campus_clock.at(monday + timedelta(days=7), time(0))
 
 
+@dataclass
+class QuotaExceeded:
+    message: str  # refus d'une modification (SC-30)
+    reason: str  # motif de la validation d'une nouvelle demande (SC-50)
+
+
 def check_quotas(
     db: Session,
     user: User,
@@ -53,12 +64,26 @@ def check_quotas(
     now: datetime | None = None,
     exclude_id: int | None = None,
 ) -> None:
-    """Quotas d'un étudiant (RG-07) ; l'enseignant n'en a pas.
+    """400 si un quota d'un étudiant est dépassé (RG-07) ; sert à la modification (SC-30)."""
+    exceeded = quota_exceeded(db, user, start_at, end_at, now, exclude_id)
+    if exceeded is not None:
+        raise ServiceError(400, exceeded.message)
+
+
+def quota_exceeded(
+    db: Session,
+    user: User,
+    start_at: datetime,
+    end_at: datetime,
+    now: datetime | None = None,
+    exclude_id: int | None = None,
+) -> QuotaExceeded | None:
+    """Le quota d'un étudiant (RG-07) que ce créneau dépasserait ; None sinon. L'enseignant n'en a pas.
 
     exclude_id : la réservation que l'on modifie ne compte pas deux fois (SC-30).
     """
     if user.role != Role.ETUDIANT:
-        return
+        return None
     now = now or campus_clock.now()
     others = Booking.id != exclude_id if exclude_id is not None else true()
 
@@ -69,7 +94,8 @@ def check_quotas(
         .where(Booking.holder_id == user.id, Booking.status.in_(OCCUPYING_STATUSES), Booking.start_at > now, others)
     )
     if upcoming >= limit:
-        raise ServiceError(400, UPCOMING_QUOTA.format(limit=limit))
+        reason = UPCOMING_REASON.format(count=upcoming, limit=limit)
+        return QuotaExceeded(message=UPCOMING_QUOTA.format(limit=limit), reason=reason)
 
     hours = setting_service.get_int(db, SettingKey.MAX_WEEKLY_HOURS_STUDENT)
     week_start, week_end = week_bounds(campus_clock.local(start_at).date())
@@ -84,4 +110,5 @@ def check_quotas(
     )
     total = sum((booking.end_at - booking.start_at for booking in booked), timedelta()) + (end_at - start_at)
     if total > timedelta(hours=hours):
-        raise ServiceError(400, WEEKLY_QUOTA.format(limit=hours))
+        return QuotaExceeded(message=WEEKLY_QUOTA.format(limit=hours), reason=WEEKLY_REASON.format(limit=hours))
+    return None

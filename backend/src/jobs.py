@@ -8,6 +8,9 @@ messages. Le script fait son travail puis s'arrête ; le CronJob le relance tout
 SC-48 (EF-NOTIF-02) : rappel 1 h avant chaque réservation confirmée. L'indicateur reminder_sent_at
 garantit un seul rappel par réservation, même si le script tourne plusieurs fois ou en même temps
 (les réservations sont verrouillées, et celles déjà verrouillées sont laissées à l'autre exécution).
+
+SC-50 (RG-09) : une demande d'amphithéâtre ou hors quota sans décision 24 h avant son début est
+refusée automatiquement.
 """
 
 from datetime import datetime, timedelta
@@ -18,7 +21,7 @@ from sqlalchemy.orm import Session, selectinload
 from src.config import settings
 from src.database import SessionLocal
 from src.models.booking import Booking, BookingStatus
-from src.services import booking_notices, campus_clock
+from src.services import approval_service, booking_notices, campus_clock
 
 
 def send_reminders(db: Session, now: datetime | None = None) -> int:
@@ -46,7 +49,10 @@ def send_reminders(db: Session, now: datetime | None = None) -> int:
 
 def run(db: Session, now: datetime | None = None) -> dict[str, int]:
     """Toutes les tâches, dans l'ordre ; renvoie ce que chacune a fait."""
-    return {"rappels envoyés": send_reminders(db, now)}
+    return {
+        "demandes refusées sans décision": approval_service.refuse_undecided(db, now),
+        "rappels envoyés": send_reminders(db, now),
+    }
 
 
 def main() -> None:

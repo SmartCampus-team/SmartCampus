@@ -2,8 +2,7 @@
 
 Une réservation est créée « Confirmée » sur un créneau de la grille du campus (RG-03),
 dans une salle active assez grande pour ses participants (RG-08, RG-10). Elle n'est jamais
-supprimée : elle change de statut (RG-12). Un amphithéâtre ne se réserve pas directement :
-la demande validée par le gestionnaire arrive avec SC-50 (RG-09).
+supprimée : elle change de statut (RG-12).
 
 Les dates sont stockées en UTC (timestamptz) et affichées à l'heure du campus (Africa/Casablanca).
 
@@ -22,6 +21,10 @@ reste en base, avec la date et le motif de l'annulation.
 
 SC-30 (EF-BOOK-05) : une réservation non commencée change de créneau ou de salle avec les mêmes
 contrôles qu'à la création (RG-01, RG-03, RG-04, RG-07, RG-08) ; si l'un d'eux refuse, rien ne change.
+
+SC-50 (EF-BOOK-06, RG-07, RG-09) : un enseignant demande un amphithéâtre, un étudiant hors quota
+réserve quand même : la réservation est créée « En attente », occupe déjà le créneau, et attend la
+décision du gestionnaire (approval_service). Un étudiant ne peut pas demander un amphithéâtre.
 
 SC-47 (EF-NOTIF-01) : création, modification et annulation envoient un e-mail et une notification
 au titulaire (booking_notices) ; une panne SMTP n'annule pas l'action.
@@ -49,10 +52,8 @@ BOOKING_ROLES = (Role.ETUDIANT, Role.ENSEIGNANT)
 SLOT_STARTED = "Ce créneau a déjà commencé : choisissez un créneau à venir."
 TOO_LONG = "Une réservation dure au plus {duration} pour {who}."
 ROOM_OUT_OF_SERVICE = "La salle {code} est hors service : elle ne peut pas être réservée."
-AMPHITHEATRE = (
-    "Un amphithéâtre ne se réserve pas directement : la demande doit être validée "
-    "par le gestionnaire des salles."
-)
+AMPHITHEATRE = "Un étudiant ne peut pas demander un amphithéâtre : seuls les enseignants le peuvent."
+AMPHITHEATRE_REASON = "Amphithéâtre"  # motif de validation (RG-09)
 TOO_MANY_PARTICIPANTS = (
     "La salle {code} compte {capacity} places pour {participants} participants : choisissez une salle plus grande."
 )
@@ -107,16 +108,20 @@ def check_slot(user: User, day: date, start: time, end: time, now: datetime | No
     return start_at, end_at
 
 
-def check_room(room: Room, participants: int) -> None:
-    """Salle réservable (RG-10, RG-09) et assez grande (RG-08)."""
+def check_room(room: Room, participants: int, user: User) -> str | None:
+    """Salle réservable (RG-10, RG-09) et assez grande (RG-08).
+
+    Renvoie le motif de validation d'un amphithéâtre demandé par un enseignant (SC-50), None sinon.
+    """
     if room.status != RoomStatus.ACTIVE:
         raise ServiceError(409, ROOM_OUT_OF_SERVICE.format(code=room.code))
-    if room.room_type == RoomType.AMPHITHEATRE:
+    if room.room_type == RoomType.AMPHITHEATRE and user.role != Role.ENSEIGNANT:
         raise ServiceError(400, AMPHITHEATRE)
     if participants > room.capacity:
         raise ServiceError(
             400, TOO_MANY_PARTICIPANTS.format(code=room.code, capacity=room.capacity, participants=participants)
         )
+    return AMPHITHEATRE_REASON if room.room_type == RoomType.AMPHITHEATRE else None
 
 
 @dataclass
@@ -208,13 +213,14 @@ def create_booking(
     participants: int,
     ip: str | None,
 ) -> Booking:
-    """Crée une réservation « Confirmée » et l'écrit dans AuditLog ; 400, 404 ou 409 sinon."""
+    """Crée une réservation « Confirmée », ou « En attente » de validation (SC-50) ; 400, 404 ou 409 sinon."""
     start_at, end_at = check_slot(user, day, start, end)
     quota_service.check_horizon(db, user, start_at)
-    quota_service.check_quotas(db, user, start_at, end_at)
+    exceeded = quota_service.quota_exceeded(db, user, start_at, end_at)
     room = lock_room(db, room_id)  # 404 si inconnue ou archivée
-    check_room(room, participants)
+    amphitheatre = check_room(room, participants, user)
     check_free(db, room, start_at, end_at)
+    reasons = [reason for reason in (amphitheatre, exceeded.reason if exceeded else None) if reason]
 
     booking = Booking(
         room=room,
@@ -223,11 +229,13 @@ def create_booking(
         end_at=end_at,
         purpose=purpose.strip(),
         participants=participants,
-        status=BookingStatus.CONFIRMEE,
+        status=BookingStatus.EN_ATTENTE if reasons else BookingStatus.CONFIRMEE,
+        approval_reason=" ; ".join(reasons) or None,
     )
     db.add(booking)
     save(db)  # attribue l'identifiant, écrit dans le journal
-    target = f"réservation {booking.id} : {describe(booking)}"
+    pending = " (en attente de validation)" if reasons else ""
+    target = f"réservation {booking.id} : {describe(booking)}{pending}"
     audit_service.record(db, "BOOKING_CREATED", actor=user, target=target, ip=ip)
     booking_notices.created(db, booking)
     db.commit()
@@ -327,8 +335,12 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     quota_service.check_horizon(db, user, start_at)
     quota_service.check_quotas(db, user, start_at, end_at, now, exclude_id=booking.id)
     room = lock_room(db, changes.room_id or booking.room_id)
-    check_room(room, participants)
+    amphitheatre = check_room(room, participants, user)
     check_free(db, room, start_at, end_at, exclude_id=booking.id)
+    if amphitheatre:  # un amphithéâtre se valide de nouveau à chaque changement (SC-50)
+        booking.status, booking.approval_reason = BookingStatus.EN_ATTENTE, amphitheatre
+    elif booking.approval_reason == AMPHITHEATRE_REASON:  # sortie de l'amphithéâtre : plus rien à valider
+        booking.status, booking.approval_reason = BookingStatus.CONFIRMEE, None
 
     before = describe(booking)
     booking.room = room

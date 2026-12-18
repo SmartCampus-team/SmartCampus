@@ -5,6 +5,7 @@ import { loadSession, saveSession, type Session, type SessionUser } from './auth
 import AppLayout from './components/AppLayout'
 import AccountsPage from './pages/AccountsPage'
 import AllRequestsPage, { ALL_REQUESTS_PATH, PENDING_REQUESTS_PATH } from './pages/AllRequestsPage'
+import ApprovalsPage, { APPROVALS_PATH } from './pages/ApprovalsPage'
 import EquipmentPage from './pages/EquipmentPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
@@ -73,6 +74,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
   if (path === '/gestion/salles') {
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ManageRoomsPage session={session} />
+  }
+  if (path === APPROVALS_PATH) {
+    // SC-50 : demandes d'amphithéâtre et hors quota, réservé au gestionnaire (l'API refuse aussi : 403)
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <ApprovalsPage session={session} />
   }
   if (path === '/gestion/equipements') {
     // SC-31 : catalogue d'équipements, réservé au gestionnaire (l'API refuse aussi : 403)

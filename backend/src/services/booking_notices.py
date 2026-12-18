@@ -47,6 +47,8 @@ def details(booking: Booking) -> str:
 def created(db: Session, booking: Booking) -> None:
     title = f"Réservation {STATUS_LABELS[booking.status].lower()} : salle {booking.room.code}"
     body = f"Votre réservation est enregistrée.\n\n{details(booking)}"
+    if booking.status == BookingStatus.EN_ATTENTE:  # SC-50
+        body += f"\nÀ valider par le gestionnaire des salles : {booking.approval_reason}"
     notification_service.notify(db, booking.holder, "booking_created", title, body, MY_BOOKINGS)
 
 

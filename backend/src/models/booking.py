@@ -76,6 +76,13 @@ class Booking(Base):
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
     # Rappel 1 h avant (SC-48) : posé par le script des rappels, il garantit un seul envoi
     reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Validation par le gestionnaire (SC-50, RG-07, RG-09) : pourquoi la demande attend (amphithéâtre,
+    # hors quota), puis la décision : date, auteur (vide pour un refus automatique) et motif
+    approval_reason: Mapped[str | None] = mapped_column(String(200))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    decision_reason: Mapped[str | None] = mapped_column(String(200))
 
     room: Mapped[Room] = relationship()
-    holder: Mapped[User] = relationship()
+    holder: Mapped[User] = relationship(foreign_keys=[holder_id])
+    decided_by: Mapped[User | None] = relationship(foreign_keys=[decided_by_id])

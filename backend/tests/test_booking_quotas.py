@@ -83,13 +83,18 @@ def test_horizon_is_read_in_the_settings_table(client, db, room, student):
 # Réservations à venir (RG-07)
 
 
-def test_fifth_upcoming_booking_is_refused_with_the_quota(client, db, room, other_room, student, student_user):
+def test_fifth_upcoming_booking_goes_to_validation(client, db, room, other_room, student, student_user):
+    """SC-50 (RG-07) : hors quota, la demande part en validation au lieu d'être refusée."""
     day = open_day()
     for hour in (8, 9, 10, 11):
         make_booking(db, other_room, student_user, day, time(hour), time(hour + 1))
     response = book(client, student, room, day, "14:00", "15:00")
-    assert response.status_code == 400
-    assert response.json()["detail"] == UPCOMING_QUOTA
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["status"], body["approval_reason"]) == (
+        "en_attente",
+        "Hors quota : déjà 4 réservations à venir (au plus 4)",
+    )
 
 
 def test_cancelled_and_past_bookings_are_not_upcoming(client, db, room, other_room, student, student_user):
@@ -122,10 +127,12 @@ def eight_hours(db, other_room, student_user) -> date:
     return day
 
 
-def test_one_more_slot_after_eight_hours_in_the_week_is_refused(client, room, student, eight_hours):
+def test_one_more_slot_after_eight_hours_in_the_week_goes_to_validation(client, room, student, eight_hours):
+    """SC-50 (RG-07) : au-delà de 8 h dans la semaine, la demande part en validation."""
     response = book(client, student, room, eight_hours, "16:00", "16:30")
-    assert response.status_code == 400
-    assert response.json()["detail"] == WEEKLY_QUOTA
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["status"], body["approval_reason"]) == ("en_attente", "Hors quota : plus de 8 h de salle dans la semaine")
 
 
 def test_next_week_has_its_own_hours(client, db, room, student, eight_hours):
@@ -156,3 +163,20 @@ def test_missing_setting_gives_an_explicit_error(db):
     db.commit()
     with pytest.raises(RuntimeError, match="max_weekly_hours_student"):
         setting_service.get_int(db, SettingKey.MAX_WEEKLY_HOURS_STUDENT)
+
+
+def test_change_over_the_quota_is_still_refused(client, db, room, student, student_user, eight_hours):
+    """SC-50 : seule une nouvelle demande part en validation ; une modification hors quota reste refusée (SC-30)."""
+    later = make_booking(db, room, student_user, eight_hours + timedelta(days=7), time(16), time(17))
+    body = {"date": eight_hours.isoformat(), "start": "16:00", "end": "16:30"}
+    response = client.patch(f"/api/bookings/{later.id}", json=body, headers=student)
+    assert (response.status_code, response.json()["detail"]) == (400, WEEKLY_QUOTA)
+
+
+def test_upcoming_quota_message_on_change(client, db, room, other_room, student, student_user):
+    day = open_day()
+    for hour in (8, 9, 10, 11):
+        make_booking(db, other_room, student_user, day, time(hour), time(hour + 1))
+    pending = book(client, student, room, day, "14:00", "15:00").json()  # partie en validation
+    response = client.patch(f"/api/bookings/{pending['id']}", json={"start": "15:00", "end": "16:00"}, headers=student)
+    assert (response.status_code, response.json()["detail"]) == (400, UPCOMING_QUOTA)

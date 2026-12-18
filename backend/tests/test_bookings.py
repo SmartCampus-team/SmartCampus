@@ -160,10 +160,11 @@ def test_more_participants_than_capacity_is_refused(client, room, student):
 
 
 def test_amphitheatre_is_not_booked_directly(client, db, teacher):
+    """SC-50 (RG-09) : la demande d'amphithéâtre d'un enseignant attend la validation du gestionnaire."""
     amphi = make_room(db, code="AMPHI-A", room_type=RoomType.AMPHITHEATRE, capacity=200)
     response = client.post(URL, json=booking_body(amphi, open_day(), "10:00", "12:00", participants=80), headers=teacher)
-    assert response.status_code == 400
-    assert "amphithéâtre" in response.json()["detail"]
+    assert response.status_code == 201
+    assert (response.json()["status"], response.json()["approval_reason"]) == ("en_attente", "Amphithéâtre")
 
 
 def test_room_out_of_service_is_refused(client, db, student):
