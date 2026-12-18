@@ -50,5 +50,8 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     mail_from: str = "SmartCampus <no-reply@usms.ac.ma>"
 
+    # Rappel avant une réservation (SC-48, EF-NOTIF-02) : envoyé par le CronJob, N minutes avant le début
+    reminder_minutes: int = 60
+
 
 settings = Settings()
