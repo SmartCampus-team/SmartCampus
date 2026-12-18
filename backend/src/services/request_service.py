@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 from src.models.admin_request import REQUEST_NUMBER_SEQ, AdminRequest, RequestStatus, RequestType
 from src.models.request_history import RequestHistory
 from src.models.user import Role, User
-from src.services import campus_clock
+from src.services import campus_clock, request_notices
 from src.services.common import ServiceError
 
 REQUEST_NOT_FOUND = "Demande introuvable."
@@ -51,6 +51,7 @@ def create_request(db: Session, student: User, request_type: RequestType, descri
     deposit = RequestHistory(request_id=request.id, from_status=None, to_status=RequestStatus.EN_ATTENTE)
     deposit.author_id = student.id
     db.add(deposit)
+    request_notices.deposited(db, request)  # SC-49 : confirmation avec le numéro
     db.commit()
     return request
 
