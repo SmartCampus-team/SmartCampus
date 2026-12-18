@@ -1,0 +1,32 @@
+# Tâches planifiées (SC-48) : rappels 1 h avant les réservations.
+# Le script tourne à part de l'API (3 réplicas) : un seul envoi par réservation.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smartcampus-jobs
+  namespace: smartcampus
+
+spec:
+  schedule: "*/5 * * * *"
+  # Une exécution à la fois ; une exécution manquée n'est pas rattrapée en double
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: jobs
+              image: smartcampus-backend:1.0
+              imagePullPolicy: Never
+              command: ["python", "-m", "src.jobs"]
+              envFrom:
+                - configMapRef:
+                    name: smartcampus-config
+                - secretRef:
+                    name: smartcampus-secret
