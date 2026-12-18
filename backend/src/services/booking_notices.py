@@ -1,4 +1,5 @@
-"""Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation.
+"""Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation ;
+rappel 1 h avant le début (SC-48 : EF-NOTIF-02).
 
 Le titulaire reçoit chaque fois un e-mail et une notification dans l'application, avec la salle,
 la date, les horaires et le nouveau statut. L'envoi passe par notification_service (SC-46).
@@ -59,3 +60,12 @@ def cancelled(db: Session, booking: Booking, by_manager: bool) -> None:
     reason = f"\nMotif de l'annulation : {booking.cancel_reason}" if booking.cancel_reason else ""
     body = f"{who} votre réservation ; le créneau est de nouveau libre.\n\n{details(booking)}{reason}"
     notification_service.notify(db, booking.holder, "booking_cancelled", title, body, MY_CANCELLED_BOOKINGS)
+
+
+def reminder(db: Session, booking: Booking, minutes: int) -> None:
+    """Rappel envoyé par le script des rappels (SC-48), une seule fois par réservation."""
+    title = f"Rappel : votre réservation en salle {booking.room.code} commence dans {minutes} min"
+    if minutes == 60:
+        title = f"Rappel : votre réservation en salle {booking.room.code} commence dans 1 h"
+    body = f"Votre réservation commence bientôt.\n\n{details(booking)}"
+    notification_service.notify(db, booking.holder, "booking_reminder", title, body, MY_BOOKINGS)

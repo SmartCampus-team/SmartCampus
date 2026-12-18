@@ -74,6 +74,8 @@ class Booking(Base):
     # Annulation (SC-29) : la réservation reste en base avec sa date et son motif d'annulation
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(String(200))
+    # Rappel 1 h avant (SC-48) : posé par le script des rappels, il garantit un seul envoi
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     room: Mapped[Room] = relationship()
     holder: Mapped[User] = relationship()
