@@ -6,6 +6,7 @@ mais reste en base avec ses réservations passées. Chaque action écrit une lig
 SC-53 (EF-ROOM-07, RG-10) : mise hors service et remise en service. Hors service, la salle disparaît
 de la recherche et ne se réserve plus ; ses réservations non terminées passent « Annulée » avec le
 motif. Remise en service, elle redevient réservable ; les réservations annulées ne sont pas restaurées.
+SC-54 (EF-NOTIF-04) : les titulaires des réservations annulées sont prévenus, avec le motif.
 """
 
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from sqlalchemy.orm import Session
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import User
-from src.services import audit_service, booking_service, campus_clock
+from src.services import audit_service, booking_notices, booking_service, campus_clock
 from src.services.common import ServiceError
 from src.services.room_service import get_room
 
@@ -138,6 +139,7 @@ def set_out_of_service(
         booking.cancel_reason = f"Salle hors service : {reason}"[:200]
         target = f"réservation {booking.id} : {booking_service.describe(booking)} (hors service)"
         audit_service.record(db, "BOOKING_CANCELLED", actor=actor, target=target, ip=ip)
+        booking_notices.cancelled_by_room(db, booking, "mise hors service", reason)
     plural = "s" if len(cancelled) > 1 else ""
     target = f"{room.code} : {reason} ; {len(cancelled)} réservation{plural} annulée{plural}"
     audit_service.record(db, "ROOM_OUT_OF_SERVICE", actor=actor, target=target[:255], ip=ip)

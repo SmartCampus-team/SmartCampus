@@ -3,7 +3,8 @@
 Le gestionnaire bloque une salle pour un examen, une maintenance ou un événement. Le blocage
 apparaît dans le planning, la recherche exclut la salle et toute réservation y est refusée (SC-27).
 Les réservations qui occupaient la période et ne sont pas terminées passent « Annulée » avec le
-motif du blocage ; leurs titulaires seront prévenus par SC-54 (Sprint 5).
+motif du blocage ; leurs titulaires reçoivent un e-mail et une notification avec le motif et un
+lien vers la recherche sur le même créneau (SC-54 : EF-NOTIF-04).
 
 La salle est verrouillée comme pour une réservation (booking_service.lock_room) : un blocage et
 une réservation sur la même salle ne peuvent pas se croiser.
@@ -19,7 +20,7 @@ from src.config import settings
 from src.models.blocking import Blocking
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.user import User
-from src.services import audit_service, booking_service, campus_clock, room_service
+from src.services import audit_service, booking_notices, booking_service, campus_clock, room_service
 from src.services.common import ServiceError
 
 SLOT_STEP = "Les heures vont par pas de {step} min (par exemple 10:00 ou 10:30)."
@@ -124,6 +125,7 @@ def create_blocking(
         booking.cancel_reason = f"Salle bloquée : {reason}"[:200]
         target = f"réservation {booking.id} : {booking_service.describe(booking)} (blocage)"
         audit_service.record(db, "BOOKING_CANCELLED", actor=actor, target=target, ip=ip)
+        booking_notices.cancelled_by_room(db, booking, "bloquée", reason)
 
     db.flush()
     plural = "s" if len(cancelled) > 1 else ""
