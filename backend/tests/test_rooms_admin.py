@@ -55,6 +55,7 @@ def test_manager_creates_an_active_room(client, db, manager):
         "room_type": "salle_td",
         "capacity": 30,
         "status": "active",
+        "status_reason": None,  # motif d'une mise hors service (SC-53)
         "description": "Près de l'escalier",
         "equipment": [],  # affectés depuis le catalogue (SC-31)
     }
