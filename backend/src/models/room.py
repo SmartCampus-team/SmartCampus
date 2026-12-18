@@ -23,7 +23,7 @@ class RoomType(enum.StrEnum):
 
 class RoomStatus(enum.StrEnum):
     ACTIVE = "active"
-    # Panne ou travaux : la salle reste visible mais ne se réserve pas (RG-10, SC-53 au Sprint 5)
+    # Panne ou travaux : la salle reste visible mais ne se réserve pas (RG-10, SC-53)
     HORS_SERVICE = "hors_service"
     # Retirée du référentiel ; jamais supprimée, pour garder ses réservations passées
     ARCHIVEE = "archivee"
@@ -51,6 +51,8 @@ class Room(Base):
         server_default=RoomStatus.ACTIVE.value,
     )
     description: Mapped[str | None] = mapped_column(Text)
+    # Motif de la mise hors service (SC-53), effacé à la remise en service
+    status_reason: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

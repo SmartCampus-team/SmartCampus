@@ -6,6 +6,7 @@
 // SC-28 : on y revient aussi depuis « Mes réservations ».
 // SC-29 : le gestionnaire annule une réservation en cliquant dessus (EF-BOOK-04, à tout moment).
 // SC-32 : le gestionnaire bloque la salle sur une période depuis son planning (EF-ROOM-06).
+// SC-53 : le gestionnaire met la salle hors service ou la remet en service depuis sa fiche (EF-ROOM-07).
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { BlockingCreated } from '../api/blockings'
@@ -20,6 +21,7 @@ import {
   ChevronRightIcon,
   LockIcon,
   MapPinIcon,
+  SettingsIcon,
   UsersIcon,
 } from '../components/icons'
 import {
@@ -40,6 +42,7 @@ import { Link, navigate, withQuery, type Location } from '../router'
 import BlockingDialog, { formatMoment } from './BlockingDialog'
 import BookingDialog, { type BookingDraft } from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
+import RoomServiceDialog from './RoomServiceDialog'
 import StatusPage from './StatusPage'
 import './RoomPlanningPage.css'
 
@@ -127,6 +130,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const [cancelMessage, setCancelMessage] = useState<string | null>(null)
   const isManager = session.user.role === 'gestionnaire'
   const [blockingOpen, setBlockingOpen] = useState(false)
+  const [serviceOpen, setServiceOpen] = useState(false) // mise hors service (SC-53)
 
   useEffect(() => {
     let active = true
@@ -256,17 +260,30 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           </button>
         )}
         {isManager && room && room.status !== 'archivee' && (
-          <button
-            type="button"
-            className="button-secondary"
-            onClick={() => {
-              setCancelMessage(null)
-              setBlockingOpen(true)
-            }}
-          >
-            <LockIcon />
-            Bloquer la salle
-          </button>
+          <div className="planning-manager-actions">
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setCancelMessage(null)
+                setBlockingOpen(true)
+              }}
+            >
+              <LockIcon />
+              Bloquer la salle
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setCancelMessage(null)
+                setServiceOpen(true)
+              }}
+            >
+              <SettingsIcon />
+              {room.status === 'active' ? 'Mettre hors service' : 'Remettre en service'}
+            </button>
+          </div>
         )}
         {bookable && room.room_type === 'amphitheatre' && (
           <p className="planning-book-note">Un amphithéâtre se réserve sur demande validée par le gestionnaire des salles.</p>
@@ -288,7 +305,11 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           {room.status === 'archivee'
             ? 'Salle archivée : son planning reste consultable pour retrouver ses réservations passées.'
             : `Salle ${ROOM_STATUS_LABELS[room.status].toLowerCase()} : elle ne peut pas être réservée pour le moment.`}
-          {room.description ? ` ${room.description}` : ''}
+          {room.status === 'hors_service' && room.status_reason
+            ? ` Motif : ${room.status_reason}`
+            : room.description
+              ? ` ${room.description}`
+              : ''}
         </p>
       )}
 
@@ -502,6 +523,19 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           askReason
           onClose={() => setCancelling(null)}
           onCancelled={handleCancelled}
+        />
+      )}
+
+      {serviceOpen && room && (
+        <RoomServiceDialog
+          session={session}
+          room={room}
+          onClose={() => setServiceOpen(false)}
+          onDone={(message) => {
+            setServiceOpen(false)
+            setCancelMessage(message)
+            setReloadKey((key) => key + 1)
+          }}
         />
       )}
 

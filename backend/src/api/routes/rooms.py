@@ -45,6 +45,7 @@ class RoomOut(BaseModel):
     room_type: RoomType
     capacity: int
     status: RoomStatus
+    status_reason: str | None  # motif de la mise hors service (SC-53)
     description: str | None
     equipment: list[EquipmentOut]  # SC-31, par ordre alphabétique
 
@@ -140,3 +141,28 @@ def update_room(room_id: int, body: RoomUpdate, request: Request, manager: Manag
 def archive_room(room_id: int, request: Request, manager: Manager, db: Db) -> Room:
     """Archive la salle : elle disparaît de la liste et de la recherche, jamais supprimée."""
     return room_admin_service.archive_room(db, room_id, manager, client_ip(request))
+
+
+class OutOfServiceIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200, examples=["Panne du vidéoprojecteur"])
+
+
+class OutOfServiceOut(BaseModel):
+    room: RoomOut
+    cancelled_bookings: int  # réservations futures annulées (SC-53)
+
+
+@router.post("/{room_id}/out-of-service", response_model=OutOfServiceOut)
+def set_out_of_service(
+    room_id: int, body: OutOfServiceIn, request: Request, manager: Manager, db: Db
+) -> OutOfServiceOut:
+    """Met la salle hors service (SC-53) : elle disparaît de la recherche et ses réservations
+    non terminées passent « Annulée » avec le motif. 409 si elle l'est déjà ; 404 si archivée."""
+    result = room_admin_service.set_out_of_service(db, room_id, body.reason, manager, client_ip(request))
+    return OutOfServiceOut(room=RoomOut.model_validate(result.room), cancelled_bookings=len(result.cancelled))
+
+
+@router.post("/{room_id}/back-in-service", response_model=RoomOut)
+def set_back_in_service(room_id: int, request: Request, manager: Manager, db: Db) -> Room:
+    """Remet la salle en service : elle redevient réservable ; les réservations annulées restent annulées."""
+    return room_admin_service.set_back_in_service(db, room_id, manager, client_ip(request))
