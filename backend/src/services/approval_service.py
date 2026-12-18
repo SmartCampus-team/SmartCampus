@@ -3,6 +3,8 @@
 Une demande « En attente » occupe déjà le créneau. Le gestionnaire la valide (« Confirmée ») ou la
 refuse avec un motif (« Refusée » : le créneau redevient libre). Sans décision 24 h avant son début,
 elle est refusée automatiquement par le CronJob (src/jobs.py). Chaque décision écrit dans AuditLog.
+
+SC-51 (EF-NOTIF-03) : le demandeur reçoit chaque décision et son motif, par e-mail et dans l'application.
 """
 
 from datetime import datetime, timedelta
@@ -60,6 +62,7 @@ def approve(db: Session, manager: User, booking_id: int, ip: str | None, now: da
     decide(booking, BookingStatus.CONFIRMEE, manager, None, now)
     target = f"réservation {booking.id} : {booking_service.describe(booking)}"
     audit_service.record(db, "BOOKING_APPROVED", actor=manager, target=target, ip=ip)
+    booking_notices.decided(db, booking)
     db.commit()
     return booking
 
@@ -70,6 +73,7 @@ def reject(db: Session, manager: User, booking_id: int, reason: str, ip: str | N
     decide(booking, BookingStatus.REFUSEE, manager, reason.strip(), campus_clock.now())
     target = f"réservation {booking.id} : {booking_service.describe(booking)} ; motif : {booking.decision_reason}"
     audit_service.record(db, "BOOKING_REJECTED", actor=manager, target=target[:255], ip=ip)
+    booking_notices.decided(db, booking)
     db.commit()
     return booking
 
@@ -81,7 +85,7 @@ def refuse_undecided(db: Session, now: datetime | None = None) -> int:
     late = db.scalars(
         select(Booking)
         .where(Booking.status == BookingStatus.EN_ATTENTE, Booking.start_at <= now + timedelta(hours=hours))
-        .options(selectinload(Booking.room))
+        .options(selectinload(Booking.room), selectinload(Booking.holder))
         .order_by(Booking.start_at)
         .with_for_update(skip_locked=True, of=Booking)
     ).all()
@@ -89,5 +93,6 @@ def refuse_undecided(db: Session, now: datetime | None = None) -> int:
         decide(booking, BookingStatus.REFUSEE, None, AUTO_REFUSAL.format(hours=hours), now)
         target = f"réservation {booking.id} : {booking_service.describe(booking)}"
         audit_service.record(db, "BOOKING_AUTO_REJECTED", actor_email=SYSTEM, target=target)
+        booking_notices.decided(db, booking)
     db.commit()
     return len(late)

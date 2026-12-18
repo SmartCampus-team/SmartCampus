@@ -1,6 +1,7 @@
 """Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation ;
 rappel 1 h avant le début (SC-48 : EF-NOTIF-02) ; annulation par un blocage ou une mise hors
-service, avec un lien vers la recherche sur le même créneau (SC-54 : EF-NOTIF-04, RG-10).
+service, avec un lien vers la recherche sur le même créneau (SC-54 : EF-NOTIF-04, RG-10) ;
+décision du gestionnaire sur une demande d'amphithéâtre ou hors quota (SC-51 : EF-NOTIF-03, RG-09).
 
 Le titulaire reçoit chaque fois un e-mail et une notification dans l'application, avec la salle,
 la date, les horaires et le nouveau statut. L'envoi passe par notification_service (SC-46).
@@ -93,3 +94,18 @@ def cancelled_by_room(db: Session, booking: Booking, cause: str, reason: str) ->
         "Le lien ci-dessous ouvre la recherche d'une autre salle libre sur le même créneau."
     )
     notification_service.notify(db, booking.holder, "booking_cancelled_room", title, body, search_link(booking))
+
+
+def decided(db: Session, booking: Booking) -> None:
+    """Décision sur une demande (SC-51) : validée, refusée par le gestionnaire ou refusée automatiquement."""
+    approved = booking.status == BookingStatus.CONFIRMEE
+    title = f"Demande {'validée' if approved else 'refusée'} : salle {booking.room.code}"
+    if approved:
+        body = f"Le gestionnaire des salles a validé votre demande.\n\n{details(booking)}"
+    else:
+        manual = booking.decided_by is not None
+        who = "Le gestionnaire des salles a refusé" if manual else "Faute de décision, SmartCampus a refusé"
+        reason = f"Motif du refus : {booking.decision_reason}"
+        body = f"{who} votre demande ; le créneau est libéré.\n{reason}\n\n{details(booking)}"
+    link = MY_BOOKINGS if approved else MY_CANCELLED_BOOKINGS
+    notification_service.notify(db, booking.holder, "booking_decision", title, body, link)
