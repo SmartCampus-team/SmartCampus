@@ -229,3 +229,10 @@
   font-size: 0.8rem;
   color: var(--sc-muted);
 }
+
+/* Demande en attente de validation (SC-50) */
+.booking-approval {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sc-warning);
+}

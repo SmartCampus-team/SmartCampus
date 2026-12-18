@@ -1,5 +1,6 @@
 // Réservations des salles (SC-25, EF-BOOK-01), « Mes réservations » (SC-28, EF-BOOK-03)
-// annulation (SC-29, EF-BOOK-04) et modification (SC-30, EF-BOOK-05).
+// annulation (SC-29, EF-BOOK-04), modification (SC-30, EF-BOOK-05) et validation des demandes
+// d'amphithéâtre et hors quota par le gestionnaire (SC-50, EF-BOOK-06, RG-07, RG-09).
 
 import type { Role, Session } from '../auth/session'
 import { apiJson } from './client'
@@ -41,6 +42,10 @@ export interface Booking {
   cancel_reason: string | null
   // Modification (SC-30) : réservation non commencée, par son titulaire
   can_edit: boolean
+  // Validation (SC-50) : pourquoi la demande attend, puis le motif d'un refus
+  approval_reason: string | null
+  decision_reason: string | null
+  decided_at: string | null
 }
 
 export interface BookingInput {
@@ -84,4 +89,27 @@ export function cancelBooking(session: Session, id: number, reason?: string): Pr
 /** Modifie une réservation non commencée (SC-30) : seuls les champs envoyés changent. */
 export function updateBooking(session: Session, id: number, changes: Partial<BookingInput>): Promise<Booking> {
   return apiJson<Booking>(session, `/api/bookings/${id}`, 'PATCH', changes)
+}
+
+/** Message après la création : confirmée, ou partie en validation (SC-50). */
+export function bookingCreatedTitle(booking: Booking): string {
+  return booking.status === 'en_attente' ? 'Demande envoyée au gestionnaire des salles' : 'Réservation confirmée'
+}
+
+// Demandes à valider (SC-50), pour le gestionnaire des salles
+
+export interface PendingBooking extends Booking {
+  holder: { full_name: string; email: string; role: Role }
+}
+
+export function fetchPendingBookings(session: Session): Promise<PendingBooking[]> {
+  return apiJson<PendingBooking[]>(session, '/api/bookings/pending')
+}
+
+export function approveBooking(session: Session, id: number): Promise<PendingBooking> {
+  return apiJson<PendingBooking>(session, `/api/bookings/${id}/approve`, 'POST')
+}
+
+export function rejectBooking(session: Session, id: number, reason: string): Promise<PendingBooking> {
+  return apiJson<PendingBooking>(session, `/api/bookings/${id}/reject`, 'POST', { reason })
 }

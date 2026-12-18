@@ -6,7 +6,7 @@
 // #/salles?date=2026-11-02&debut=10:00&fin=12:00&participants=20&equipements=1,3
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { canBook, type Booking } from '../api/bookings'
+import { bookingCreatedTitle, canBook, type Booking } from '../api/bookings'
 import { errorMessage } from '../api/client'
 import { fetchEquipment, sortByLabel, type Equipment } from '../api/equipment'
 import {
@@ -284,10 +284,13 @@ export default function RoomsPage({ session, location }: Props) {
     setReloadKey((key) => key + 1) // la salle réservée sort des salles libres
   }
 
-  /** Bouton « Réserver » d'une salle libre ; un amphithéâtre passe par une demande validée (SC-50). */
+  /** Bouton « Réserver » d'une salle libre ; un amphithéâtre : demande validée, enseignants seulement (SC-50). */
   function bookAction(room: Room): ReactNode {
     if (!bookable) return undefined
-    if (room.room_type === 'amphitheatre') return <span className="room-card-note">Sur demande validée</span>
+    const amphitheatre = room.room_type === 'amphitheatre'
+    if (amphitheatre && session.user.role !== 'enseignant') {
+      return <span className="room-card-note">Réservé aux enseignants</span>
+    }
     return (
       <button
         type="button"
@@ -296,10 +299,10 @@ export default function RoomsPage({ session, location }: Props) {
           setConfirmation(null)
           setBooking(room)
         }}
-        aria-label={`Réserver la salle ${room.code}`}
+        aria-label={`${amphitheatre ? 'Demander' : 'Réserver'} la salle ${room.code}`}
       >
         <CalendarCheckIcon />
-        Réserver
+        {amphitheatre ? 'Demander' : 'Réserver'}
       </button>
     )
   }
@@ -460,8 +463,9 @@ export default function RoomsPage({ session, location }: Props) {
           {confirmation && (
             <p className="notice notice-success booking-confirmation" role="status">
               <span>
-                Réservation confirmée : salle {confirmation.room.code}, {formatLongDate(confirmation.date)},{' '}
-                {shortTime(confirmation.start)} – {shortTime(confirmation.end)}.{' '}
+                {bookingCreatedTitle(confirmation)} : salle {confirmation.room.code},{' '}
+                {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} – {shortTime(confirmation.end)}.{' '}
+                {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
                 <Link to="/reservations">Voir mes réservations</Link>
               </span>
             </p>

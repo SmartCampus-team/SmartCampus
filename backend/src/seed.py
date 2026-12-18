@@ -219,6 +219,8 @@ def seed_bookings(db: Session) -> None:
                 purpose=purpose,
                 participants=participants,
                 status=status,
+                # SC-50 : une demande d'amphithéâtre attend la validation du gestionnaire
+                approval_reason="Amphithéâtre" if status == BookingStatus.EN_ATTENTE else None,
             )
         )
     for index, code, start, end, reason in DEMO_BLOCKINGS:

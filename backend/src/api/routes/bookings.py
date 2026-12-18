@@ -1,5 +1,6 @@
 """Réservations des salles (SC-25 : EF-BOOK-01), « Mes réservations » (SC-28 : EF-BOOK-03),
-annulation (SC-29 : EF-BOOK-04, RG-05) et modification (SC-30 : EF-BOOK-05)."""
+annulation (SC-29 : EF-BOOK-04, RG-05), modification (SC-30 : EF-BOOK-05) et validation des
+demandes d'amphithéâtre et hors quota par le gestionnaire (SC-50 : EF-BOOK-06, RG-07, RG-09)."""
 
 from datetime import date as Date
 from datetime import datetime, time
@@ -15,7 +16,7 @@ from src.database import get_db
 from src.models.booking import Booking, BookingStatus
 from src.models.room import RoomType
 from src.models.user import Role, User
-from src.services import booking_service, campus_clock
+from src.services import approval_service, booking_service, campus_clock
 from src.services.booking_service import BOOKING_ROLES, BookingChanges, CancelRules
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
@@ -23,6 +24,7 @@ router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 Booker = Annotated[User, Depends(require_roles(*BOOKING_ROLES))]
 # Le titulaire annule sa réservation ; le gestionnaire annule n'importe laquelle (SC-29)
 Canceller = Annotated[User, Depends(require_roles(*BOOKING_ROLES, Role.GESTIONNAIRE))]
+Manager = Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
 Db = Annotated[Session, Depends(get_db)]
 
 Purpose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
@@ -77,6 +79,10 @@ class BookingOut(BaseModel):
     cancel_reason: str | None
     # Modification (SC-30) : réservation non commencée, par son titulaire
     can_edit: bool
+    # Validation (SC-50) : pourquoi la demande attend, puis le motif d'un refus et la date de décision
+    approval_reason: str | None
+    decision_reason: str | None
+    decided_at: datetime | None
 
 
 class BookingCancel(BaseModel):
@@ -101,6 +107,9 @@ def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
         cancelled_at=booking.cancelled_at,
         cancel_reason=booking.cancel_reason,
         can_edit=booking_service.can_edit(booking, rules.user, rules.now),
+        approval_reason=booking.approval_reason,
+        decision_reason=booking.decision_reason,
+        decided_at=booking.decided_at,
     )
 
 
@@ -131,9 +140,11 @@ def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
 def create_booking(body: BookingCreate, request: Request, user: Booker, db: Db) -> BookingOut:
     """Réserve une salle sur un créneau : la réservation est créée « Confirmée ».
 
+    Elle est créée « En attente » de validation (SC-50) pour un amphithéâtre demandé par un enseignant
+    ou pour un étudiant qui dépasse un quota ; approval_reason dit pourquoi.
     400 : créneau hors grille ou déjà commencé, trop long pour le rôle (2 h étudiant, 4 h enseignant),
-    trop de participants pour la salle, amphithéâtre ; 404 : salle inconnue ou archivée ;
-    409 : salle hors service ; 403 : rôle qui ne réserve pas.
+    trop de participants pour la salle, amphithéâtre demandé par un étudiant ; 404 : salle inconnue ou
+    archivée ; 409 : salle hors service ou créneau pris ; 403 : rôle qui ne réserve pas.
     """
     booking = booking_service.create_booking(
         db, user, body.room_id, body.date, body.start, body.end, body.purpose, body.participants, client_ip(request)
@@ -173,3 +184,44 @@ def update_booking(booking_id: int, body: BookingUpdate, request: Request, user:
     )
     booking = booking_service.update_booking(db, user, booking_id, changes, client_ip(request))
     return booking_out(booking, booking_service.cancel_rules(db, user))
+
+
+class HolderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    full_name: str
+    email: str
+    role: Role
+
+
+class PendingBookingOut(BookingOut):
+    holder: HolderOut
+
+
+class RejectIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+
+def pending_out(booking: Booking, rules: CancelRules) -> PendingBookingOut:
+    return PendingBookingOut(**booking_out(booking, rules).model_dump(), holder=HolderOut.model_validate(booking.holder))
+
+
+@router.get("/pending", response_model=list[PendingBookingOut])
+def pending_bookings(manager: Manager, db: Db) -> list[PendingBookingOut]:
+    """Demandes à valider (SC-50) : amphithéâtres et hors quota, la plus proche d'abord."""
+    rules = booking_service.cancel_rules(db, manager)
+    return [pending_out(booking, rules) for booking in approval_service.list_pending(db)]
+
+
+@router.post("/{booking_id}/approve", response_model=PendingBookingOut)
+def approve_booking(booking_id: int, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
+    """Valide la demande : « Confirmée ». 409 si elle n'attend plus de décision ou a commencé."""
+    booking = approval_service.approve(db, manager, booking_id, client_ip(request))
+    return pending_out(booking, booking_service.cancel_rules(db, manager))
+
+
+@router.post("/{booking_id}/reject", response_model=PendingBookingOut)
+def reject_booking(booking_id: int, body: RejectIn, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
+    """Refuse la demande avec un motif obligatoire : « Refusée », le créneau redevient libre."""
+    booking = approval_service.reject(db, manager, booking_id, body.reason, client_ip(request))
+    return pending_out(booking, booking_service.cancel_rules(db, manager))

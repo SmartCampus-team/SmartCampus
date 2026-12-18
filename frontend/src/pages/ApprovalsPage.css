@@ -1,0 +1,81 @@
+/* Demandes à valider (SC-50) : une carte par demande, le motif de la validation en évidence */
+
+.approvals {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approval-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.approval-head h2 {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.approval-reason {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--sc-warning-bg);
+  color: var(--sc-warning);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.approval-reason svg {
+  width: 16px;
+  height: 16px;
+}
+
+.approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sc-muted);
+}
+
+.approval-meta li {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.approval-meta svg {
+  width: 16px;
+  height: 16px;
+}
+
+.approval-holder {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.approval-purpose {
+  margin: 0.25rem 0 0;
+}
+
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

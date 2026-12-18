@@ -2,6 +2,7 @@
 // Chacun ne voit que ses propres réservations : l'API ne renvoie que celles de l'utilisateur connecté.
 // SC-29 : bouton « Annuler » (avec confirmation), désactivé moins de 2 h avant le début, raison affichée.
 // SC-30 : bouton « Modifier » tant que la réservation n'a pas commencé (autre créneau, autre salle).
+// SC-50 : motif d'une demande en attente de validation, motif d'un refus.
 // Adresse : #/reservations, #/reservations?onglet=passees
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -94,6 +95,17 @@ function BookingItem({ booking, back, children }: { booking: Booking; back: stri
           </li>
         </ul>
         <p className="booking-purpose">{booking.purpose}</p>
+        {booking.status === 'en_attente' && booking.approval_reason && (
+          <p className="booking-approval">
+            En attente de validation par le gestionnaire des salles : {booking.approval_reason}
+          </p>
+        )}
+        {booking.status === 'refusee' && (
+          <p className="booking-cancelled">
+            Refusée{booking.decided_at ? ` le ${formatDateTime(booking.decided_at)}` : ''}
+            {booking.decision_reason ? ` · Motif : ${booking.decision_reason}` : ''}
+          </p>
+        )}
         {booking.cancelled_at && (
           <p className="booking-cancelled">
             Annulée le {formatDateTime(booking.cancelled_at)}
