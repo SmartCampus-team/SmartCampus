@@ -1,6 +1,7 @@
 // Réservations des salles (SC-25, EF-BOOK-01), « Mes réservations » (SC-28, EF-BOOK-03)
 // annulation (SC-29, EF-BOOK-04), modification (SC-30, EF-BOOK-05) et validation des demandes
-// d'amphithéâtre et hors quota par le gestionnaire (SC-50, EF-BOOK-06, RG-07, RG-09).
+// d'amphithéâtre et hors quota par le gestionnaire (SC-50, EF-BOOK-06, RG-07, RG-09), réservations
+// récurrentes hebdomadaires des enseignants (SC-52, EF-BOOK-07, RG-04).
 
 import type { Role, Session } from '../auth/session'
 import { apiJson } from './client'
@@ -46,6 +47,7 @@ export interface Booking {
   approval_reason: string | null
   decision_reason: string | null
   decided_at: string | null
+  series_id: string | null // série hebdomadaire (SC-52)
 }
 
 export interface BookingInput {
@@ -112,4 +114,63 @@ export function approveBooking(session: Session, id: number): Promise<PendingBoo
 
 export function rejectBooking(session: Session, id: number, reason: string): Promise<PendingBooking> {
   return apiJson<PendingBooking>(session, `/api/bookings/${id}/reject`, 'POST', { reason })
+}
+
+// Réservations récurrentes hebdomadaires (SC-52), pour l'enseignant
+
+export interface SeriesInput extends BookingInput {
+  until: string // AAAA-MM-JJ, au plus la fin du semestre
+}
+
+export interface Occurrence {
+  date: string
+  start: string
+  end: string
+  available: boolean
+  problem: string | null // raison du conflit
+}
+
+export interface SeriesPreview {
+  occurrences: Occurrence[]
+  free: number
+  conflicts: number
+  approval_reason: string | null
+}
+
+export interface SeriesCreated {
+  series_id: string
+  created: Booking[]
+  skipped: Occurrence[]
+}
+
+/** Résumé affiché après la création d'une série. */
+export interface SeriesSummary {
+  count: number
+  skipped: number
+  last: string // date de la dernière séance
+}
+
+/** « Série hebdomadaire : 5 réservations, jusqu'au 28/01/2027 (1 séance en conflit écartée). » */
+export function seriesText(series: SeriesSummary): string {
+  const [year, month, day] = series.last.split('-')
+  const skipped = series.skipped
+    ? ` (${series.skipped} séance${series.skipped > 1 ? 's' : ''} en conflit écartée${series.skipped > 1 ? 's' : ''})`
+    : ''
+  return `Série hebdomadaire : ${series.count} réservations, jusqu'au ${day}/${month}/${year}${skipped}. `
+}
+
+export async function fetchSemesterEnd(session: Session): Promise<string> {
+  return (await apiJson<{ semester_end: string }>(session, '/api/bookings/series/semester')).semester_end
+}
+
+export function previewSeries(session: Session, input: SeriesInput): Promise<SeriesPreview> {
+  return apiJson<SeriesPreview>(session, '/api/bookings/series/preview', 'POST', input)
+}
+
+export function createSeries(session: Session, input: SeriesInput): Promise<SeriesCreated> {
+  return apiJson<SeriesCreated>(session, '/api/bookings/series', 'POST', { ...input, skip_conflicts: true })
+}
+
+export async function cancelSeries(session: Session, seriesId: string): Promise<number> {
+  return (await apiJson<{ cancelled: number }>(session, `/api/bookings/series/${seriesId}/cancel`, 'POST')).cancelled
 }

@@ -6,7 +6,7 @@
 // #/salles?date=2026-11-02&debut=10:00&fin=12:00&participants=20&equipements=1,3
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { bookingCreatedTitle, canBook, type Booking } from '../api/bookings'
+import { bookingCreatedTitle, canBook, seriesText, type Booking, type SeriesSummary } from '../api/bookings'
 import { errorMessage } from '../api/client'
 import { fetchEquipment, sortByLabel, type Equipment } from '../api/equipment'
 import {
@@ -169,6 +169,7 @@ export default function RoomsPage({ session, location }: Props) {
   // Réservation depuis les résultats (SC-25) : salle choisie, confirmation, recherche relancée ensuite
   const [booking, setBooking] = useState<Room | null>(null)
   const [confirmation, setConfirmation] = useState<Booking | null>(null)
+  const [series, setSeries] = useState<SeriesSummary | null>(null) // série hebdomadaire créée (SC-52)
   const [reloadKey, setReloadKey] = useState(0)
   const bookable = canBook(session.user.role)
 
@@ -278,9 +279,10 @@ export default function RoomsPage({ session, location }: Props) {
     navigate('/salles')
   }
 
-  function handleBooked(created: Booking) {
+  function handleBooked(created: Booking, createdSeries?: SeriesSummary) {
     setBooking(null)
     setConfirmation(created)
+    setSeries(createdSeries ?? null)
     setReloadKey((key) => key + 1) // la salle réservée sort des salles libres
   }
 
@@ -466,6 +468,7 @@ export default function RoomsPage({ session, location }: Props) {
                 {bookingCreatedTitle(confirmation)} : salle {confirmation.room.code},{' '}
                 {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} – {shortTime(confirmation.end)}.{' '}
                 {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
+                {series && seriesText(series)}
                 <Link to="/reservations">Voir mes réservations</Link>
               </span>
             </p>

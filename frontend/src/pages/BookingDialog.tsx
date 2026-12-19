@@ -3,14 +3,38 @@
 // autre salle) ; si l'API refuse, la réservation d'origine reste inchangée.
 // L'interface vérifie la grille (RG-03), la durée selon le rôle et la capacité (RG-08) ;
 // l'API applique les mêmes règles et son message s'affiche s'il refuse.
+// SC-52 (EF-BOOK-07) : l'enseignant peut répéter la réservation chaque semaine jusqu'à une date de fin
+// (au plus la fin du semestre). Avant la création, les séances en conflit sont listées : il crée la série
+// sans elles, ou abandonne. Un étudiant ne voit pas l'option.
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { createBooking, MAX_BOOKING_MINUTES, updateBooking, type Booking } from '../api/bookings'
+import {
+  createBooking,
+  createSeries,
+  fetchSemesterEnd,
+  MAX_BOOKING_MINUTES,
+  previewSeries,
+  updateBooking,
+  type Booking,
+  type SeriesPreview,
+  type SeriesSummary,
+} from '../api/bookings'
 import { errorMessage } from '../api/client'
 import { fetchRooms, ROOM_TYPE_LABELS, type Room } from '../api/rooms'
 import type { Session } from '../auth/session'
 import Dialog from '../components/Dialog'
-import { CLOSING, isOpenDay, isValidIsoDate, OPENING, shortTime, STEP_MINUTES, timeOptions, toMinutes } from '../dates'
+import {
+  addDays,
+  CLOSING,
+  formatLongDate,
+  isOpenDay,
+  isValidIsoDate,
+  OPENING,
+  shortTime,
+  STEP_MINUTES,
+  timeOptions,
+  toMinutes,
+} from '../dates'
 import './BookingDialog.css'
 
 export interface BookingDraft {
@@ -26,7 +50,7 @@ interface Props {
   booking?: Booking // modification (SC-30) : la réservation à changer
   initial?: BookingDraft // création : créneau proposé
   onClose: () => void
-  onBooked: (booking: Booking) => void
+  onBooked: (booking: Booking, series?: SeriesSummary) => void // series : série hebdomadaire créée (SC-52)
 }
 
 interface FormState {
@@ -37,7 +61,7 @@ interface FormState {
   purpose: string
 }
 
-type Errors = Partial<Record<'date' | 'slot' | 'participants' | 'purpose', string>>
+type Errors = Partial<Record<'date' | 'slot' | 'participants' | 'purpose' | 'until', string>>
 
 const START_OPTIONS = timeOptions(OPENING, '19:30')
 const END_OPTIONS = timeOptions('08:30', CLOSING)
@@ -114,19 +138,26 @@ export default function BookingDialog({ session, room, booking, initial, onClose
   const [errors, setErrors] = useState<Errors>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Série hebdomadaire (SC-52) : enseignant, création seulement
+  const canRepeat = !booking && session.user.role === 'enseignant'
+  const [repeat, setRepeat] = useState(false)
+  const [until, setUntil] = useState('')
+  const [semesterEnd, setSemesterEnd] = useState<string | null>(null)
+  const [preview, setPreview] = useState<SeriesPreview | null>(null)
+
+  useEffect(() => {
+    if (!repeat || semesterEnd) return
+    fetchSemesterEnd(session)
+      .then(setSemesterEnd)
+      .catch(() => setSemesterEnd(null))
+  }, [session, repeat, semesterEnd])
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }))
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const found = validate(form, capacity, maxMinutes)
-    setErrors(found)
-    setServerError(null)
-    if (Object.keys(found).length > 0) return
-
-    const input = {
+  function input() {
+    return {
       room_id: roomId,
       date: form.date,
       start: form.start,
@@ -134,14 +165,103 @@ export default function BookingDialog({ session, room, booking, initial, onClose
       purpose: form.purpose.trim(),
       participants: Number(form.participants),
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (preview) {
+      await confirmSeries()
+      return
+    }
+    const found = validate(form, capacity, maxMinutes)
+    if (repeat) {
+      if (!isValidIsoDate(until)) found.until = 'Choisissez la date de la dernière séance.'
+      else if (isValidIsoDate(form.date) && until < addDays(form.date, 7)) {
+        found.until = 'La dernière séance est au moins une semaine après la première.'
+      } else if (semesterEnd && until > semesterEnd) {
+        found.until = `La série ne dépasse pas la fin du semestre, le ${formatLongDate(semesterEnd).toLowerCase()}.`
+      }
+    }
+    setErrors(found)
+    setServerError(null)
+    if (Object.keys(found).length > 0) return
+
     setBusy(true)
     try {
-      onBooked(booking ? await updateBooking(session, booking.id, input) : await createBooking(session, input))
+      if (repeat) setPreview(await previewSeries(session, { ...input(), until }))
+      else onBooked(booking ? await updateBooking(session, booking.id, input()) : await createBooking(session, input()))
     } catch (error) {
       setServerError(errorMessage(error))
     } finally {
       setBusy(false)
     }
+  }
+
+  /** Crée la série sans les séances en conflit (SC-52). */
+  async function confirmSeries() {
+    setBusy(true)
+    setServerError(null)
+    try {
+      const result = await createSeries(session, { ...input(), until })
+      const last = result.created[result.created.length - 1]
+      onBooked(result.created[0], { count: result.created.length, skipped: result.skipped.length, last: last.date })
+    } catch (error) {
+      setServerError(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (preview) {
+    return (
+      <Dialog
+        open
+        title="Vérifier les séances de la série"
+        description={
+          preview.conflicts === 0
+            ? `Les ${preview.free} séances sont libres.`
+            : `${preview.free} séance${preview.free > 1 ? 's' : ''} libre${preview.free > 1 ? 's' : ''}, ${preview.conflicts} en conflit : la série sera créée sans ${preview.conflicts > 1 ? 'elles' : 'elle'}.`
+        }
+        onClose={onClose}
+        onSubmit={handleSubmit}
+        footer={
+          <>
+            <button type="button" className="button-secondary" onClick={() => setPreview(null)} disabled={busy}>
+              Modifier
+            </button>
+            <button type="button" className="button-secondary" onClick={onClose} disabled={busy}>
+              Abandonner
+            </button>
+            <button type="submit" className="button-primary" disabled={busy || preview.free === 0} data-autofocus>
+              {busy
+                ? 'Création…'
+                : `Créer ${preview.free} réservation${preview.free > 1 ? 's' : ''}${preview.conflicts ? ' sans les conflits' : ''}`}
+            </button>
+          </>
+        }
+      >
+        {preview.approval_reason && (
+          <p className="notice notice-info">
+            Chaque séance attendra la validation du gestionnaire des salles ({preview.approval_reason}).
+          </p>
+        )}
+        <ol className="series-preview">
+          {preview.occurrences.map((occurrence) => (
+            <li key={occurrence.date} className={occurrence.available ? 'is-free' : 'is-conflict'}>
+              <span className="series-preview-date">
+                {formatLongDate(occurrence.date)}, {shortTime(occurrence.start)} – {shortTime(occurrence.end)}
+              </span>
+              <span className="series-preview-state">{occurrence.available ? 'Libre' : occurrence.problem}</span>
+            </li>
+          ))}
+        </ol>
+        {serverError && (
+          <p className="notice notice-error" role="alert">
+            {serverError}
+          </p>
+        )}
+      </Dialog>
+    )
   }
 
   return (
@@ -161,7 +281,17 @@ export default function BookingDialog({ session, room, booking, initial, onClose
             Annuler
           </button>
           <button type="submit" className="button-primary" disabled={busy}>
-            {booking ? (busy ? 'Enregistrement…' : 'Enregistrer') : busy ? 'Réservation…' : 'Réserver'}
+            {booking
+              ? busy
+                ? 'Enregistrement…'
+                : 'Enregistrer'
+              : repeat
+                ? busy
+                  ? 'Vérification…'
+                  : 'Vérifier les séances'
+                : busy
+                  ? 'Réservation…'
+                  : 'Réserver'}
           </button>
         </>
       }
@@ -282,6 +412,42 @@ export default function BookingDialog({ session, room, booking, initial, onClose
             </p>
           )}
         </div>
+        {canRepeat && (
+          <div className="field booking-repeat">
+            <label className="check">
+              <input type="checkbox" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} />
+              Répéter chaque semaine
+            </label>
+            {repeat && (
+              <>
+                <label htmlFor="booking-until">Jusqu'au</label>
+                <input
+                  id="booking-until"
+                  className="input"
+                  type="date"
+                  value={until}
+                  min={isValidIsoDate(form.date) ? addDays(form.date, 7) : undefined}
+                  max={semesterEnd ?? undefined}
+                  onChange={(event) => setUntil(event.target.value)}
+                  aria-invalid={!!errors.until}
+                  aria-describedby={errors.until ? 'booking-until-error' : 'booking-until-hint'}
+                />
+                <p id="booking-until-hint" className="field-hint">
+                  Même jour et mêmes heures chaque semaine
+                  {semesterEnd
+                    ? `, au plus tard le ${formatLongDate(semesterEnd).toLowerCase()} (fin du semestre)`
+                    : ''}
+                  .
+                </p>
+                {errors.until && (
+                  <p id="booking-until-error" className="field-error">
+                    {errors.until}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
       {serverError && (
         <p className="notice notice-error" role="alert">

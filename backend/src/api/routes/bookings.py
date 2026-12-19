@@ -1,6 +1,7 @@
 """Réservations des salles (SC-25 : EF-BOOK-01), « Mes réservations » (SC-28 : EF-BOOK-03),
 annulation (SC-29 : EF-BOOK-04, RG-05), modification (SC-30 : EF-BOOK-05) et validation des
-demandes d'amphithéâtre et hors quota par le gestionnaire (SC-50 : EF-BOOK-06, RG-07, RG-09)."""
+demandes d'amphithéâtre et hors quota par le gestionnaire (SC-50 : EF-BOOK-06, RG-07, RG-09),
+réservations récurrentes hebdomadaires des enseignants (SC-52 : EF-BOOK-07, RG-01, RG-04)."""
 
 from datetime import date as Date
 from datetime import datetime, time
@@ -16,7 +17,7 @@ from src.database import get_db
 from src.models.booking import Booking, BookingStatus
 from src.models.room import RoomType
 from src.models.user import Role, User
-from src.services import approval_service, booking_service, campus_clock
+from src.services import approval_service, booking_service, campus_clock, series_service
 from src.services.booking_service import BOOKING_ROLES, BookingChanges, CancelRules
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
@@ -25,6 +26,8 @@ Booker = Annotated[User, Depends(require_roles(*BOOKING_ROLES))]
 # Le titulaire annule sa réservation ; le gestionnaire annule n'importe laquelle (SC-29)
 Canceller = Annotated[User, Depends(require_roles(*BOOKING_ROLES, Role.GESTIONNAIRE))]
 Manager = Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
+# Récurrence (SC-52) : réservée à l'enseignant ; un étudiant reçoit 403
+Teacher = Annotated[User, Depends(require_roles(Role.ENSEIGNANT))]
 Db = Annotated[Session, Depends(get_db)]
 
 Purpose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
@@ -83,6 +86,8 @@ class BookingOut(BaseModel):
     approval_reason: str | None
     decision_reason: str | None
     decided_at: datetime | None
+    # Série hebdomadaire (SC-52) : identifiant partagé par ses séances
+    series_id: str | None
 
 
 class BookingCancel(BaseModel):
@@ -110,6 +115,7 @@ def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
         approval_reason=booking.approval_reason,
         decision_reason=booking.decision_reason,
         decided_at=booking.decided_at,
+        series_id=booking.series_id,
     )
 
 
@@ -225,3 +231,110 @@ def reject_booking(booking_id: int, body: RejectIn, request: Request, manager: M
     """Refuse la demande avec un motif obligatoire : « Refusée », le créneau redevient libre."""
     booking = approval_service.reject(db, manager, booking_id, body.reason, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
+
+
+# Réservations récurrentes hebdomadaires (SC-52)
+
+
+class SeriesIn(BookingCreate):
+    until: Date = Field(description="Dernière date possible d'une séance, au plus la fin du semestre")
+
+
+class SeriesCreate(SeriesIn):
+    skip_conflicts: bool = Field(default=False, description="Créer la série sans les séances en conflit")
+
+
+class OccurrenceOut(BaseModel):
+    date: Date
+    start: time
+    end: time
+    available: bool
+    problem: str | None  # raison du conflit
+
+
+class SeriesPreviewOut(BaseModel):
+    occurrences: list[OccurrenceOut]
+    free: int
+    conflicts: int
+    approval_reason: str | None  # amphithéâtre : chaque séance attend la validation (SC-50)
+
+
+class SeriesCreatedOut(BaseModel):
+    series_id: str
+    created: list[BookingOut]
+    skipped: list[OccurrenceOut]
+
+
+class SemesterOut(BaseModel):
+    semester_end: Date
+
+
+class SeriesCancelledOut(BaseModel):
+    cancelled: int
+
+
+def occurrence_out(occurrence: series_service.Occurrence) -> OccurrenceOut:
+    start, end = campus_clock.local(occurrence.start_at), campus_clock.local(occurrence.end_at)
+    return OccurrenceOut(
+        date=occurrence.day,
+        start=start.time(),
+        end=end.time(),
+        available=occurrence.problem is None,
+        problem=occurrence.problem,
+    )
+
+
+@router.get("/series/semester", response_model=SemesterOut)
+def semester(teacher: Teacher, db: Db) -> SemesterOut:
+    """Fin du semestre : la dernière date possible d'une série (paramètre de SC-59)."""
+    return SemesterOut(semester_end=series_service.semester_end(db))
+
+
+@router.post("/series/preview", response_model=SeriesPreviewOut)
+def preview_series(body: SeriesIn, teacher: Teacher, db: Db) -> SeriesPreviewOut:
+    """Les séances de la série, chaque semaine jusqu'à la date de fin, avec celles en conflit ; rien n'est créé."""
+    plan = series_service.plan_series(
+        db, teacher, body.room_id, body.date, body.start, body.end, body.until, body.participants
+    )
+    db.rollback()  # libère le verrou de la salle : l'aperçu n'enregistre rien
+    return SeriesPreviewOut(
+        occurrences=[occurrence_out(occurrence) for occurrence in plan.occurrences],
+        free=len(plan.free),
+        conflicts=len(plan.conflicts),
+        approval_reason=plan.approval_reason,
+    )
+
+
+@router.post("/series", response_model=SeriesCreatedOut, status_code=status.HTTP_201_CREATED)
+def create_series(body: SeriesCreate, request: Request, teacher: Teacher, db: Db) -> SeriesCreatedOut:
+    """Crée une réservation par séance libre, toutes avec le même identifiant de série.
+
+    409 si des séances sont en conflit et que skip_conflicts est faux, ou si toutes le sont ;
+    400 si la date de fin dépasse la fin du semestre ou si la première séance dépasse l'horizon.
+    """
+    created, skipped = series_service.create_series(
+        db,
+        teacher,
+        body.room_id,
+        body.date,
+        body.start,
+        body.end,
+        body.until,
+        body.purpose,
+        body.participants,
+        body.skip_conflicts,
+        client_ip(request),
+    )
+    rules = booking_service.cancel_rules(db, teacher)
+    return SeriesCreatedOut(
+        series_id=created[0].series_id or "",
+        created=[booking_out(booking, rules) for booking in created],
+        skipped=[occurrence_out(occurrence) for occurrence in skipped],
+    )
+
+
+@router.post("/series/{series_id}/cancel", response_model=SeriesCancelledOut)
+def cancel_series(series_id: str, request: Request, user: Booker, db: Db) -> SeriesCancelledOut:
+    """Annule toutes les séances à venir de ma série (celles encore annulables, RG-05) ; 404 si elle n'est pas à moi."""
+    cancelled = series_service.cancel_series(db, user, series_id, client_ip(request))
+    return SeriesCancelledOut(cancelled=len(cancelled))

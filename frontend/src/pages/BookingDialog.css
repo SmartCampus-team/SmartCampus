@@ -7,10 +7,54 @@
 
 .booking-form-grid .booking-room,
 .booking-form-grid .booking-purpose,
+.booking-form-grid .booking-repeat,
 .booking-form-grid .booking-slot-error {
   grid-column: 1 / -1;
 }
 
 .booking-form-grid .booking-slot-error {
   margin-top: -0.5rem;
+}
+
+/* Série hebdomadaire (SC-52) : une ligne par séance, libre ou en conflit avec sa raison */
+.booking-repeat .check {
+  margin-bottom: 0.25rem;
+}
+
+.series-preview {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.series-preview li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--sc-success);
+  border-radius: 0 var(--sc-radius-control) var(--sc-radius-control) 0;
+  background: var(--sc-hover);
+}
+
+.series-preview li.is-conflict {
+  border-left-color: var(--sc-danger);
+  background: var(--sc-danger-bg);
+}
+
+.series-preview-date {
+  font-weight: 600;
+}
+
+.series-preview-state {
+  font-size: 0.85rem;
+}
+
+.series-preview li.is-conflict .series-preview-state {
+  color: var(--sc-danger);
 }

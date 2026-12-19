@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { BlockingCreated } from '../api/blockings'
-import { bookingCreatedTitle, canBook, type Booking } from '../api/bookings'
+import { bookingCreatedTitle, canBook, seriesText, type Booking, type SeriesSummary } from '../api/bookings'
 import { ApiError, errorMessage } from '../api/client'
 import { fetchPlanning, type Planning, type PlanningEntry, type PlanningView } from '../api/planning'
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '../api/rooms'
@@ -124,6 +124,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   // Réservation depuis le planning (SC-25)
   const [bookingOpen, setBookingOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<Booking | null>(null)
+  const [series, setSeries] = useState<SeriesSummary | null>(null) // série hebdomadaire créée (SC-52)
   const [reloadKey, setReloadKey] = useState(0)
   // Annulation par le gestionnaire (SC-29)
   const [cancelling, setCancelling] = useState<PlanningEntry | null>(null)
@@ -201,9 +202,10 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     setReloadKey((key) => key + 1)
   }
 
-  function handleBooked(created: Booking) {
+  function handleBooked(created: Booking, createdSeries?: SeriesSummary) {
     setBookingOpen(false)
     setConfirmation(created)
+    setSeries(createdSeries ?? null)
     if (created.date !== date) go(created.date)
     setReloadKey((key) => key + 1)
   }
@@ -300,6 +302,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
             {bookingCreatedTitle(confirmation)} : {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
             {shortTime(confirmation.end)}, « {confirmation.purpose} ».{' '}
             {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
+            {series && seriesText(series)}
             <Link to="/reservations">Voir mes réservations</Link>
           </span>
         </p>
