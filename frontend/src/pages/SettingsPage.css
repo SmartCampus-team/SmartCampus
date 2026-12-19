@@ -1,0 +1,96 @@
+/* Paramètres (SC-59) : un cadre par domaine, une ligne par règle (libellé et règle à gauche, valeur à droite) */
+
+.settings-form {
+  max-width: 56rem;
+}
+
+.settings-group {
+  margin: 0 0 1.25rem;
+}
+
+.settings-group legend {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0 0.35rem;
+  font-weight: 700;
+  color: var(--sc-ink);
+}
+
+.settings-group legend svg {
+  width: 18px;
+  height: 18px;
+  color: var(--sc-blue);
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 0.5rem 1.5rem;
+  align-items: start;
+  padding: 0.9rem 0;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--sc-line-soft);
+}
+
+.setting-text label {
+  font-weight: 600;
+  color: var(--sc-ink);
+}
+
+.setting-text .field-hint {
+  margin: 0.2rem 0 0;
+}
+
+.setting-rule {
+  display: inline-block;
+  margin-right: 0.25rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--sc-hover);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sc-blue);
+}
+
+.setting-updated {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  color: var(--sc-muted);
+}
+
+.setting-input {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.setting-input .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-unit {
+  flex: none;
+  min-width: 5.5rem;
+  font-size: 0.875rem;
+  color: var(--sc-muted);
+}
+
+.settings-actions {
+  margin-top: 0;
+}
+
+.settings-changes {
+  margin-right: auto;
+  font-size: 0.875rem;
+  color: var(--sc-muted);
+}
+
+@media (max-width: 640px) {
+  .setting-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

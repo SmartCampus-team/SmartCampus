@@ -1,6 +1,6 @@
 // Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28, SC-35, SC-37) : barre du haut, navigation selon le rôle,
 // déconnexion (SC-15) et retour à la connexion quand le jeton expire. SC-46 : icône des notifications.
-// SC-55 : entrée « Incidents » du gestionnaire des salles. SC-56 : « Mes signalements ».
+// SC-55 : entrée « Incidents » du gestionnaire des salles. SC-56 : « Mes signalements ». SC-59 : « Paramètres ».
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
@@ -95,6 +95,13 @@ const NAV_ITEMS: NavItem[] = [
     Icon: UsersIcon,
     roles: ['administrateur'],
     isActive: (path) => path === '/admin/comptes',
+  },
+  {
+    to: '/admin/parametres',
+    label: 'Paramètres',
+    Icon: SettingsIcon,
+    roles: ['administrateur'],
+    isActive: (path) => path === '/admin/parametres',
   },
 ]
 
