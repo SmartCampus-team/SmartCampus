@@ -67,7 +67,7 @@ export default function NotificationsPage({ session }: { session: Session }) {
       <header className="page-head">
         <div>
           <h1>Notifications</h1>
-          <p>Ce qui arrive à vos réservations et à vos demandes, les plus récentes en premier.</p>
+          <p>Ce qui arrive à vos réservations, à vos demandes et à vos signalements, les plus récentes en premier.</p>
         </div>
         {list && list.unread > 0 && (
           <button type="button" className="button-secondary" onClick={readAll} disabled={busy}>

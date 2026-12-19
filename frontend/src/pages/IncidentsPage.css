@@ -1,4 +1,5 @@
-/* Incidents (SC-55) : une carte par signalement, statut à droite ; réutilisée par « Mes signalements » (SC-56) */
+/* Incidents (SC-55) : une carte par signalement, statut à droite ; réutilisée par « Mes signalements » (SC-56).
+   SC-57 : responsable, commentaires et actions du gestionnaire sous chaque carte. */
 
 .incidents {
   display: grid;
@@ -6,6 +7,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.notice + .incidents {
+  margin-top: 1rem;
 }
 
 .incident-head {
@@ -145,4 +150,15 @@
   margin: 0.2rem 0 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Prise en charge et résolution (SC-57) */
+.incident-progress {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--sc-ink);
+}
+
+.incident-actions:empty {
+  display: none;
 }
