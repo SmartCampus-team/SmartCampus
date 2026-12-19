@@ -22,6 +22,8 @@ DEFAULT_SETTINGS = {
     "max_upcoming_bookings_student": "4",
     "max_weekly_hours_student": "8",
     "cancellation_notice_hours": "2",  # migration 0010 (RG-05, SC-29)
+    # Migration 0020 (SC-52) : fin du semestre, ici dans environ quatre mois pour que les séries tiennent
+    "semester_end_date": (campus_clock.today() + timedelta(days=120)).isoformat(),
 }
 
 

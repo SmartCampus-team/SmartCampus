@@ -1,6 +1,7 @@
 """Lecture des paramètres des règles de gestion dans la table settings (SC-26)."""
 
 import enum
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,11 +20,23 @@ class SettingKey(enum.StrEnum):
     MAX_WEEKLY_HOURS_STUDENT = "max_weekly_hours_student"
     # Délai d'annulation, en heures avant le début (RG-05, SC-29)
     CANCELLATION_NOTICE_HOURS = "cancellation_notice_hours"
+    # Fin du semestre : dernière date d'une réservation récurrente (RG-04, SC-52)
+    SEMESTER_END_DATE = "semester_end_date"
 
 
-def get_int(db: Session, key: SettingKey) -> int:
-    """Valeur entière d'un paramètre ; erreur 500 explicite s'il manque (base pas à jour)."""
+def get_value(db: Session, key: SettingKey) -> str:
+    """Valeur d'un paramètre, en texte ; erreur 500 explicite s'il manque (base pas à jour)."""
     value = db.scalar(select(Setting.value).where(Setting.key == key))
     if value is None:
         raise RuntimeError(MISSING.format(key=key))
-    return int(value)
+    return value
+
+
+def get_int(db: Session, key: SettingKey) -> int:
+    """Valeur entière d'un paramètre."""
+    return int(get_value(db, key))
+
+
+def get_date(db: Session, key: SettingKey) -> date:
+    """Date d'un paramètre, écrite AAAA-MM-JJ (SC-52)."""
+    return date.fromisoformat(get_value(db, key))

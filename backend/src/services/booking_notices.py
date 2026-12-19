@@ -1,7 +1,8 @@
 """Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation ;
 rappel 1 h avant le début (SC-48 : EF-NOTIF-02) ; annulation par un blocage ou une mise hors
 service, avec un lien vers la recherche sur le même créneau (SC-54 : EF-NOTIF-04, RG-10) ;
-décision du gestionnaire sur une demande d'amphithéâtre ou hors quota (SC-51 : EF-NOTIF-03, RG-09).
+décision du gestionnaire sur une demande d'amphithéâtre ou hors quota (SC-51 : EF-NOTIF-03, RG-09) ;
+série hebdomadaire créée ou annulée : un seul message pour toute la série (SC-52).
 
 Le titulaire reçoit chaque fois un e-mail et une notification dans l'application, avec la salle,
 la date, les horaires et le nouveau statut. L'envoi passe par notification_service (SC-46).
@@ -109,3 +110,30 @@ def decided(db: Session, booking: Booking) -> None:
         body = f"{who} votre demande ; le créneau est libéré.\n{reason}\n\n{details(booking)}"
     link = MY_BOOKINGS if approved else MY_CANCELLED_BOOKINGS
     notification_service.notify(db, booking.holder, "booking_decision", title, body, link)
+
+
+def series_days(bookings: list[Booking]) -> str:
+    """« 14/12/2026, 21/12/2026 et 28/12/2026 »"""
+    days = [f"{campus_clock.local(booking.start_at):%d/%m/%Y}" for booking in bookings]
+    return days[0] if len(days) == 1 else f"{', '.join(days[:-1])} et {days[-1]}"
+
+
+def series_created(db: Session, bookings: list[Booking], skipped: int) -> None:
+    first = bookings[0]
+    title = f"Série hebdomadaire enregistrée : salle {first.room.code}, {len(bookings)} séances"
+    start, end = campus_clock.local(first.start_at), campus_clock.local(first.end_at)
+    body = (
+        f"Chaque {DAYS[start.weekday()]}, {start:%H:%M} – {end:%H:%M}, salle {first.room.code} "
+        f"({first.room.building}).\nSéances : {series_days(bookings)}.\nMotif : {first.purpose}\n"
+        f"Statut : {STATUS_LABELS[first.status]}"
+    )
+    if skipped:
+        body += f"\n{skipped} séance(s) en conflit n'ont pas été réservées."
+    notification_service.notify(db, first.holder, "booking_series_created", title, body, MY_BOOKINGS)
+
+
+def series_cancelled(db: Session, bookings: list[Booking]) -> None:
+    first = bookings[0]
+    title = f"Série annulée : salle {first.room.code}, {len(bookings)} séances"
+    body = f"Vous avez annulé les séances à venir de la série : {series_days(bookings)}. Les créneaux sont libres."
+    notification_service.notify(db, first.holder, "booking_series_cancelled", title, body, MY_CANCELLED_BOOKINGS)

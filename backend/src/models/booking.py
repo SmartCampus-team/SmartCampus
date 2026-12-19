@@ -82,6 +82,8 @@ class Booking(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     decision_reason: Mapped[str | None] = mapped_column(String(200))
+    # Réservation récurrente hebdomadaire (SC-52) : les occurrences d'une série partagent cet identifiant
+    series_id: Mapped[str | None] = mapped_column(String(36), index=True)
 
     room: Mapped[Room] = relationship()
     holder: Mapped[User] = relationship(foreign_keys=[holder_id])
