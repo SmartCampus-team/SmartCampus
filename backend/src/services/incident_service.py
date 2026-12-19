@@ -1,4 +1,4 @@
-"""Incidents signalés dans une salle (SC-55 : EF-INCID-01).
+"""Incidents signalés dans une salle (SC-55 : EF-INCID-01, SC-56 : EF-INCID-02).
 
 Un étudiant ou un enseignant signale une panne : salle, catégorie, description et photo facultative.
 L'incident naît « Ouvert » et le signalement écrit une ligne dans AuditLog. Le gestionnaire des salles
@@ -7,12 +7,15 @@ voit tous les incidents dans sa liste.
 La photo est contrôlée comme une pièce de SC-44 (5 Mo au plus, type réel lu sur les premiers octets),
 mais seuls JPG et PNG sont acceptés : c'est une photo. Elle n'est servie qu'à l'auteur du signalement et
 au gestionnaire ; tout autre utilisateur reçoit 404, comme si elle n'existait pas.
+
+SC-56 : l'auteur suit ses signalements (« Mes signalements ») et y lit les commentaires du gestionnaire ;
+il ne voit jamais ceux des autres.
 """
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from src.models.incident import Incident, IncidentCategory, IncidentStatus
+from src.models.incident import Incident, IncidentCategory, IncidentComment, IncidentStatus
 from src.models.user import Role, User
 from src.services import attachment_service, audit_service, room_service
 from src.services.common import ServiceError
@@ -80,12 +83,30 @@ def report(
     return incident
 
 
+def _listing():
+    """Requête des listes : salle, auteur et commentaires chargés d'un coup, le plus récent d'abord."""
+    return (
+        select(Incident)
+        .options(
+            selectinload(Incident.room),
+            selectinload(Incident.reporter),
+            selectinload(Incident.comments).selectinload(IncidentComment.author),
+        )
+        .order_by(Incident.created_at.desc(), Incident.id.desc())
+    )
+
+
 def list_all(db: Session, status: IncidentStatus | None = None) -> list[Incident]:
     """Tous les incidents, pour le gestionnaire : le plus récent d'abord, filtrés par statut au besoin."""
-    query = select(Incident).options(selectinload(Incident.room), selectinload(Incident.reporter))
+    query = _listing()
     if status is not None:
         query = query.where(Incident.status == status)
-    return list(db.scalars(query.order_by(Incident.created_at.desc(), Incident.id.desc())))
+    return list(db.scalars(query))
+
+
+def list_mine(db: Session, reporter: User) -> list[Incident]:
+    """« Mes signalements » (SC-56) : les incidents de l'auteur, et seulement les siens."""
+    return list(db.scalars(_listing().where(Incident.reporter_id == reporter.id)))
 
 
 def get_photo(db: Session, user: User, incident_id: int) -> Incident:
