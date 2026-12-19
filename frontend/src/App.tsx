@@ -1,5 +1,5 @@
 
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { canBook } from './api/bookings'
 import { loadSession, saveSession, type Session, type SessionUser } from './auth/session'
 import AppLayout from './components/AppLayout'
@@ -27,6 +27,11 @@ import RoomsPage from './pages/RoomsPage'
 import SettingsPage, { SETTINGS_PATH } from './pages/SettingsPage'
 import StatusPage from './pages/StatusPage'
 import { matchPath, navigate, useLocation, type Location } from './router'
+
+// SC-61 : les tableaux de bord chargent Recharts ; ils arrivent dans un fichier à part, au premier affichage,
+// pour que les autres pages restent légères
+const OccupationPage = lazy(() => import('./pages/OccupationPage'))
+const OCCUPATION_PATH = '/gestion/occupation'
 
 function Forbidden() {
   return <StatusPage title="Accès refusé" message="Votre rôle ne permet pas d'ouvrir cette page." />
@@ -100,6 +105,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <IncidentsPage session={session} />
   }
+  if (path === OCCUPATION_PATH) {
+    // SC-61 : tableau de bord d'occupation, réservé au gestionnaire (l'API refuse aussi : 403)
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <OccupationPage session={session} location={location} />
+  }
   if (path === '/gestion/equipements') {
     // SC-31 : catalogue d'équipements, réservé au gestionnaire (l'API refuse aussi : 403)
     if (session.user.role !== 'gestionnaire') return <Forbidden />
@@ -166,7 +176,9 @@ export default function App() {
       onLoggedOut={handleLoggedOut}
       onUserUpdated={handleUserUpdated}
     >
-      {renderPage(session, location, handleUserUpdated)}
+      <Suspense fallback={<p className="loading">Chargement de la page…</p>}>
+        {renderPage(session, location, handleUserUpdated)}
+      </Suspense>
     </AppLayout>
   )
 }

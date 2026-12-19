@@ -16,6 +16,7 @@ from src.api.routes import (
     rooms,
     sessions,
     settings,
+    stats,
     users,
 )
 from src.services.common import AuthError
@@ -37,6 +38,7 @@ ROUTERS = (
     incidents.router,
     settings.router,
     audit.router,
+    stats.router,
 )
 for router in ROUTERS:
     app.include_router(router)

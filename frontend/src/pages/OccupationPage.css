@@ -1,0 +1,57 @@
+/* Tableau de bord d'occupation (SC-61) : filtres en une ligne, indicateurs, graphiques, vue tableau */
+
+.occupation-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.occupation-filters .field {
+  margin: 0;
+}
+
+.occupation-filters .field-hint {
+  margin: 0.25rem 0 0;
+}
+
+.occupation-filters-actions {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.6rem;
+}
+
+/* Recalcul : l'ancien affichage reste, atténué, sans saut de mise en page */
+.occupation.is-refreshing {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.occupation-period {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}
+
+.occupation-table h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.occupation-table .data-table th[scope='row'] {
+  text-align: left;
+}
+
+.occupation-table a {
+  color: var(--sc-blue);
+  text-decoration: none;
+}
+
+.occupation-table a:hover {
+  text-decoration: underline;
+}
+
+.occupation-type {
+  display: block;
+  font-weight: 400;
+}
