@@ -236,3 +236,10 @@
   font-size: 0.85rem;
   color: var(--sc-warning);
 }
+
+/* Séance d'une série hebdomadaire (SC-52) : badge à côté du statut */
+.booking-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
