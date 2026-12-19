@@ -1,6 +1,7 @@
 // Incidents dans les salles (SC-55, EF-INCID-01) : un étudiant ou un enseignant signale une panne
 // (salle, catégorie, description, photo facultative) ; le gestionnaire voit tous les incidents.
 // SC-56 (EF-INCID-02) : chacun suit ses signalements et lit les commentaires du gestionnaire.
+// SC-57 (EF-INCID-03) : le gestionnaire prend en charge, commente et clôture un incident.
 
 import type { Session } from '../auth/session'
 import { apiJson, authFetch } from './client'
@@ -74,6 +75,9 @@ export interface Incident {
   created_at: string
   updated_at: string
   comments: IncidentComment[] // du plus ancien au plus récent (SC-56)
+  assignee_name: string | null // gestionnaire qui l'a pris en charge (SC-57)
+  taken_at: string | null
+  resolved_at: string | null
 }
 
 export interface IncidentInput {
@@ -125,4 +129,19 @@ export function fetchMyIncidents(session: Session): Promise<Incident[]> {
 export async function fetchIncidentPhoto(session: Session, id: number): Promise<string> {
   const response = await authFetch(session, `/api/incidents/${id}/photo`)
   return URL.createObjectURL(await response.blob())
+}
+
+/** Prise en charge (SC-57) : Ouvert → En cours. */
+export function takeIncident(session: Session, id: number): Promise<Incident> {
+  return apiJson<Incident>(session, `/api/incidents/${id}/take`, 'POST')
+}
+
+/** Commentaire visible par l'auteur du signalement (SC-57). */
+export function commentIncident(session: Session, id: number, body: string): Promise<Incident> {
+  return apiJson<Incident>(session, `/api/incidents/${id}/comments`, 'POST', { body })
+}
+
+/** Clôture (SC-57) : En cours → Résolu, avec un dernier commentaire facultatif. */
+export function resolveIncident(session: Session, id: number, comment: string): Promise<Incident> {
+  return apiJson<Incident>(session, `/api/incidents/${id}/resolve`, 'POST', { comment: comment || null })
 }

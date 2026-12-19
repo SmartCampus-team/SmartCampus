@@ -97,6 +97,12 @@ export default function MyIncidentsPage({ session }: { session: Session }) {
                   Signalé le {formatDateTime(incident.created_at)}
                 </li>
               </ul>
+              {incident.assignee_name && incident.taken_at && (
+                <p className="incident-progress">
+                  Pris en charge par {incident.assignee_name} le {formatDateTime(incident.taken_at)}
+                  {incident.resolved_at && ` · résolu le ${formatDateTime(incident.resolved_at)}`}
+                </p>
+              )}
               <section className="incident-thread" aria-label={`Commentaires sur l'incident n°${incident.id}`}>
                 <h3>Commentaires du gestionnaire</h3>
                 <IncidentComments comments={incident.comments} />
