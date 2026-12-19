@@ -6,6 +6,7 @@ import AppLayout from './components/AppLayout'
 import AccountsPage from './pages/AccountsPage'
 import AllRequestsPage, { ALL_REQUESTS_PATH, PENDING_REQUESTS_PATH } from './pages/AllRequestsPage'
 import ApprovalsPage, { APPROVALS_PATH } from './pages/ApprovalsPage'
+import AuditPage, { AUDIT_PATH } from './pages/AuditPage'
 import EquipmentPage from './pages/EquipmentPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
@@ -108,6 +109,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // L'API refuse aussi (403) : ce contrôle évite seulement d'afficher une page inutilisable
     if (session.user.role !== 'administrateur') return <Forbidden />
     return <AccountsPage session={session} />
+  }
+  if (path === AUDIT_PATH) {
+    // SC-60 : historique des actions sensibles, réservé à l'administrateur (l'API refuse aussi : 403)
+    if (session.user.role !== 'administrateur') return <Forbidden />
+    return <AuditPage session={session} location={location} />
   }
   if (path === SETTINGS_PATH) {
     // SC-59 : règles de gestion, réservé à l'administrateur (l'API refuse aussi : 403)
