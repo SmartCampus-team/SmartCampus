@@ -990,8 +990,8 @@ a.topnav-link:hover {
   }
 }
 
-/* Barre à cinq entrées ou plus (SC-55) : « Se déconnecter » garde seulement son icône à toutes les largeurs,
-   et les entrées perdent leur icône juste avant le passage de la navigation sur une deuxième ligne */
+/* Barre à cinq entrées ou plus (gestionnaire SC-55, étudiant SC-56) : « Se déconnecter » garde seulement son
+   icône à toutes les largeurs, les entrées se resserrent, et perdent leur icône sur un écran moyen */
 .topbar-crowded .logout-label {
   position: absolute;
   width: 1px;
@@ -1006,7 +1006,18 @@ a.topnav-link:hover {
   padding-inline: 0.65rem;
 }
 
-@media (min-width: 961px) and (max-width: 1100px) {
+@media (min-width: 961px) {
+  .topbar-crowded .topnav-link {
+    padding: 0 0.6rem;
+  }
+
+  .topbar-crowded .topnav-link.is-active::after {
+    right: 0.6rem;
+    left: 0.6rem;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1100px) {
   .topbar-crowded .topnav-link svg {
     display: none;
   }
@@ -1453,6 +1464,20 @@ a.button-secondary {
   text-decoration: none;
   border-radius: var(--sc-radius-control);
   font-weight: 600;
+}
+
+/* Lien présenté comme le bouton principal (SC-56 : « Signaler un incident », « Suivre mes signalements ») */
+a.button-primary {
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--sc-radius-control);
+  background: var(--sc-blue);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button-primary:hover {
+  background: var(--sc-blue-dark);
 }
 
 .button-link {

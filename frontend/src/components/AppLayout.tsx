@@ -1,6 +1,6 @@
 // Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28, SC-35, SC-37) : barre du haut, navigation selon le rôle,
 // déconnexion (SC-15) et retour à la connexion quand le jeton expire. SC-46 : icône des notifications.
-// SC-55 : entrée « Incidents » du gestionnaire des salles.
+// SC-55 : entrée « Incidents » du gestionnaire des salles. SC-56 : « Mes signalements ».
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
@@ -50,6 +50,13 @@ const NAV_ITEMS: NavItem[] = [
     Icon: FileIcon,
     roles: ['etudiant'],
     isActive: (path) => path === '/demandes' || path.startsWith('/demandes/'),
+  },
+  {
+    to: '/incidents',
+    label: 'Signalements', // titre de la page : « Mes signalements »
+    Icon: AlertIcon,
+    roles: ['etudiant', 'enseignant'],
+    isActive: (path) => path === '/incidents' || path === '/incidents/nouveau',
   },
   {
     to: '/scolarite/demandes/en-attente',
@@ -132,6 +139,15 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
         // Profil non rafraîchi : celui de la session reste affiché
       })
   }, [session.accessToken, onUserUpdated])
+
+  // Sur un téléphone, la navigation défile en largeur : l'entrée de la page ouverte reste visible (SC-56)
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('.topnav .is-active')
+    const nav = active?.parentElement
+    if (!active || !nav || nav.scrollWidth <= nav.clientWidth) return
+    const offset = active.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+    nav.scrollLeft = Math.max(0, offset - (nav.clientWidth - active.offsetWidth) / 2)
+  }, [path])
 
   async function handleLogout() {
     setBusy(true)

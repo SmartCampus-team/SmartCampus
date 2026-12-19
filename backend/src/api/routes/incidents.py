@@ -1,7 +1,8 @@
-"""Incidents dans les salles (SC-55 : EF-INCID-01).
+"""Incidents dans les salles (SC-55 : EF-INCID-01, SC-56 : EF-INCID-02).
 
 Étudiants et enseignants signalent un incident (multipart : salle, catégorie, description, photo
-facultative) ; le gestionnaire des salles voit la liste de tous les incidents.
+facultative) ; le gestionnaire des salles voit la liste de tous les incidents. Chaque auteur suit ses
+propres signalements et lit les commentaires du gestionnaire (GET /api/incidents/me).
 """
 
 from datetime import datetime
@@ -14,7 +15,7 @@ from sqlalchemy.orm import Session
 from src.api.deps import require_roles
 from src.api.routes.requests import client_ip, content_disposition
 from src.database import get_db
-from src.models.incident import Incident, IncidentCategory, IncidentStatus
+from src.models.incident import Incident, IncidentCategory, IncidentComment, IncidentStatus
 from src.models.user import Role, User
 from src.services import attachment_service, incident_service
 
@@ -26,6 +27,21 @@ Viewer = Annotated[User, Depends(require_roles(Role.ETUDIANT, Role.ENSEIGNANT, R
 Db = Annotated[Session, Depends(get_db)]
 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)]
+
+
+class CommentOut(BaseModel):
+    """Commentaire du gestionnaire, visible par l'auteur du signalement."""
+
+    id: int
+    author_name: str
+    body: str
+    created_at: datetime
+
+
+def comment_out(comment: IncidentComment) -> CommentOut:
+    return CommentOut(
+        id=comment.id, author_name=comment.author.full_name, body=comment.body, created_at=comment.created_at
+    )
 
 
 class IncidentOut(BaseModel):
@@ -40,6 +56,7 @@ class IncidentOut(BaseModel):
     has_photo: bool
     created_at: datetime
     updated_at: datetime
+    comments: list[CommentOut]  # du plus ancien au plus récent (SC-56)
 
 
 def incident_out(incident: Incident) -> IncidentOut:
@@ -55,6 +72,7 @@ def incident_out(incident: Incident) -> IncidentOut:
         has_photo=incident.photo_size is not None,
         created_at=incident.created_at,
         updated_at=incident.updated_at,
+        comments=[comment_out(comment) for comment in incident.comments],
     )
 
 
@@ -83,6 +101,14 @@ def report_incident(
 def list_incidents(manager: Manager, db: Db, status: IncidentStatus | None = Query(default=None)) -> list[IncidentOut]:
     """Tous les incidents, le plus récent d'abord ; « status » filtre la liste. Gestionnaire seulement."""
     return [incident_out(incident) for incident in incident_service.list_all(db, status)]
+
+
+@router.get("/me", response_model=list[IncidentOut])
+def my_incidents(reporter: Reporter, db: Db) -> list[IncidentOut]:
+    """« Mes signalements » : les incidents de l'utilisateur connecté, le plus récent d'abord, avec les
+    commentaires du gestionnaire. Jamais ceux des autres.
+    """
+    return [incident_out(incident) for incident in incident_service.list_mine(db, reporter)]
 
 
 @router.get("/{incident_id}/photo")

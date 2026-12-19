@@ -13,6 +13,7 @@ import IncidentsPage, { INCIDENTS_PATH } from './pages/IncidentsPage'
 import LoginPage from './pages/LoginPage'
 import ManageRoomsPage from './pages/ManageRoomsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
+import MyIncidentsPage, { MY_INCIDENTS_PATH } from './pages/MyIncidentsPage'
 import MyRequestsPage from './pages/MyRequestsPage'
 import NewRequestPage from './pages/NewRequestPage'
 import NotificationsPage from './pages/NotificationsPage'
@@ -81,6 +82,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // SC-50 : demandes d'amphithéâtre et hors quota, réservé au gestionnaire (l'API refuse aussi : 403)
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ApprovalsPage session={session} />
+  }
+  if (path === MY_INCIDENTS_PATH) {
+    // SC-56 : « Mes signalements », pour l'étudiant et l'enseignant (l'API refuse aussi les autres rôles : 403)
+    if (!canBook(session.user.role)) return <Forbidden />
+    return <MyIncidentsPage session={session} />
   }
   if (path === REPORT_INCIDENT_PATH) {
     // SC-55 : l'étudiant et l'enseignant signalent un incident (l'API refuse aussi les autres rôles : 403)
