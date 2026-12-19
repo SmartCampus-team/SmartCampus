@@ -1,8 +1,9 @@
-"""Incidents dans les salles (SC-55 : EF-INCID-01, SC-56 : EF-INCID-02).
+"""Incidents dans les salles (SC-55 : EF-INCID-01, SC-56 : EF-INCID-02, SC-57 : EF-INCID-03).
 
 Étudiants et enseignants signalent un incident (multipart : salle, catégorie, description, photo
 facultative) ; le gestionnaire des salles voit la liste de tous les incidents. Chaque auteur suit ses
 propres signalements et lit les commentaires du gestionnaire (GET /api/incidents/me).
+Seul le gestionnaire prend en charge, commente et clôture un incident (SC-57).
 """
 
 from datetime import datetime
@@ -44,6 +45,15 @@ def comment_out(comment: IncidentComment) -> CommentOut:
     )
 
 
+class CommentIn(BaseModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+
+
+class ResolveIn(BaseModel):
+    # Dernier commentaire, facultatif : ce qui a été réparé
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
 class IncidentOut(BaseModel):
     id: int
     room_id: int
@@ -57,6 +67,9 @@ class IncidentOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     comments: list[CommentOut]  # du plus ancien au plus récent (SC-56)
+    assignee_name: str | None  # gestionnaire qui l'a pris en charge (SC-57)
+    taken_at: datetime | None
+    resolved_at: datetime | None
 
 
 def incident_out(incident: Incident) -> IncidentOut:
@@ -73,6 +86,9 @@ def incident_out(incident: Incident) -> IncidentOut:
         created_at=incident.created_at,
         updated_at=incident.updated_at,
         comments=[comment_out(comment) for comment in incident.comments],
+        assignee_name=incident.assignee.full_name if incident.assignee else None,
+        taken_at=incident.taken_at,
+        resolved_at=incident.resolved_at,
     )
 
 
@@ -124,3 +140,22 @@ def incident_photo(incident_id: int, user: Viewer, db: Db) -> Response:
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.post("/{incident_id}/take", response_model=IncidentOut)
+def take_incident(incident_id: int, manager: Manager, db: Db, http: Request) -> IncidentOut:
+    """Prise en charge : Ouvert → En cours. 409 depuis un autre statut. Gestionnaire seulement."""
+    return incident_out(incident_service.take(db, manager, incident_id, ip=client_ip(http)))
+
+
+@router.post("/{incident_id}/comments", response_model=IncidentOut, status_code=status.HTTP_201_CREATED)
+def comment_incident(incident_id: int, body: CommentIn, manager: Manager, db: Db) -> IncidentOut:
+    """Commentaire visible par l'auteur du signalement ; 409 une fois l'incident résolu."""
+    return incident_out(incident_service.add_comment(db, manager, incident_id, body.body))
+
+
+@router.post("/{incident_id}/resolve", response_model=IncidentOut)
+def resolve_incident(incident_id: int, body: ResolveIn, manager: Manager, db: Db, http: Request) -> IncidentOut:
+    """Clôture : En cours → Résolu, avec un dernier commentaire facultatif. 409 depuis un autre statut."""
+    comment = body.comment or None
+    return incident_out(incident_service.resolve(db, manager, incident_id, comment, ip=client_ip(http)))
