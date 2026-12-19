@@ -2,6 +2,7 @@
 // facultative (JPG ou PNG, 5 Mo au plus, contrôlée par l'API comme une pièce de SC-44).
 // L'incident naît « Ouvert » ; le gestionnaire des salles le voit dans sa liste.
 // Adresse : #/incidents/nouveau, ou #/incidents/nouveau?salle=3 depuis la fiche d'une salle.
+// SC-56 : après l'envoi, le signalement se suit dans « Mes signalements ».
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -93,7 +94,10 @@ export default function ReportIncidentPage({ session, location }: Props) {
         <header className="page-head">
           <div>
             <h1>Incident signalé</h1>
-            <p>Le gestionnaire des salles le voit dans sa liste et va le prendre en charge.</p>
+            <p>
+              Le gestionnaire des salles le voit dans sa liste et va le prendre en charge ; suivez son statut dans « Mes
+              signalements ».
+            </p>
           </div>
         </header>
         <section className="panel incident-created" role="status" aria-live="polite">
@@ -111,6 +115,9 @@ export default function ReportIncidentPage({ session, location }: Props) {
             </button>
             <Link to={`/salles/${created.room_id}`} className="button-secondary">
               Retour à la salle {created.room_code}
+            </Link>
+            <Link to="/incidents" className="button-primary">
+              Suivre mes signalements
             </Link>
           </div>
         </section>

@@ -1,5 +1,6 @@
 // Incidents dans les salles (SC-55, EF-INCID-01) : un étudiant ou un enseignant signale une panne
 // (salle, catégorie, description, photo facultative) ; le gestionnaire voit tous les incidents.
+// SC-56 (EF-INCID-02) : chacun suit ses signalements et lit les commentaires du gestionnaire.
 
 import type { Session } from '../auth/session'
 import { apiJson, authFetch } from './client'
@@ -53,6 +54,13 @@ export const INCIDENT_STATUS_BADGES: Record<IncidentStatus, string> = {
   resolu: 'badge badge-success',
 }
 
+export interface IncidentComment {
+  id: number
+  author_name: string
+  body: string
+  created_at: string
+}
+
 export interface Incident {
   id: number
   room_id: number
@@ -65,6 +73,7 @@ export interface Incident {
   has_photo: boolean
   created_at: string
   updated_at: string
+  comments: IncidentComment[] // du plus ancien au plus récent (SC-56)
 }
 
 export interface IncidentInput {
@@ -105,6 +114,11 @@ export async function reportIncident(session: Session, input: IncidentInput): Pr
 /** Tous les incidents, pour le gestionnaire ; le plus récent d'abord. */
 export function fetchIncidents(session: Session, status?: IncidentStatus): Promise<Incident[]> {
   return apiJson<Incident[]>(session, status ? `/api/incidents?status=${status}` : '/api/incidents')
+}
+
+/** « Mes signalements » (SC-56) : seulement ceux de l'utilisateur connecté, le plus récent d'abord. */
+export function fetchMyIncidents(session: Session): Promise<Incident[]> {
+  return apiJson<Incident[]>(session, '/api/incidents/me')
 }
 
 /** La photo, lue par l'API avec le jeton (aucune adresse publique) ; à libérer avec URL.revokeObjectURL. */
