@@ -1,0 +1,97 @@
+/* Incidents (SC-55) : une carte par signalement, statut à droite ; réutilisée par « Mes signalements » (SC-56) */
+
+.incidents {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.incident-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.incident-head h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  align-items: center;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.incident-head h2 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--sc-warning);
+}
+
+.incident {
+  margin-bottom: 0;
+}
+
+/* Le code de la salle ouvre sa fiche et son planning */
+.incident-room {
+  color: inherit;
+  text-decoration: none;
+}
+
+.incident-room:hover {
+  color: var(--sc-blue);
+  text-decoration: underline;
+}
+
+.incident-category {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--sc-muted);
+}
+
+.incident-description {
+  margin: 0.6rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.incident-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}
+
+.incident-meta li {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.incident-meta svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.incident-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.incident-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  border-radius: var(--sc-radius-control);
+}
