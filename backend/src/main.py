@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.api.routes import (
+    audit,
     blockings,
     bookings,
     equipment,
@@ -35,6 +36,7 @@ ROUTERS = (
     notifications.router,
     incidents.router,
     settings.router,
+    audit.router,
 )
 for router in ROUTERS:
     app.include_router(router)
