@@ -39,7 +39,7 @@ function Forbidden() {
 
 function renderPage(session: Session, location: Location, onUserUpdated: (user: SessionUser) => void) {
   const { path } = location
-  if (path === '/') return <HomePage user={session.user} />
+  if (path === '/') return <HomePage session={session} />
   if (path === '/profil') return <ProfilePage session={session} onUserUpdated={onUserUpdated} />
   // SC-46 : centre de notifications, pour tous les rôles (chacun ne voit que les siennes)
   if (path === '/notifications') return <NotificationsPage session={session} />

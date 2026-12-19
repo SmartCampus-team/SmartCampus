@@ -17,6 +17,9 @@ import {
 } from 'recharts'
 import './Charts.css'
 
+// SC-62 : l'indicateur chiffré vit à part (l'accueil l'affiche sans charger Recharts)
+export { default as StatTile } from './StatTile'
+
 export const CHART_BLUE = '#1d5bd8' // --sc-blue
 const GRID = '#e3e9f3' // --sc-line-soft
 const AXIS = '#d5dde9' // --sc-line
@@ -156,26 +159,5 @@ export function ChartCard({ title, note, children }: { title: string; note?: str
       {note && <p className="chart-note">{note}</p>}
       {children}
     </section>
-  )
-}
-
-/** Indicateur chiffré : libellé, valeur, précision. */
-export function StatTile({
-  label,
-  value,
-  hint,
-  muted,
-}: {
-  label: string
-  value: string
-  hint?: string
-  muted?: boolean
-}) {
-  return (
-    <div className={muted ? 'stat-tile is-muted' : 'stat-tile'}>
-      <span className="stat-label">{label}</span>
-      <strong className="stat-value">{value}</strong>
-      {hint && <span className="stat-hint">{hint}</span>}
-    </div>
   )
 }

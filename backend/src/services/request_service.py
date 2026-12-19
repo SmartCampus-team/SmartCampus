@@ -88,6 +88,35 @@ def list_mine(db: Session, student: User, filters: RequestFilters) -> list[Admin
     return list(db.scalars(statement))
 
 
+LATEST_COUNT = 5  # dernières demandes de l'accueil étudiant (SC-62)
+
+
+@dataclass
+class StudentSummary:
+    """Accueil de l'étudiant (SC-62) : ses demandes par statut et les dernières mises à jour."""
+
+    counts: dict[RequestStatus, int]
+    latest: list[AdminRequest]
+
+    @property
+    def total(self) -> int:
+        return sum(self.counts.values())
+
+
+def summary(db: Session, student: User) -> StudentSummary:
+    """Nombre de demandes de l'étudiant par statut (une requête groupée) et ses 5 dernières demandes."""
+    grouped = select(AdminRequest.status, func.count()).where(AdminRequest.student_id == student.id)
+    counts = {status: 0 for status in RequestStatus}
+    counts.update({status: count for status, count in db.execute(grouped.group_by(AdminRequest.status))})
+    latest = (
+        select(AdminRequest)
+        .where(AdminRequest.student_id == student.id)
+        .order_by(AdminRequest.updated_at.desc(), AdminRequest.id.desc())
+        .limit(LATEST_COUNT)
+    )
+    return StudentSummary(counts=counts, latest=list(db.scalars(latest)))
+
+
 def get_request(db: Session, user: User, request_id: int) -> AdminRequest:
     """La demande, si l'utilisateur en est l'auteur ou travaille à la scolarité ; 404 sinon."""
     request = db.get(AdminRequest, request_id)
