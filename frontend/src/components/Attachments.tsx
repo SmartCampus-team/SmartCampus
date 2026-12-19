@@ -1,5 +1,6 @@
 // Pièces justificatives d'une demande (SC-44, EF-REQ-03, RG-16, ENF-17) : la liste, téléchargée par l'API
 // (jamais par une adresse publique), et le choix des fichiers avant l'envoi.
+// SC-55 : le même choix sert à la photo d'un incident (formats, contrôle et règle passés en options).
 
 import { useId, useState, type ChangeEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -73,6 +74,9 @@ interface PickerProps {
   max?: number // pièces encore possibles sur la demande
   label?: string
   optional?: boolean // affiche « (facultatif) » après le libellé
+  accept?: string // formats proposés par le sélecteur de fichiers
+  check?: (file: File) => string | null // raison du refus avant l'envoi
+  rules?: string // règle affichée sous le bouton
 }
 
 /** Choix des pièces avant l'envoi : chaque fichier refusé est écarté avec sa raison (RG-16). */
@@ -82,6 +86,9 @@ export function AttachmentPicker({
   max = ATTACHMENT_MAX_COUNT,
   label = 'Pièces justificatives',
   optional = true,
+  accept = ATTACHMENT_ACCEPT,
+  check = attachmentProblem,
+  rules = ATTACHMENT_RULES,
 }: PickerProps) {
   const id = useId()
   const [problems, setProblems] = useState<string[]>([])
@@ -92,7 +99,7 @@ export function AttachmentPicker({
     const next = [...files]
     const refused: string[] = []
     for (const file of chosen) {
-      const problem = attachmentProblem(file)
+      const problem = check(file)
       if (problem) refused.push(problem)
       else if (next.length >= max) refused.push(`« ${file.name} » : ${max} pièce${max > 1 ? 's' : ''} au plus.`)
       else next.push(file)
@@ -135,7 +142,7 @@ export function AttachmentPicker({
           <input
             type="file"
             className="visually-hidden"
-            accept={ATTACHMENT_ACCEPT}
+            accept={accept}
             multiple={max - files.length > 1}
             onChange={handleChange}
             aria-describedby={`${id}-hint`}
@@ -143,7 +150,7 @@ export function AttachmentPicker({
         </label>
       )}
       <p id={`${id}-hint`} className="field-hint">
-        {ATTACHMENT_RULES}
+        {rules}
       </p>
       {problems.map((problem) => (
         <p key={problem} className="field-error" role="alert">

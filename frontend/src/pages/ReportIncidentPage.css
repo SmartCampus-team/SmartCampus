@@ -1,0 +1,40 @@
+/* Signaler un incident (SC-55) : formulaire sur une colonne, comme une nouvelle demande */
+
+.incident-form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 46rem;
+}
+
+.incident-form .form-actions {
+  margin-top: 0;
+}
+
+.incident-count {
+  text-align: right;
+}
+
+.incident-created {
+  max-width: 46rem;
+  text-align: center;
+}
+
+.incident-created-icon {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #e7f6ec;
+  color: #1e7a3c;
+}
+
+.incident-created-title {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sc-ink);
+}
+
+.incident-created .form-actions {
+  justify-content: center;
+}

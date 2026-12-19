@@ -7,6 +7,7 @@
 // SC-29 : le gestionnaire annule une réservation en cliquant dessus (EF-BOOK-04, à tout moment).
 // SC-32 : le gestionnaire bloque la salle sur une période depuis son planning (EF-ROOM-06).
 // SC-53 : le gestionnaire met la salle hors service ou la remet en service depuis sa fiche (EF-ROOM-07).
+// SC-55 : l'étudiant et l'enseignant y signalent un incident (EF-INCID-01).
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { BlockingCreated } from '../api/blockings'
@@ -16,6 +17,7 @@ import { fetchPlanning, type Planning, type PlanningEntry, type PlanningView } f
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '../api/rooms'
 import type { Session } from '../auth/session'
 import {
+  AlertIcon,
   CalendarCheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -42,6 +44,7 @@ import { Link, navigate, withQuery, type Location } from '../router'
 import BlockingDialog, { formatMoment } from './BlockingDialog'
 import BookingDialog, { type BookingDraft } from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
+import { REPORT_INCIDENT_PATH } from './ReportIncidentPage'
 import RoomServiceDialog from './RoomServiceDialog'
 import StatusPage from './StatusPage'
 import './RoomPlanningPage.css'
@@ -171,6 +174,8 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const room = planning?.room
   const days = planning?.days ?? []
   const bookable = !!room && canBook(session.user.role) && room.status === 'active'
+  // SC-55 : l'étudiant et l'enseignant signalent une panne, même dans une salle hors service
+  const canReport = !!room && canBook(session.user.role) && room.status !== 'archivee'
 
   /** Le gestionnaire peut annuler une réservation qui occupe la salle et n'est pas terminée. */
   function canManagerCancel(entry: PlanningEntry, now: string): boolean {
@@ -248,18 +253,26 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
             </ul>
           )}
         </div>
-        {bookable && (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') && (
-          <button
-            type="button"
-            className="button-primary"
-            onClick={() => {
-              setConfirmation(null)
-              setBookingOpen(true)
-            }}
-          >
-            <CalendarCheckIcon />
-            {room.room_type === 'amphitheatre' ? 'Demander un créneau' : 'Réserver un créneau'}
-          </button>
+        {canReport && (
+          <div className="planning-manager-actions">
+            <Link to={withQuery(REPORT_INCIDENT_PATH, { salle: room.id })} className="button-secondary">
+              <AlertIcon />
+              Signaler un incident
+            </Link>
+            {bookable && (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') && (
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => {
+                  setConfirmation(null)
+                  setBookingOpen(true)
+                }}
+              >
+                <CalendarCheckIcon />
+                {room.room_type === 'amphitheatre' ? 'Demander un créneau' : 'Réserver un créneau'}
+              </button>
+            )}
+          </div>
         )}
         {isManager && room && room.status !== 'archivee' && (
           <div className="planning-manager-actions">

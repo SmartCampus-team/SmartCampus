@@ -1,6 +1,7 @@
 """Données de démonstration : un compte par rôle (SC-12), les salles du campus (SC-20),
 des réservations et des blocages sur les prochains jours ouvrés (SC-22), le catalogue
-d'équipements et leur affectation aux salles (SC-31), des demandes administratives (SC-34).
+d'équipements et leur affectation aux salles (SC-31), des demandes administratives (SC-34),
+des incidents signalés dans les salles (SC-55).
 
 Usage, depuis le dossier backend :  python -m src.seed
 Le script peut être relancé : il ne recrée pas ce qui existe déjà, et ne recrée les
@@ -18,6 +19,7 @@ from src.models.admin_request import AdminRequest, RequestType
 from src.models.blocking import Blocking
 from src.models.booking import Booking, BookingStatus
 from src.models.equipment import Equipment, EquipmentCategory
+from src.models.incident import Incident, IncidentCategory
 from src.models.request_history import RequestHistory
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import Role, User
@@ -192,6 +194,40 @@ def seed_requests(db: Session) -> None:
     print(f"créées         : {len(DEMO_REQUESTS)} demandes administratives en attente")
 
 
+# SC-55 : (auteur, salle, catégorie, description, signalé il y a N heures)
+DEMO_INCIDENTS = [
+    ("enseignant", "A-101", IncidentCategory.AUDIOVISUEL, "Le vidéoprojecteur s'éteint au bout de dix minutes.", 3),
+    ("etudiant", "A-102", IncidentCategory.MOBILIER, "Quatre chaises ont le dossier cassé au fond de la salle.", 26),
+]
+
+
+def seed_incidents(db: Session) -> None:
+    """Signale les incidents de démonstration, « Ouverts » ; rien n'est créé s'il en existe déjà."""
+    if db.scalar(select(func.count()).select_from(Incident)):
+        print("incidents déjà présents")
+        return
+    rooms = {room.code: room for room in db.scalars(select(Room))}
+    users = {user.email.split("@")[0]: user for user in db.scalars(select(User))}
+    created = 0
+    for login, code, category, description, hours_ago in DEMO_INCIDENTS:
+        if code not in rooms or login not in users:
+            continue
+        reported = campus_clock.now() - timedelta(hours=hours_ago)
+        db.add(
+            Incident(
+                room=rooms[code],
+                reporter=users[login],
+                category=category,
+                description=description,
+                created_at=reported,
+                updated_at=reported,
+            )
+        )
+        created += 1
+    db.flush()
+    print(f"créés         : {created} incident(s) ouvert(s)")
+
+
 def seed_bookings(db: Session) -> None:
     now = campus_clock.now()
     upcoming = db.scalar(select(Booking.id).where(Booking.start_at >= now).limit(1))
@@ -249,6 +285,7 @@ def main() -> None:
         seed_equipment(db)
         seed_bookings(db)
         seed_requests(db)
+        seed_incidents(db)
         db.commit()
     print("Mot de passe des comptes : valeur SEED_PASSWORD de backend/.env")
 

@@ -990,6 +990,28 @@ a.topnav-link:hover {
   }
 }
 
+/* Barre à cinq entrées ou plus (SC-55) : « Se déconnecter » garde seulement son icône à toutes les largeurs,
+   et les entrées perdent leur icône juste avant le passage de la navigation sur une deuxième ligne */
+.topbar-crowded .logout-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.topbar-crowded .button-secondary.logout {
+  padding-inline: 0.65rem;
+}
+
+@media (min-width: 961px) and (max-width: 1100px) {
+  .topbar-crowded .topnav-link svg {
+    display: none;
+  }
+}
+
 /* Mobile : avatar et icône seuls dans la barre, tout le contenu sur une colonne */
 @media (max-width: 640px) {
   .topbar-user {

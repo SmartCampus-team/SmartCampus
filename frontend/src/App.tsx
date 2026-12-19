@@ -9,6 +9,7 @@ import ApprovalsPage, { APPROVALS_PATH } from './pages/ApprovalsPage'
 import EquipmentPage from './pages/EquipmentPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
+import IncidentsPage, { INCIDENTS_PATH } from './pages/IncidentsPage'
 import LoginPage from './pages/LoginPage'
 import ManageRoomsPage from './pages/ManageRoomsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
@@ -16,6 +17,7 @@ import MyRequestsPage from './pages/MyRequestsPage'
 import NewRequestPage from './pages/NewRequestPage'
 import NotificationsPage from './pages/NotificationsPage'
 import ProfilePage from './pages/ProfilePage'
+import ReportIncidentPage, { REPORT_INCIDENT_PATH } from './pages/ReportIncidentPage'
 import RequestDetailPage from './pages/RequestDetailPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import RoomPlanningPage from './pages/RoomPlanningPage'
@@ -79,6 +81,16 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // SC-50 : demandes d'amphithéâtre et hors quota, réservé au gestionnaire (l'API refuse aussi : 403)
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ApprovalsPage session={session} />
+  }
+  if (path === REPORT_INCIDENT_PATH) {
+    // SC-55 : l'étudiant et l'enseignant signalent un incident (l'API refuse aussi les autres rôles : 403)
+    if (!canBook(session.user.role)) return <Forbidden />
+    return <ReportIncidentPage session={session} location={location} />
+  }
+  if (path === INCIDENTS_PATH) {
+    // SC-55 : tous les incidents, pour le gestionnaire des salles seulement
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <IncidentsPage session={session} />
   }
   if (path === '/gestion/equipements') {
     // SC-31 : catalogue d'équipements, réservé au gestionnaire (l'API refuse aussi : 403)

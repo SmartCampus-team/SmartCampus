@@ -1,5 +1,6 @@
 // Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28, SC-35, SC-37) : barre du haut, navigation selon le rôle,
 // déconnexion (SC-15) et retour à la connexion quand le jeton expire. SC-46 : icône des notifications.
+// SC-55 : entrée « Incidents » du gestionnaire des salles.
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
@@ -8,6 +9,7 @@ import { Link } from '../router'
 import Avatar, { useProfilePhoto } from './Avatar'
 import NotificationBell from './NotificationBell'
 import {
+  AlertIcon,
   CalendarCheckIcon,
   CheckIcon,
   FileIcon,
@@ -62,8 +64,9 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Gestion des salles',
     Icon: SettingsIcon,
     roles: ['gestionnaire'],
-    // Salles et catalogue d'équipements (SC-31) ; les demandes à valider ont leur entrée (SC-50)
-    isActive: (path) => path.startsWith('/gestion/') && path !== '/gestion/validations',
+    // Salles et catalogue d'équipements (SC-31) ; demandes à valider (SC-50) et incidents (SC-55) à part
+    isActive: (path) =>
+      path.startsWith('/gestion/') && path !== '/gestion/validations' && path !== '/gestion/incidents',
   },
   {
     to: '/gestion/validations',
@@ -71,6 +74,13 @@ const NAV_ITEMS: NavItem[] = [
     Icon: CheckIcon,
     roles: ['gestionnaire'],
     isActive: (path) => path === '/gestion/validations',
+  },
+  {
+    to: '/gestion/incidents',
+    label: 'Incidents',
+    Icon: AlertIcon,
+    roles: ['gestionnaire'],
+    isActive: (path) => path === '/gestion/incidents',
   },
   {
     to: '/admin/comptes',
@@ -150,7 +160,8 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
         Aller au contenu
       </a>
 
-      <header className="topbar">
+      {/* Cinq entrées ou plus (gestionnaire, SC-55) : la barre se fait plus compacte, voir styles.css */}
+      <header className={items.length >= 5 ? 'topbar topbar-crowded' : 'topbar'}>
         <div className="topbar-inner home-container">
           <Link to="/" className="topbar-brand wordmark-link" aria-label="SmartCampus, accueil">
             <span className="wordmark">
