@@ -1,8 +1,8 @@
 """Table settings : valeurs des règles de gestion, modifiables sans redéployer (SC-26).
 
 Horizon de réservation (RG-04) et quotas (RG-07) : le code lit toujours leur valeur ici, jamais
-une constante. Les valeurs par défaut sont posées par la migration 0009 ; l'écran qui les
-modifie arrive avec SC-59 (EF-ADMIN-01).
+une constante. Les valeurs par défaut sont posées par les migrations (0009, 0010, 0020, 0022) ;
+l'administrateur les modifie sur l'écran « Paramètres » (SC-59, EF-ADMIN-01).
 """
 
 from datetime import datetime

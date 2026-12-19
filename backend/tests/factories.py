@@ -24,6 +24,8 @@ DEFAULT_SETTINGS = {
     "cancellation_notice_hours": "2",  # migration 0010 (RG-05, SC-29)
     # Migration 0020 (SC-52) : fin du semestre, ici dans environ quatre mois pour que les séries tiennent
     "semester_end_date": (campus_clock.today() + timedelta(days=120)).isoformat(),
+    "checkin_delay_minutes": "15",  # migration 0022 (RG-06, SC-59)
+    "request_alert_working_days": "3",  # migration 0022 (RG-17, SC-59)
 }
 
 

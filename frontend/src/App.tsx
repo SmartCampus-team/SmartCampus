@@ -23,6 +23,7 @@ import RequestDetailPage from './pages/RequestDetailPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import RoomPlanningPage from './pages/RoomPlanningPage'
 import RoomsPage from './pages/RoomsPage'
+import SettingsPage, { SETTINGS_PATH } from './pages/SettingsPage'
 import StatusPage from './pages/StatusPage'
 import { matchPath, navigate, useLocation, type Location } from './router'
 
@@ -107,6 +108,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // L'API refuse aussi (403) : ce contrôle évite seulement d'afficher une page inutilisable
     if (session.user.role !== 'administrateur') return <Forbidden />
     return <AccountsPage session={session} />
+  }
+  if (path === SETTINGS_PATH) {
+    // SC-59 : règles de gestion, réservé à l'administrateur (l'API refuse aussi : 403)
+    if (session.user.role !== 'administrateur') return <Forbidden />
+    return <SettingsPage session={session} />
   }
   return <StatusPage title="Page introuvable" message="Cette adresse ne correspond à aucune page de SmartCampus." />
 }
