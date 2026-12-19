@@ -4,6 +4,7 @@ et traitement par la scolarité (SC-38 : EF-REQ-09, RG-13), avec l'historique de
 décision : acceptation ou refus motivé (SC-40 : EF-REQ-11, RG-15, ENF-18), demande de compléments
 (SC-41 : EF-REQ-10, RG-15), pièces justificatives (SC-44 : EF-REQ-03, RG-16, ENF-17) et complément
 de l'étudiant (SC-42 : EF-REQ-06, RG-16) et clôture (SC-43 : EF-REQ-12, ENF-18).
+Accueil de l'étudiant : ses demandes par statut et les dernières (SC-62 : EF-REQ-07).
 
 Aucune route ne modifie ni ne supprime une ligne d'historique."""
 
@@ -129,6 +130,34 @@ def my_requests(
     """Mes demandes, la dernière mise à jour d'abord ; filtrées côté serveur à partir du jeton."""
     filters = RequestFilters(query=q, status=request_status, request_type=request_type)
     return request_service.list_mine(db, student, filters)
+
+
+class RequestCountsOut(BaseModel):
+    """Demandes de l'étudiant : déposées (toutes), puis par statut (SC-62)."""
+
+    deposited: int
+    en_attente: int
+    en_cours: int
+    infos_demandees: int  # une action est attendue de l'étudiant
+    acceptee: int
+    refusee: int
+    terminee: int
+
+
+class StudentSummaryOut(BaseModel):
+    counts: RequestCountsOut
+    latest: list[RequestSummaryOut]  # 5 au plus, la dernière mise à jour d'abord
+
+
+@router.get("/me/summary", response_model=StudentSummaryOut)
+def my_summary(student: Student, db: Db) -> StudentSummaryOut:
+    """Accueil de l'étudiant (SC-62, EF-REQ-07) : ses demandes par statut et les dernières ; jamais celles
+    des autres.
+    """
+    result = request_service.summary(db, student)
+    by_status = {status.value: count for status, count in result.counts.items()}
+    latest = [RequestSummaryOut.model_validate(item) for item in result.latest]
+    return StudentSummaryOut(counts=RequestCountsOut(deposited=result.total, **by_status), latest=latest)
 
 
 @router.post("", response_model=RequestOut, status_code=status.HTTP_201_CREATED)
