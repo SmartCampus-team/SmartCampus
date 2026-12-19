@@ -1,0 +1,64 @@
+/* Historique (SC-60) : filtres sur une grille, tableau en lecture seule, pages de 50 lignes */
+
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.audit-filters .field {
+  margin: 0;
+}
+
+.audit-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.audit-total {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sc-muted);
+}
+
+.audit-table td {
+  vertical-align: top;
+}
+
+.audit-date {
+  white-space: nowrap;
+}
+
+.audit-email,
+.audit-code {
+  display: block;
+  font-size: 0.78rem;
+}
+
+/* Acteur et action sur une ligne chacun : la cible prend la place qui reste */
+.audit-actor,
+.audit-action {
+  white-space: nowrap;
+}
+
+.audit-table .cell-strong {
+  display: block;
+}
+
+.audit-target {
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.audit-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}

@@ -1,11 +1,15 @@
+"""Table audit_log : une ligne par action sensible (SC-14, ENF-14), jamais modifiée ni supprimée.
 
+SC-60 (EF-ADMIN-02) : l'administrateur la consulte sur l'écran « Historique ».
+"""
 
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Base
+from src.models.user import User
 
 
 class AuditLog(Base):
@@ -21,3 +25,6 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+
+    # Compte de l'acteur, pour afficher son nom (SC-60) ; None pour un e-mail inconnu
+    actor: Mapped[User | None] = relationship()
