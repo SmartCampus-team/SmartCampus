@@ -244,3 +244,22 @@ export async function downloadAttachment(session: Session, requestId: number, at
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+// Accueil de l'étudiant (SC-62, EF-REQ-07) : ses demandes par statut et les 5 dernières
+
+export interface StudentSummary {
+  counts: {
+    deposited: number // toutes les demandes déposées
+    en_attente: number
+    en_cours: number
+    infos_demandees: number // une action est attendue de l'étudiant
+    acceptee: number
+    refusee: number
+    terminee: number
+  }
+  latest: RequestSummary[] // la dernière mise à jour d'abord
+}
+
+export function fetchMySummary(session: Session): Promise<StudentSummary> {
+  return apiJson<StudentSummary>(session, '/api/requests/me/summary')
+}

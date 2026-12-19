@@ -1,0 +1,125 @@
+/* Accueil de l'étudiant (SC-62) : chiffres de ses demandes, action attendue, dernières demandes et notifications */
+
+.student-home-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.student-home-head .home-section-title {
+  margin: 0;
+}
+
+/* Action attendue de l'étudiant : un complément à fournir */
+.student-home .student-home-action {
+  align-items: center;
+  margin: 0 0 1.25rem;
+  border-color: #f2d7a6;
+  background: var(--sc-warning-bg);
+  color: var(--sc-warning);
+}
+
+.student-home .student-home-action svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.student-home-action a {
+  font-weight: 600;
+  color: inherit;
+}
+
+.student-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+.student-home-grid .panel {
+  margin-bottom: 0;
+}
+
+.student-home-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.student-home-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.student-home-card-head a,
+.student-home-number,
+.student-home-title {
+  font-weight: 600;
+  color: var(--sc-blue);
+  text-decoration: none;
+}
+
+.student-home-card-head a {
+  font-size: 0.875rem;
+}
+
+.student-home-card-head a:hover,
+.student-home-list a:hover {
+  text-decoration: underline;
+}
+
+.student-home-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-home-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--sc-line-soft);
+}
+
+.student-home-list li > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.student-home-list li span {
+  font-size: 0.85rem;
+  color: var(--sc-muted);
+  overflow-wrap: anywhere;
+}
+
+.student-home-list li .student-home-title {
+  font-size: 0.95rem;
+  color: var(--sc-ink);
+}
+
+.student-home-list li.is-unread .student-home-title {
+  color: var(--sc-blue);
+}
+
+.student-home-empty {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0 0;
+  color: var(--sc-muted);
+}
+
+.student-home-empty svg {
+  width: 18px;
+  height: 18px;
+}
