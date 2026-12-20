@@ -1,10 +1,3 @@
-"""Tableaux de bord (SC-61 : EF-ADMIN-03, RG-06).
-
-GET /api/stats/occupation : taux d'occupation par salle, par bâtiment et par semaine, classement des
-salles les plus demandées et taux de non-présentation (« non disponible » tant que SC-10 n'est pas livré).
-Réservé au gestionnaire des salles.
-"""
-
 from collections import defaultdict
 from datetime import date as Date
 from datetime import timedelta
@@ -15,15 +8,19 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from src.api.deps import require_roles
+from src.api.routes.requests import RequestListItemOut
 from src.database import get_db
+from src.models.admin_request import RequestStatus, RequestType
 from src.models.room import RoomType
 from src.models.user import Role, User
 from src.services import stats_service
+from src.services.request_service import RequestFilters
 from src.services.stats_service import Occupation, rate
 
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 Manager = Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
+Registrar = Annotated[User, Depends(require_roles(Role.SCOLARITE))]
 Db = Annotated[Session, Depends(get_db)]
 
 
@@ -139,3 +136,46 @@ def occupation(
 ) -> OccupationOut:
     """Occupation sur `weeks` semaines (lundi-samedi) ; par défaut la semaine en cours et les 3 précédentes."""
     return occupation_out(stats_service.occupation(db, start, weeks, building or None))
+
+
+class StatusCountOut(BaseModel):
+    status: RequestStatus
+    count: int
+
+
+class TypeCountOut(BaseModel):
+    request_type: RequestType
+    count: int
+
+
+class RequestStatsOut(BaseModel):
+    total: int
+    by_status: list[StatusCountOut]  # dans l'ordre du cycle de vie
+    by_type: list[TypeCountOut]  # du plus demandé au moins demandé
+    decided: int  # demandes décidées, base du délai moyen
+    average_processing_days: float | None  # du dépôt à la décision ; None sans décision
+    recent: list[RequestListItemOut]  # les plus récentes d'abord
+
+
+@router.get("/requests", response_model=RequestStatsOut)
+def request_stats(
+    _: Registrar,
+    db: Db,
+    date_from: Annotated[Date | None, Query(description="Déposées ce jour ou après")] = None,
+    date_to: Annotated[Date | None, Query(description="Déposées ce jour ou avant")] = None,
+    request_status: Annotated[RequestStatus | None, Query(alias="status")] = None,
+    request_type: Annotated[RequestType | None, Query(alias="type")] = None,
+    email: Annotated[str | None, Query(max_length=120, description="Partie de l'e-mail de l'étudiant")] = None,
+) -> RequestStatsOut:
+    """Tableau de bord de la scolarité : tous les indicateurs suivent les mêmes filtres."""
+    filters = RequestFilters(status=request_status, request_type=request_type, date_from=date_from, date_to=date_to)
+    result = stats_service.request_stats(db, filters, email)
+    by_type = sorted(result.by_type.items(), key=lambda item: (-item[1], item[0].value))
+    return RequestStatsOut(
+        total=result.total,
+        by_status=[StatusCountOut(status=status, count=count) for status, count in result.by_status.items()],
+        by_type=[TypeCountOut(request_type=request_type, count=count) for request_type, count in by_type],
+        decided=result.decided,
+        average_processing_days=result.average_days,
+        recent=[RequestListItemOut.model_validate(item) for item in result.recent],
+    )

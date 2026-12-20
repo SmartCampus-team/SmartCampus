@@ -1,24 +1,16 @@
-"""Tableau de bord d'occupation des salles (SC-61 : EF-ADMIN-03, RG-06).
-
-Taux d'occupation = heures réservées ÷ heures ouvrables de la période. Une salle ouvre 12 h par jour
-(08:00-20:00), 6 jours par semaine : 72 h par salle et par semaine. Comptent les réservations
-« Confirmées » ou « Terminées » ; une semaine va du lundi au samedi, à l'heure du campus.
-Les salles archivées sont exclues ; une salle hors service compte, car ses heures restent ouvrables.
-
-Les sommes sont calculées par PostgreSQL (une requête groupée par salle et par semaine), pas en Python.
-Le taux de non-présentation attend le check-in (SC-10) : « non disponible » d'ici là.
-"""
-
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from src.config import settings
+from src.models.admin_request import AdminRequest, RequestStatus, RequestType
 from src.models.booking import Booking, BookingStatus
 from src.models.room import Room, RoomStatus
+from src.models.user import User
 from src.services import campus_clock
+from src.services.request_service import RequestFilters, apply_filters
 from src.services.common import ServiceError
 
 OCCUPIED = (BookingStatus.CONFIRMEE, BookingStatus.TERMINEE)
@@ -96,3 +88,55 @@ def occupation(db: Session, start: date | None = None, weeks: int = 4, building:
     ranked = sorted(rooms.values(), key=lambda item: (-item.booked_hours, item.room.building, item.room.code))
     return Occupation(weeks=week_list, rooms=ranked, buildings=all_buildings, building=building)
 
+
+
+RECENT_COUNT = 8  # demandes récentes du tableau de bord de la scolarité
+SECONDS_PER_DAY = 86400
+
+
+@dataclass
+class RequestStats:
+    total: int
+    by_status: dict[RequestStatus, int]
+    by_type: dict[RequestType, int]
+    decided: int  # demandes décidées (acceptées ou refusées, terminées comprises)
+    average_days: float | None  # du dépôt à la décision ; None sans décision
+    recent: list[AdminRequest]
+
+
+def request_stats(db: Session, filters: RequestFilters, email: str | None = None) -> RequestStats:
+    """Indicateurs de la scolarité, calculés par PostgreSQL sur les demandes qui passent les filtres."""
+    ids = apply_filters(select(AdminRequest.id), filters)
+    if email and email.strip():
+        ids = ids.join(User, User.id == AdminRequest.student_id).where(User.email.ilike(f"%{email.strip()}%"))
+    chosen = AdminRequest.id.in_(ids.scalar_subquery())
+
+    by_status = {status: 0 for status in RequestStatus}
+    grouped = select(AdminRequest.status, func.count()).where(chosen).group_by(AdminRequest.status)
+    for status, count in db.execute(grouped):
+        by_status[status] = count
+    by_type = {request_type: 0 for request_type in RequestType}
+    for request_type, count in db.execute(
+        select(AdminRequest.request_type, func.count()).where(chosen).group_by(AdminRequest.request_type)
+    ):
+        by_type[request_type] = count
+
+    delay = func.extract("epoch", AdminRequest.decided_at - AdminRequest.created_at)
+    decided, average = db.execute(
+        select(func.count(), func.avg(delay)).where(chosen, AdminRequest.decided_at.is_not(None))
+    ).one()
+    recent = db.scalars(
+        select(AdminRequest)
+        .where(chosen)
+        .options(selectinload(AdminRequest.student))
+        .order_by(AdminRequest.created_at.desc(), AdminRequest.id.desc())
+        .limit(RECENT_COUNT)
+    )
+    return RequestStats(
+        total=sum(by_status.values()),
+        by_status=by_status,
+        by_type=by_type,
+        decided=decided,
+        average_days=round(float(average) / SECONDS_PER_DAY, 1) if average is not None else None,
+        recent=list(recent),
+    )
