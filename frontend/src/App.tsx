@@ -1,4 +1,3 @@
-
 import { lazy, Suspense, useCallback, useState } from 'react'
 import { canBook } from './api/bookings'
 import { loadSession, saveSession, type Session, type SessionUser } from './auth/session'
@@ -32,6 +31,8 @@ import { matchPath, navigate, useLocation, type Location } from './router'
 // pour que les autres pages restent légères
 const OccupationPage = lazy(() => import('./pages/OccupationPage'))
 const OCCUPATION_PATH = '/gestion/occupation'
+const RequestsDashboardPage = lazy(() => import('./pages/RequestsDashboardPage')) // SC-63
+const REQUESTS_DASHBOARD_PATH = '/scolarite/tableau-de-bord'
 
 function Forbidden() {
   return <StatusPage title="Accès refusé" message="Votre rôle ne permet pas d'ouvrir cette page." />
@@ -104,6 +105,11 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     // SC-55 : tous les incidents, pour le gestionnaire des salles seulement
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <IncidentsPage session={session} />
+  }
+  if (path === REQUESTS_DASHBOARD_PATH) {
+    // SC-63 : tableau de bord de la scolarité (l'API refuse aussi les autres rôles : 403)
+    if (session.user.role !== 'scolarite') return <Forbidden />
+    return <RequestsDashboardPage session={session} location={location} />
   }
   if (path === OCCUPATION_PATH) {
     // SC-61 : tableau de bord d'occupation, réservé au gestionnaire (l'API refuse aussi : 403)

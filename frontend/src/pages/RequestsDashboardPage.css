@@ -1,0 +1,42 @@
+/* Tableau de bord de la scolarité (SC-63) : filtres en une ligne, indicateurs, deux graphiques, demandes récentes */
+
+.dashboard-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.dashboard-filters .field {
+  margin: 0;
+}
+
+.dashboard-filters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dashboard.is-refreshing {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.dashboard-recent h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.dashboard-recent a {
+  color: var(--sc-blue);
+  text-decoration: none;
+}
+
+.dashboard-recent a:hover {
+  text-decoration: underline;
+}
+
+.dashboard-email {
+  display: block;
+  font-size: 0.8rem;
+}
