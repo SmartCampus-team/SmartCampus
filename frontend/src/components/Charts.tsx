@@ -1,8 +1,3 @@
-// Graphiques des tableaux de bord (SC-61, réutilisés par SC-63) : Recharts, une seule teinte (le bleu
-// SmartCampus, validé : contraste ≥ 3:1 sur fond blanc), barres fines (≤ 24 px) arrondies côté valeur et
-// droites côté axe, grille en filets, info-bulle au survol et au clavier. Les textes gardent les couleurs
-// de texte, jamais celle des barres. Chaque graphique a sa vue tableau dans la page.
-
 import type { ReactNode } from 'react'
 import {
   Bar,
@@ -68,6 +63,7 @@ interface ChartProps {
   format: (value: number) => string // valeur affichée (axe, info-bulle, étiquette)
   label: string // titre du graphique pour les lecteurs d'écran (élément <title> du SVG)
   max?: number // borne haute de l'axe des valeurs (sinon : la plus grande valeur)
+  integer?: boolean // des comptes : graduations entières (SC-63)
 }
 
 // Borne haute « ronde » de l'axe et pas des graduations : 0,063 → 0 à 8 % par 2 % ; 29,5 → 0 à 30 par 5
@@ -79,21 +75,23 @@ const NICE_SCALES: Array<[number, number]> = [
   [10, 2],
 ]
 
-function axisTicks(data: ChartDatum[], max?: number): number[] {
+function axisTicks(data: ChartDatum[], max?: number, integer = false): number[] {
   const top = max ?? Math.max(0, ...data.map((item) => item.value))
-  if (top <= 0) return [0, 0.25, 0.5, 0.75, 1]
+  if (top <= 0) return integer ? [0, 1] : [0, 0.25, 0.5, 0.75, 1]
   const scale = 10 ** Math.floor(Math.log10(top))
   const [bound, step] = NICE_SCALES.find(([candidate]) => candidate * scale >= top - 1e-9) ?? NICE_SCALES[4]
-  const count = Math.round(bound / step)
-  return Array.from({ length: count + 1 }, (_, index) => Number((index * step * scale).toPrecision(6)))
+  // Des comptes (SC-63) : graduations entières seulement
+  const tick = integer ? Math.max(1, step * scale) : step * scale
+  const count = Math.round((bound * scale) / tick)
+  return Array.from({ length: count + 1 }, (_, index) => Number((index * tick).toPrecision(6)))
 }
 
 /** Barres horizontales classées, la plus grande en haut ; la valeur s'écrit au bout de chaque barre. */
-export function RankedBars({ data, format, label, max }: ChartProps) {
+export function RankedBars({ data, format, label, max, integer }: ChartProps) {
   const height = data.length * ROW_HEIGHT + 36
-  const ticks = axisTicks(data, max)
+  const ticks = axisTicks(data, max, integer)
   // Largeur des libellés de l'axe : sur une ligne, sans être coupés
-  const labelWidth = Math.min(150, Math.max(48, ...data.map((item) => item.name.length * 8 + 16)))
+  const labelWidth = Math.min(200, Math.max(48, ...data.map((item) => item.name.length * 7 + 16)))
   return (
     <div className="chart">
       <ResponsiveContainer width="100%" height={height}>

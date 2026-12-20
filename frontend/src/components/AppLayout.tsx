@@ -1,8 +1,3 @@
-// Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28, SC-35, SC-37) : barre du haut, navigation selon le rôle,
-// déconnexion (SC-15) et retour à la connexion quand le jeton expire. SC-46 : icône des notifications.
-// SC-55 : entrée « Incidents » du gestionnaire des salles. SC-56 : « Mes signalements ». SC-59 : « Paramètres ».
-// SC-60 : « Historique » de l'administrateur.
-
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
 import { clearSession, isExpired, ROLE_LABELS, type Role, type Session, type SessionUser } from '../auth/session'
@@ -12,6 +7,7 @@ import NotificationBell from './NotificationBell'
 import {
   AlertIcon,
   CalendarCheckIcon,
+  ChartIcon,
   CheckIcon,
   ClockIcon,
   FileIcon,
@@ -67,6 +63,13 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['scolarite'],
     // Toutes les demandes, en attente, et le détail ouvert depuis ces listes (SC-37)
     isActive: (path) => path.startsWith('/scolarite/demandes') || path.startsWith('/demandes/'),
+  },
+  {
+    to: '/scolarite/tableau-de-bord',
+    label: 'Tableau de bord',
+    Icon: ChartIcon,
+    roles: ['scolarite'],
+    isActive: (path) => path === '/scolarite/tableau-de-bord',
   },
   {
     to: '/gestion/salles',

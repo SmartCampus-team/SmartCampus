@@ -1,9 +1,7 @@
-// Tableau de bord d'occupation (SC-61, EF-ADMIN-03, RG-06) : taux = heures réservées (confirmées ou
-// terminées) ÷ heures ouvrables, soit 72 h par salle et par semaine. Réservé au gestionnaire.
-
 import type { Session } from '../auth/session'
 import { withQuery } from '../router'
 import { apiJson } from './client'
+import type { RequestListItem, RequestStatus, RequestType } from './requests'
 import type { RoomType } from './rooms'
 
 export const WEEK_CHOICES = [1, 2, 4, 8, 12, 26]
@@ -58,5 +56,37 @@ export function fetchOccupation(session: Session, filters: OccupationFilters): P
   return apiJson<Occupation>(
     session,
     withQuery('/api/stats/occupation', { start: filters.start, weeks: filters.weeks, building: filters.building }),
+  )
+}
+
+// Tableau de bord de la scolarité (SC-63)
+
+export interface RequestStats {
+  total: number
+  by_status: Array<{ status: RequestStatus; count: number }> // ordre du cycle de vie
+  by_type: Array<{ request_type: RequestType; count: number }> // du plus demandé au moins demandé
+  decided: number
+  average_processing_days: number | null // du dépôt à la décision
+  recent: RequestListItem[]
+}
+
+export interface RequestStatsFilters {
+  date_from: string
+  date_to: string
+  status: RequestStatus | ''
+  type: RequestType | ''
+  email: string
+}
+
+export function fetchRequestStats(session: Session, filters: RequestStatsFilters): Promise<RequestStats> {
+  return apiJson<RequestStats>(
+    session,
+    withQuery('/api/stats/requests', {
+      date_from: filters.date_from,
+      date_to: filters.date_to,
+      status: filters.status,
+      type: filters.type,
+      email: filters.email.trim(),
+    }),
   )
 }
