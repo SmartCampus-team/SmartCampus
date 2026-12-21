@@ -1,8 +1,4 @@
-// Nouvelle demande administrative (SC-34, EF-REQ-01, EF-REQ-02) : l'étudiant choisit un type et
-// décrit sa demande ; son nom et son e-mail viennent de son compte. Après le dépôt, le numéro
-// DA-AAAA-NNNNN attribué par l'API s'affiche (SC-35 : lien vers « Mes demandes »). Adresse : #/demandes/nouvelle
-// SC-44 : jusqu'à 3 pièces justificatives, envoyées juste après le dépôt ; une pièce refusée par l'API
-// est signalée avec sa raison et peut être jointe ensuite depuis le détail de la demande.
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -55,7 +51,7 @@ export default function NewRequestPage({ session }: Props) {
       setBusy(false)
       return
     }
-    // La demande existe : chaque pièce part ensuite, l'une après l'autre (SC-44)
+  
     const sent: string[] = []
     const refused: string[] = []
     for (const file of files) {
