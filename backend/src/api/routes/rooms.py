@@ -27,8 +27,6 @@ CODE_PATTERN = r"^\s*[A-Za-z0-9][A-Za-z0-9-]*\s*$"
 
 
 class EquipmentOut(BaseModel):
-    """Un équipement du catalogue (SC-31)."""
-
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -45,9 +43,9 @@ class RoomOut(BaseModel):
     room_type: RoomType
     capacity: int
     status: RoomStatus
-    status_reason: str | None  # motif de la mise hors service (SC-53)
+    status_reason: str | None  
     description: str | None
-    equipment: list[EquipmentOut]  # SC-31, par ordre alphabétique
+    equipment: list[EquipmentOut]  
 
 
 class RoomCreate(BaseModel):
@@ -98,11 +96,7 @@ Filters = Annotated[RoomFilters, Depends(room_filters)]
 
 @router.get("", response_model=list[RoomOut])
 def list_rooms(user: CurrentUser, db: Db, filters: Filters, include_archived: bool = False) -> list[Room]:
-    """Salles non archivées : bâtiment, type, capacité, statut (EF-ROOM-01).
 
-    Filtres facultatifs : code ou bâtiment (q), bâtiment exact, type, capacité minimale, équipements (SC-31).
-    Le gestionnaire peut aussi demander les salles archivées.
-    """
     if include_archived and user.role != Role.GESTIONNAIRE:
         raise ServiceError(403, FORBIDDEN)
     return room_service.list_rooms(db, include_archived, filters)
@@ -117,14 +111,12 @@ def available_rooms(
     start: Annotated[time, Query(description="Début, HH:MM")],
     end: Annotated[time, Query(description="Fin, HH:MM")],
 ) -> AvailabilityOut:
-    """Salles libres sur un créneau (EF-ROOM-02) ; 400 si le créneau ne respecte pas RG-03."""
     rooms = room_service.find_available(db, date, start, end, filters)
     return AvailabilityOut(date=date, start=start, end=end, rooms=[RoomOut.model_validate(r) for r in rooms])
 
 
 @router.post("", response_model=RoomOut, status_code=status.HTTP_201_CREATED)
 def create_room(body: RoomCreate, request: Request, manager: Manager, db: Db) -> Room:
-    """Crée une salle « active » ; 409 si le code existe déjà, 422 si la capacité est nulle."""
     return room_admin_service.create_room(
         db, body.code, body.building, body.room_type, body.capacity, body.description,
         manager, client_ip(request),
@@ -139,7 +131,6 @@ def update_room(room_id: int, body: RoomUpdate, request: Request, manager: Manag
 
 @router.post("/{room_id}/archive", response_model=RoomOut)
 def archive_room(room_id: int, request: Request, manager: Manager, db: Db) -> Room:
-    """Archive la salle : elle disparaît de la liste et de la recherche, jamais supprimée."""
     return room_admin_service.archive_room(db, room_id, manager, client_ip(request))
 
 
@@ -149,20 +140,17 @@ class OutOfServiceIn(BaseModel):
 
 class OutOfServiceOut(BaseModel):
     room: RoomOut
-    cancelled_bookings: int  # réservations futures annulées (SC-53)
+    cancelled_bookings: int 
 
 
 @router.post("/{room_id}/out-of-service", response_model=OutOfServiceOut)
 def set_out_of_service(
     room_id: int, body: OutOfServiceIn, request: Request, manager: Manager, db: Db
 ) -> OutOfServiceOut:
-    """Met la salle hors service (SC-53) : elle disparaît de la recherche et ses réservations
-    non terminées passent « Annulée » avec le motif. 409 si elle l'est déjà ; 404 si archivée."""
     result = room_admin_service.set_out_of_service(db, room_id, body.reason, manager, client_ip(request))
     return OutOfServiceOut(room=RoomOut.model_validate(result.room), cancelled_bookings=len(result.cancelled))
 
 
 @router.post("/{room_id}/back-in-service", response_model=RoomOut)
 def set_back_in_service(room_id: int, request: Request, manager: Manager, db: Db) -> Room:
-    """Remet la salle en service : elle redevient réservable ; les réservations annulées restent annulées."""
     return room_admin_service.set_back_in_service(db, room_id, manager, client_ip(request))
