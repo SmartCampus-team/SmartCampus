@@ -1,20 +1,7 @@
-"""Création, modification et archivage des salles par le gestionnaire (SC-20 : EF-ROOM-04).
-
-Une salle n'est jamais supprimée : archivée, elle disparaît de la liste et de la recherche,
-mais reste en base avec ses réservations passées. Chaque action écrit une ligne dans AuditLog.
-
-SC-53 (EF-ROOM-07, RG-10) : mise hors service et remise en service. Hors service, la salle disparaît
-de la recherche et ne se réserve plus ; ses réservations non terminées passent « Annulée » avec le
-motif. Remise en service, elle redevient réservable ; les réservations annulées ne sont pas restaurées.
-SC-54 (EF-NOTIF-04) : les titulaires des réservations annulées sont prévenus, avec le motif.
-"""
-
 from dataclasses import dataclass
 from datetime import datetime
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import User
@@ -31,7 +18,6 @@ ALREADY_IN = "La salle {code} est déjà en service."
 
 @dataclass
 class RoomChanges:
-    """Champs à enregistrer ; None = inchangé (modification)."""
 
     code: str | None = None
     building: str | None = None
@@ -112,15 +98,14 @@ def archive_room(db: Session, room_id: int, actor: User, ip: str | None) -> Room
 @dataclass
 class OutOfService:
     room: Room
-    cancelled: list[Booking]  # réservations annulées par la mise hors service
+    cancelled: list[Booking]  
 
 
 def set_out_of_service(
     db: Session, room_id: int, reason: str, actor: User, ip: str | None, now: datetime | None = None
 ) -> OutOfService:
-    """Met la salle hors service et annule ses réservations non terminées ; tout est journalisé."""
     now = now or campus_clock.now()
-    room = booking_service.lock_room(db, room_id)  # 404 si inconnue ou archivée
+    room = booking_service.lock_room(db, room_id)
     if room.status == RoomStatus.HORS_SERVICE:
         raise ServiceError(409, ALREADY_OUT.format(code=room.code))
     reason = reason.strip()
@@ -148,7 +133,6 @@ def set_out_of_service(
 
 
 def set_back_in_service(db: Session, room_id: int, actor: User, ip: str | None) -> Room:
-    """La salle redevient réservable ; les réservations annulées ne sont pas restaurées."""
     room = booking_service.lock_room(db, room_id)
     if room.status == RoomStatus.ACTIVE:
         raise ServiceError(409, ALREADY_IN.format(code=room.code))
