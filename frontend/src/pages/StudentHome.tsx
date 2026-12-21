@@ -1,6 +1,4 @@
-// Accueil de l'étudiant (SC-62, EF-REQ-07) : en arrivant, il voit où en sont ses demandes (déposées, en
-// attente, acceptées, refusées), celles qui attendent un complément de sa part, ses dernières demandes et
-// ses dernières notifications. « Nouvelle demande » ouvre le formulaire de SC-34.
+
 
 import { useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
