@@ -1,6 +1,4 @@
-// Compléter sa demande (SC-42, EF-REQ-06, RG-16) : quand la scolarité demande des compléments, l'étudiant
-// répond par un message, une pièce ou les deux ; la demande repasse « En cours de traitement ».
-// Le formulaire n'apparaît que dans ce statut (l'API refuse les autres).
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -12,7 +10,7 @@ import { CheckIcon } from '../components/icons'
 interface Props {
   session: Session
   request: RequestDetail
-  remaining: number // pièces encore possibles sur la demande (3 au plus)
+  remaining: number 
   onCompleted: (request: RequestDetail) => void
 }
 
