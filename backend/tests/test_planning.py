@@ -1,5 +1,3 @@
-"""Planning d'une salle en vue jour et semaine (SC-23 : EF-ROOM-03, RG-03)."""
-
 from datetime import date, time, timedelta
 
 import pytest
@@ -13,8 +11,7 @@ from src.services.planning_service import PlanningView, period
 from tests.factories import headers_for, make_blocking, make_booking, make_room, open_day
 from tests.helpers import reload_user
 
-MONDAY = date(2026, 11, 2) + timedelta(weeks=52)  # un lundi d'une semaine à venir
-
+MONDAY = date(2026, 11, 2) + timedelta(weeks=52)  
 
 def planning(client, headers, room_id, **params):
     return client.get(f"/api/rooms/{room_id}/planning", params=params, headers=headers)
@@ -70,8 +67,7 @@ def test_week_view_shows_monday_to_saturday(client, db, room, teacher, student):
     saturday = MONDAY + timedelta(days=5)
     make_booking(db, room, teacher, MONDAY, time(8), time(9))
     make_booking(db, room, teacher, saturday, time(18), time(20))
-    make_booking(db, room, teacher, MONDAY + timedelta(days=7), time(8), time(9))  # semaine suivante
-
+    make_booking(db, room, teacher, MONDAY + timedelta(days=7), time(8), time(9))
     body = planning(client, student, room.id, date=(MONDAY + timedelta(days=2)).isoformat(), view="week").json()
     assert body["view"] == "week"
     assert body["days"] == [(MONDAY + timedelta(days=i)).isoformat() for i in range(6)]
