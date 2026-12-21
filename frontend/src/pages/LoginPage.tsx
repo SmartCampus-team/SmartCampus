@@ -1,5 +1,4 @@
-// Connexion à SmartCampus (SC-11, EF-AUTH-01, EF-AUTH-03) : page plein écran, d'après la maquette validée.
-// SC-18 : décor dans AuthLayout, lien « Mot de passe oublié ? » et message après réinitialisation.
+
 
 import { useState, type FormEvent } from 'react'
 import { ApiError, login } from '../api/client'
@@ -13,7 +12,7 @@ const SERVER_UNREACHABLE = 'Serveur injoignable. Réessayez dans un instant.'
 
 interface Props {
   onLoggedIn: (session: Session) => void
-  notice?: string | null // message de réussite, par exemple après une réinitialisation
+  notice?: string | null 
 }
 
 export default function LoginPage({ onLoggedIn, notice = null }: Props) {
