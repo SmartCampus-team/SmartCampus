@@ -1,7 +1,4 @@
-// Incidents des salles, pour le gestionnaire (SC-55, EF-INCID-01) : tous les signalements, le plus récent
-// d'abord, filtrés par statut au besoin. Adresse : #/gestion/incidents
-// SC-57 (EF-INCID-03) : écran de traitement. « Prendre en charge » fait passer un incident Ouvert « En cours » ;
-// « Commenter » écrit un commentaire visible par l'auteur ; « Clôturer » le fait passer « Résolu ».
+
 
 import { useCallback, useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
@@ -36,7 +33,7 @@ export default function IncidentsPage({ session }: { session: Session }) {
   const [status, setStatus] = useState<IncidentStatus | ''>('')
   const [incidents, setIncidents] = useState<Incident[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null) // SC-57 : résultat de la dernière action
+  const [message, setMessage] = useState<string | null>(null) 
   const [busy, setBusy] = useState<number | null>(null)
   const [dialog, setDialog] = useState<{ incident: Incident; action: IncidentAction } | null>(null)
 
