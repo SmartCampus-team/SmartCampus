@@ -1,5 +1,4 @@
-// Commenter ou clôturer un incident (SC-57, EF-INCID-03) : le commentaire est visible par l'auteur du
-// signalement ; à la clôture, un dernier commentaire facultatif dit ce qui a été réparé.
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
