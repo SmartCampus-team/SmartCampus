@@ -1,5 +1,3 @@
-
-
 import math
 from datetime import UTC, datetime, timedelta
 
@@ -42,7 +40,6 @@ def register_failure(db: Session, user: User, ip: str | None) -> None:
    
     now = _now()
     if user.locked_until is not None and user.locked_until <= now:
-        # Le blocage précédent est terminé : on repart de zéro
         user.locked_until = None
         user.failed_attempts = 0
 
