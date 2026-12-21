@@ -1,4 +1,4 @@
-/* Nouvelle demande (SC-34) : formulaire sur une colonne, numéro attribué bien visible après le dépôt */
+
 
 .request-form {
   display: grid;
@@ -63,7 +63,7 @@
   justify-content: center;
 }
 
-/* Pièces justificatives après le dépôt (SC-44) */
+
 .request-created-files {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
