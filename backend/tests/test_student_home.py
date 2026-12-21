@@ -1,5 +1,3 @@
-"""Afficher l'accueil de l'étudiant (SC-62 : EF-REQ-07)."""
-
 from datetime import timedelta
 
 import pytest
@@ -49,7 +47,6 @@ def test_counts_by_status(client, db, student):
         "refusee": 1,
         "terminee": 1,
     }
-    # Les 5 dernières, la dernière mise à jour d'abord
     assert [item["status"] for item in body["latest"]] == [
         "en_cours",
         "terminee",
