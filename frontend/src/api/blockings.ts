@@ -1,4 +1,4 @@
-// Blocages d'une salle par le gestionnaire (SC-32, EF-ROOM-06).
+
 
 import type { Session } from '../auth/session'
 import { apiJson } from './client'
@@ -26,7 +26,7 @@ export interface BlockingInput {
   reason: string
 }
 
-/** Blocages en cours ou à venir de la salle. */
+
 export function fetchBlockings(session: Session, roomId: number): Promise<Blocking[]> {
   return apiJson<Blocking[]>(session, `/api/rooms/${roomId}/blockings`)
 }
