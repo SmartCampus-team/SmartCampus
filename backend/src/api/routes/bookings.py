@@ -1,11 +1,9 @@
 from datetime import date as Date
 from datetime import datetime, time
 from typing import Annotated
-
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
-
 from src.api.deps import require_roles
 from src.api.routes.rooms import client_ip
 from src.database import get_db
@@ -25,7 +23,6 @@ Db = Annotated[Session, Depends(get_db)]
 
 Purpose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 
-
 class BookingCreate(BaseModel):
     room_id: int
     date: Date = Field(description="Jour, AAAA-MM-JJ")
@@ -33,7 +30,6 @@ class BookingCreate(BaseModel):
     end: time = Field(description="Fin, HH:MM")
     purpose: Purpose = Field(examples=["Révision en groupe"])
     participants: int = Field(ge=1, le=1000)
-
 
 class BookingUpdate(BaseModel):
     room_id: int | None = None
@@ -43,7 +39,6 @@ class BookingUpdate(BaseModel):
     purpose: Purpose | None = None
     participants: int | None = Field(default=None, ge=1, le=1000)
 
-
 class BookingRoomOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -52,7 +47,6 @@ class BookingRoomOut(BaseModel):
     building: str
     room_type: RoomType
     capacity: int
-
 
 class BookingOut(BaseModel):
     id: int
@@ -74,10 +68,8 @@ class BookingOut(BaseModel):
     decided_at: datetime | None
     series_id: str | None
 
-
 class BookingCancel(BaseModel):
     reason: str | None = Field(default=None, max_length=200, description="Motif, facultatif")
-
 
 def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
@@ -103,12 +95,10 @@ def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
         series_id=booking.series_id,
     )
 
-
 class MyBookingsOut(BaseModel):
     upcoming: list[BookingOut]
     past: list[BookingOut]
     cancelled: list[BookingOut]
-
 
 @router.get("/me", response_model=MyBookingsOut)
 def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
@@ -120,14 +110,12 @@ def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
         cancelled=[booking_out(booking, rules) for booking in mine.cancelled],
     )
 
-
 @router.post("", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def create_booking(body: BookingCreate, request: Request, user: Booker, db: Db) -> BookingOut:
     booking = booking_service.create_booking(
         db, user, body.room_id, body.date, body.start, body.end, body.purpose, body.participants, client_ip(request)
     )
     return booking_out(booking, booking_service.cancel_rules(db, user))
-
 
 @router.post("/{booking_id}/cancel", response_model=BookingOut)
 def cancel_booking(
@@ -136,7 +124,6 @@ def cancel_booking(
     reason = body.reason if body else None
     booking = booking_service.cancel_booking(db, user, booking_id, reason, client_ip(request))
     return booking_out(booking, booking_service.cancel_rules(db, user))
-
 
 @router.patch("/{booking_id}", response_model=BookingOut)
 def update_booking(booking_id: int, body: BookingUpdate, request: Request, user: Booker, db: Db) -> BookingOut:
@@ -151,7 +138,6 @@ def update_booking(booking_id: int, body: BookingUpdate, request: Request, user:
     booking = booking_service.update_booking(db, user, booking_id, changes, client_ip(request))
     return booking_out(booking, booking_service.cancel_rules(db, user))
 
-
 class HolderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -159,44 +145,35 @@ class HolderOut(BaseModel):
     email: str
     role: Role
 
-
 class PendingBookingOut(BookingOut):
     holder: HolderOut
-
 
 class RejectIn(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 
-
 def pending_out(booking: Booking, rules: CancelRules) -> PendingBookingOut:
     return PendingBookingOut(**booking_out(booking, rules).model_dump(), holder=HolderOut.model_validate(booking.holder))
-
 
 @router.get("/pending", response_model=list[PendingBookingOut])
 def pending_bookings(manager: Manager, db: Db) -> list[PendingBookingOut]:
     rules = booking_service.cancel_rules(db, manager)
     return [pending_out(booking, rules) for booking in approval_service.list_pending(db)]
 
-
 @router.post("/{booking_id}/approve", response_model=PendingBookingOut)
 def approve_booking(booking_id: int, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
     booking = approval_service.approve(db, manager, booking_id, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
-
-
+    
 @router.post("/{booking_id}/reject", response_model=PendingBookingOut)
 def reject_booking(booking_id: int, body: RejectIn, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
     booking = approval_service.reject(db, manager, booking_id, body.reason, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
 
-
 class SeriesIn(BookingCreate):
     until: Date = Field(description="Dernière date possible d'une séance, au plus la fin du semestre")
 
-
 class SeriesCreate(SeriesIn):
     skip_conflicts: bool = Field(default=False, description="Créer la série sans les séances en conflit")
-
 
 class OccurrenceOut(BaseModel):
     date: Date
@@ -204,7 +181,6 @@ class OccurrenceOut(BaseModel):
     end: time
     available: bool
     problem: str | None
-
 
 class SeriesPreviewOut(BaseModel):
     occurrences: list[OccurrenceOut]
