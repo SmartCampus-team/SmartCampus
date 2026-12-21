@@ -1,6 +1,4 @@
-// Mettre une salle hors service ou la remettre en service (SC-53, EF-ROOM-07, RG-10).
-// Hors service : motif obligatoire ; la salle sort de la recherche et ses réservations non terminées
-// passent « Annulée ». Remise en service : confirmation ; les réservations annulées ne reviennent pas.
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
