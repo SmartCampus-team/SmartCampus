@@ -1,5 +1,3 @@
-"""Paramétrer les règles de gestion (SC-59 : EF-ADMIN-01, RG-03 à RG-07, RG-17)."""
-
 from datetime import timedelta
 
 import pytest
@@ -90,7 +88,7 @@ def test_bad_values_are_refused_and_nothing_changes(client, db, admin, key, valu
     response = client.put(URL, json=body, headers=admin)
     assert (response.status_code, response.json()["detail"]) == (422, detail)
     db.expire_all()
-    assert db.get(Setting, "max_upcoming_bookings_student").value == "4"  # tout ou rien
+    assert db.get(Setting, "max_upcoming_bookings_student").value == "4"  
     assert db.scalar(select(AuditLog).where(AuditLog.action == "SETTING_UPDATED")) is None
 
 
