@@ -1,15 +1,4 @@
-// Détail d'une demande (SC-36, EF-REQ-05, RG-14) : type, description, statut, dates, pièces jointes
-// et réponse de la scolarité. L'étudiant n'ouvre que ses demandes (l'API répond 404 sinon) et
-// n'a aucun bouton pour changer le statut ; l'agent de scolarité ouvre toutes les demandes.
-// SC-37 : l'agent y arrive depuis « Toutes les demandes » ou « Demandes en attente ».
-// SC-38 : panneau « Traitement » de l'agent, avec « Prendre en charge » pour une demande en attente.
-// SC-39 : historique des changements de statut, sous la demande, le plus récent en haut.
-// SC-40 : « Accepter » et « Refuser » (motif obligatoire, confirmation) ; la réponse s'affiche pour l'étudiant.
-// SC-41 : « Demander des compléments » (commentaire obligatoire), affiché à l'étudiant dans « Réponse ».
-// SC-44 : pièces jointes téléchargées par l'API ; l'étudiant en ajoute tant que la demande est en attente.
-// SC-42 : « Compléter » (message et/ou pièce) pour l'étudiant, seulement quand des compléments sont demandés.
-// SC-43 : « Marquer comme terminée » (avec confirmation) pour une demande acceptée.
-// Adresse : #/demandes/12, éventuellement ?retour=… (la liste d'où l'on vient)
+
 
 import { useEffect, useState } from 'react'
 import { ApiError, errorMessage } from '../api/client'
@@ -43,17 +32,16 @@ interface Props {
   back: string | null
 }
 
-/** Adresse du détail ; `back` : la liste où revenir (avec ses filtres). */
+
 export function requestPath(id: number, back?: string): string {
   return withQuery(`/demandes/${id}`, { retour: back })
 }
 
-/** Réponse de la scolarité (SC-40) : décision, date, agent, puis le message ou le motif du refus.
- * SC-41 : tant que la scolarité attend des compléments, son dernier commentaire. */
+
 function Answer({ request }: { request: RequestDetail }) {
   const asked =
     request.status === 'infos_demandees'
-      ? request.history.find((line) => line.to_status === 'infos_demandees') // le plus récent d'abord
+      ? request.history.find((line) => line.to_status === 'infos_demandees') 
       : undefined
   if (asked) {
     return (
@@ -71,7 +59,7 @@ function Answer({ request }: { request: RequestDetail }) {
     )
   }
   if (!request.decided_at) return <p className="request-empty">La scolarité n'a pas encore répondu.</p>
-  const refused = request.status === 'refusee' // Refusée est un statut final ; sinon Acceptée, puis Terminée
+  const refused = request.status === 'refusee' 
   return (
     <>
       <p className={refused ? 'request-decision is-refused' : 'request-decision is-accepted'}>
@@ -96,19 +84,19 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isRegistrar = session.user.role === 'scolarite'
-  // Actions de la scolarité (SC-38) : message de réussite ou d'erreur, bouton occupé
+
   const [message, setMessage] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [dialog, setDialog] = useState<RequestAction | null>(null) // décision en cours (SC-40)
-  // Pièces ajoutées par l'étudiant depuis le détail (SC-44)
+  const [dialog, setDialog] = useState<RequestAction | null>(null)
+
   const [files, setFiles] = useState<File[]>([])
   const [fileMessage, setFileMessage] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
-  const [completed, setCompleted] = useState(false) // complément envoyé (SC-42)
-  const [closing, setClosing] = useState(false) // confirmation de clôture (SC-43)
+  const [completed, setCompleted] = useState(false) 
+  const [closing, setClosing] = useState(false) 
 
-  /** Lance une action de la scolarité et affiche la demande renvoyée par l'API, historique compris. */
+
   async function act(action: () => Promise<RequestDetail>, success: string) {
     setBusy(true)
     setMessage(null)
@@ -123,7 +111,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
     }
   }
 
-  /** Envoie les fichiers choisis, l'un après l'autre ; la demande renvoyée affiche les pièces ajoutées. */
+
   async function handleAttach(chosen: File[]) {
     setFiles(chosen)
     if (!request || chosen.length === 0) return
@@ -173,7 +161,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
     }
   }
 
-  /** Refus (SC-40, RG-15) : motif obligatoire, puis confirmation, car Refusée est un statut final (ENF-18). */
+
   function refuseAction(id: number, number: string): RequestAction {
     return {
       title: 'Refuser la demande',
@@ -196,7 +184,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
     }
   }
 
-  /** Compléments (SC-41, RG-15) : commentaire obligatoire, sans confirmation (la demande reprendra ensuite). */
+
   function askInfoAction(id: number): RequestAction {
     return {
       title: 'Demander des compléments',
