@@ -1,5 +1,3 @@
-"""Signaler un incident sur une salle (SC-55 : EF-INCID-01)."""
-
 import pytest
 from sqlalchemy import select
 
