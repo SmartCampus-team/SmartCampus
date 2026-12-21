@@ -1,18 +1,6 @@
-"""Données de démonstration : un compte par rôle (SC-12), les salles du campus (SC-20),
-des réservations et des blocages sur les prochains jours ouvrés (SC-22), le catalogue
-d'équipements et leur affectation aux salles (SC-31), des demandes administratives (SC-34),
-des incidents signalés dans les salles (SC-55).
-
-Usage, depuis le dossier backend :  python -m src.seed
-Le script peut être relancé : il ne recrée pas ce qui existe déjà, et ne recrée les
-réservations et blocages de démonstration que s'il n'y en a plus à venir.
-"""
-
 from datetime import date, time, timedelta
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
 from src.config import settings
 from src.database import SessionLocal
 from src.models.admin_request import AdminRequest, RequestType
@@ -33,10 +21,9 @@ DEMO_ACCOUNTS = [
     ("scolarite", "Agent Scolarité Démo", Role.SCOLARITE, True),
     ("admin", "Administrateur Démo", Role.ADMINISTRATEUR, True),
     ("desactive", "Compte Désactivé Démo", Role.ETUDIANT, False),
-    ("etudiant2", "Étudiante Démo 2", Role.ETUDIANT, True),  # SC-36 : la demande d'un autre étudiant
+    ("etudiant2", "Étudiante Démo 2", Role.ETUDIANT, True),  
 ]
 
-# (code, bâtiment, type, capacité, statut, description)
 DEMO_ROOMS = [
     ("AMPHI-A", "Bâtiment A", RoomType.AMPHITHEATRE, 200, RoomStatus.ACTIVE,
      "Grand amphithéâtre, accès par le hall principal."),
@@ -51,7 +38,6 @@ DEMO_ROOMS = [
     ("D-001", "Bâtiment D", RoomType.SALLE_COURS, 35, RoomStatus.ARCHIVEE, "Ancienne salle, remplacée par A-101."),
 ]
 
-# Catalogue d'équipements (SC-31) : (libellé, catégorie)
 DEMO_EQUIPMENT = [
     ("Vidéoprojecteur", EquipmentCategory.AUDIOVISUEL),
     ("Écran interactif", EquipmentCategory.AUDIOVISUEL),
@@ -65,7 +51,6 @@ DEMO_EQUIPMENT = [
     ("Accès PMR", EquipmentCategory.ACCESSIBILITE),
 ]
 
-# Équipements de chaque salle (SC-31)
 DEMO_ROOM_EQUIPMENT = {
     "AMPHI-A": ["Vidéoprojecteur", "Sonorisation", "Visioconférence", "Climatisation", "Accès PMR"],
     "A-101": ["Vidéoprojecteur", "Tableau blanc", "Climatisation", "Accès PMR"],
@@ -77,7 +62,6 @@ DEMO_ROOM_EQUIPMENT = {
     "C-002": ["Tables modulables", "Tableau blanc"],
 }
 
-# (jour ouvré à venir : 0 = le prochain, salle, titulaire, début, fin, motif, participants, statut)
 DEMO_BOOKINGS = [
     (0, "A-101", "enseignant", time(10), time(12), "Cours de bases de données", 35, BookingStatus.CONFIRMEE),
     (0, "B-201", "enseignant", time(8, 30), time(10, 30), "TP Docker", 22, BookingStatus.CONFIRMEE),
@@ -87,7 +71,6 @@ DEMO_BOOKINGS = [
     (2, "A-102", "enseignant", time(16), time(18), "TD d'architecture d'entreprise", 28, BookingStatus.CONFIRMEE),
 ]
 
-# (jour ouvré à venir, salle, début, fin, motif)
 DEMO_BLOCKINGS = [
     (0, "B-202", time(8), time(20), "Maintenance du réseau"),
     (1, "A-102", time(8), time(12), "Examen de mi-semestre"),
@@ -95,7 +78,6 @@ DEMO_BLOCKINGS = [
 
 
 def next_open_days(count: int, after: date | None = None) -> list[date]:
-    """Les `count` jours ouvrés (lundi à samedi) qui suivent aujourd'hui."""
     days: list[date] = []
     day = after or campus_clock.today()
     while len(days) < count:
@@ -137,7 +119,6 @@ def seed_rooms(db: Session) -> None:
                 capacity=capacity,
                 status=status,
                 description=description,
-                # SC-53 : une salle hors service porte son motif
                 status_reason=description if status == RoomStatus.HORS_SERVICE else None,
             )
         )
@@ -164,8 +145,6 @@ def seed_equipment(db: Session) -> None:
     print(f"affectés      : {added} équipements aux salles" if added else "équipements des salles déjà affectés")
     db.flush()
 
-
-# Demandes administratives (SC-34) : (étudiant, type, description, déposée il y a N jours)
 DEMO_REQUESTS = [
     ("etudiant", RequestType.ATTESTATION_SCOLARITE, "Attestation de scolarité pour le dossier de bourse.", 6),
     ("etudiant", RequestType.RELEVE_NOTES, "Relevé de notes du semestre 3, en deux exemplaires.", 4),
@@ -176,10 +155,7 @@ DEMO_REQUESTS = [
 
 
 def seed_requests(db: Session) -> None:
-    """Dépose les demandes de démonstration, « En attente », avec des dates de dépôt échelonnées.
 
-    Rien n'est créé s'il existe déjà des demandes : celles saisies pendant les essais sont gardées.
-    """
     if db.scalar(select(func.count()).select_from(AdminRequest)):
         print("demandes administratives déjà présentes")
         return
@@ -194,7 +170,6 @@ def seed_requests(db: Session) -> None:
     print(f"créées         : {len(DEMO_REQUESTS)} demandes administratives en attente")
 
 
-# SC-55 : (auteur, salle, catégorie, description, signalé il y a N heures)
 DEMO_INCIDENTS = [
     ("enseignant", "A-101", IncidentCategory.AUDIOVISUEL, "Le vidéoprojecteur s'éteint au bout de dix minutes.", 3),
     ("etudiant", "A-102", IncidentCategory.MOBILIER, "Quatre chaises ont le dossier cassé au fond de la salle.", 26),
@@ -202,7 +177,6 @@ DEMO_INCIDENTS = [
 
 
 def seed_incidents(db: Session) -> None:
-    """Signale les incidents de démonstration, « Ouverts » ; rien n'est créé s'il en existe déjà."""
     if db.scalar(select(func.count()).select_from(Incident)):
         print("incidents déjà présents")
         return
@@ -255,7 +229,6 @@ def seed_bookings(db: Session) -> None:
                 purpose=purpose,
                 participants=participants,
                 status=status,
-                # SC-50 : une demande d'amphithéâtre attend la validation du gestionnaire
                 approval_reason="Amphithéâtre" if status == BookingStatus.EN_ATTENTE else None,
             )
         )
