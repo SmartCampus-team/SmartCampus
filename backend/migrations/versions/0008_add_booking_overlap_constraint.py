@@ -13,7 +13,6 @@ OCCUPYING = "('en_attente', 'confirmee')"
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
     op.execute(
         f"""
@@ -35,5 +34,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_constraint("ex_bookings_no_overlap", "bookings")
