@@ -23,7 +23,7 @@ interface NavItem {
   to: string
   label: string
   Icon: ComponentType<IconProps>
-  roles?: Role[] // absent : tous les rôles
+  roles?: Role[] 
   isActive: (path: string) => boolean
 }
 
@@ -61,7 +61,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Demandes',
     Icon: FileIcon,
     roles: ['scolarite'],
-    // Toutes les demandes, en attente, et le détail ouvert depuis ces listes (SC-37)
+    
     isActive: (path) => path.startsWith('/scolarite/demandes') || path.startsWith('/demandes/'),
   },
   {
@@ -76,7 +76,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Gestion des salles',
     Icon: SettingsIcon,
     roles: ['gestionnaire'],
-    // Salles et catalogue d'équipements (SC-31) ; demandes à valider (SC-50) et incidents (SC-55) à part
+   
     isActive: (path) =>
       path.startsWith('/gestion/') && path !== '/gestion/validations' && path !== '/gestion/incidents',
   },
@@ -147,19 +147,19 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
       window.removeEventListener('focus', checkExpiry)
       document.removeEventListener('visibilitychange', checkExpiry)
     }
-    // Relancé seulement si le jeton change : modifier le nom affiché ne recrée pas les écouteurs
+  
   }, [session.accessToken, onLoggedOut])
 
-  // Rafraîchit le nom et le rôle affichés (un administrateur a pu les modifier)
+
   useEffect(() => {
     fetchMe(session)
       .then(onUserUpdated)
       .catch(() => {
-        // Profil non rafraîchi : celui de la session reste affiché
+     
       })
   }, [session.accessToken, onUserUpdated])
 
-  // Sur un téléphone, la navigation défile en largeur : l'entrée de la page ouverte reste visible (SC-56)
+
   useEffect(() => {
     const active = document.querySelector<HTMLElement>('.topnav .is-active')
     const nav = active?.parentElement
@@ -173,7 +173,7 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
     try {
       await logout(session)
     } catch {
-      // Même si l'API est injoignable, la session locale est effacée (voir logout)
+    
     } finally {
       onLoggedOut()
     }
@@ -183,7 +183,7 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
 
   return (
     <div className="app-shell">
-      {/* Lien d'évitement : l'ancre de l'URL sert à la navigation, d'où le focus posé à la main */}
+     
       <a
         className="skip-link"
         href="#contenu"
@@ -195,7 +195,7 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
         Aller au contenu
       </a>
 
-      {/* Cinq entrées ou plus (gestionnaire, SC-55) : la barre se fait plus compacte, voir styles.css */}
+    
       <header className={items.length >= 5 ? 'topbar topbar-crowded' : 'topbar'}>
         <div className="topbar-inner home-container">
           <Link to="/" className="topbar-brand wordmark-link" aria-label="SmartCampus, accueil">
