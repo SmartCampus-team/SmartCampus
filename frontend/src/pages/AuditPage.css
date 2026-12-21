@@ -1,4 +1,4 @@
-/* Historique (SC-60) : filtres sur une grille, tableau en lecture seule, pages de 50 lignes */
+
 
 .audit-filters {
   display: grid;
@@ -38,7 +38,7 @@
   font-size: 0.78rem;
 }
 
-/* Acteur et action sur une ligne chacun : la cible prend la place qui reste */
+
 .audit-actor,
 .audit-action {
   white-space: nowrap;
