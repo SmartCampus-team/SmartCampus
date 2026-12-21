@@ -1,4 +1,4 @@
-/* Pièces justificatives (SC-44) : une ligne par fichier, nom cliquable pour le télécharger */
+
 
 .attachments {
   display: grid;
@@ -67,7 +67,7 @@ button.attachment-name:hover {
   flex: none;
 }
 
-/* Choix des fichiers : l'input est masqué, son libellé sert de bouton */
+
 .attachment-picker {
   gap: 0.5rem;
 }
