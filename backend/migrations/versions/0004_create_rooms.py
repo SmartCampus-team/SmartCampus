@@ -1,11 +1,9 @@
 """Créer la table des salles"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0004"
 down_revision: str | Sequence[str] | None = "0003"
 branch_labels: str | Sequence[str] | None = None
@@ -14,9 +12,7 @@ depends_on: str | Sequence[str] | None = None
 ROOM_TYPES = ("amphitheatre", "salle_cours", "salle_td", "salle_tp", "salle_travail")
 ROOM_STATUSES = ("active", "hors_service", "archivee")
 
-
 def upgrade() -> None:
-    """Upgrade schema"""
     op.create_table(
         "rooms",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -45,8 +41,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_rooms_code", "rooms", ["code"], unique=True)
 
-
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_rooms_code", table_name="rooms")
     op.drop_table("rooms")
