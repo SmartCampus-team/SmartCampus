@@ -46,7 +46,6 @@ def test_update_records_the_old_and_new_value(client, db, admin):
     assert response.status_code == 200
     values = {item["key"]: item["value"] for item in response.json()}
     assert (values["max_upcoming_bookings_student"], values["cancellation_notice_hours"]) == ("6", "2")
-    # Une seule ligne : le délai d'annulation garde sa valeur (2 → 2)
     [line] = db.scalars(select(AuditLog).where(AuditLog.action == "SETTING_UPDATED")).all()
     assert line.target == "Réservations à venir d'un étudiant, au plus (max_upcoming_bookings_student) : 4 → 6"
     assert line.actor_email == "administrateur@usms.ac.ma"
