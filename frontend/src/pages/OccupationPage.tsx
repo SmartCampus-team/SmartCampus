@@ -1,8 +1,4 @@
-// Tableau de bord d'occupation (SC-61, EF-ADMIN-03, RG-06) : taux d'occupation global, par semaine, par
-// bâtiment et par salle, classement des salles les plus demandées, taux de non-présentation (« non
-// disponible » tant que le check-in de SC-10 n'est pas livré). Taux = heures réservées (confirmées ou
-// terminées) ÷ 72 h par salle et par semaine. Filtres en une ligne au-dessus de tout ce qu'ils règlent.
-// Réservé au gestionnaire. Adresse : #/gestion/occupation?debut=…&semaines=4&batiment=…
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
