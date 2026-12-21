@@ -1,5 +1,3 @@
-"""Appliquer l'horizon et les quotas de réservation (SC-26 : EF-BOOK-01, RG-04, RG-07)."""
-
 from datetime import date, time, timedelta
 
 import pytest
@@ -41,7 +39,6 @@ def student_user(db, student):
 
 
 def in_days(days: int, step: int = -1) -> date:
-    """Le jour J + days ; s'il tombe un dimanche, le jour ouvré d'avant (step=-1) ou d'après (step=1)."""
     day = campus_clock.today() + timedelta(days=days)
     return day + timedelta(days=step) if day.weekday() == 6 else day
 
@@ -49,8 +46,6 @@ def in_days(days: int, step: int = -1) -> date:
 def book(client, headers, room, day, start="10:00", end="11:00"):
     return client.post(URL, json=booking_body(room, day, start, end), headers=headers)
 
-
-# Horizon (RG-04)
 
 
 def test_student_books_up_to_seven_days_ahead(client, room, student):
@@ -80,11 +75,9 @@ def test_horizon_is_read_in_the_settings_table(client, db, room, student):
     assert book(client, student, room, in_days(10)).status_code == 201
 
 
-# Réservations à venir (RG-07)
 
 
 def test_fifth_upcoming_booking_goes_to_validation(client, db, room, other_room, student, student_user):
-    """SC-50 (RG-07) : hors quota, la demande part en validation au lieu d'être refusée."""
     day = open_day()
     for hour in (8, 9, 10, 11):
         make_booking(db, other_room, student_user, day, time(hour), time(hour + 1))
@@ -114,12 +107,8 @@ def test_upcoming_quota_is_read_in_the_settings_table(client, db, room, other_ro
     assert book(client, student, room, day, "14:00", "15:00").status_code == 201
 
 
-# Heures par semaine (RG-07)
-
-
 @pytest.fixture
 def eight_hours(db, other_room, student_user) -> date:
-    """L'étudiant a déjà 8 h réservées le même jour (quota de réservations à venir relevé pour l'isoler)."""
     set_setting(db, "max_upcoming_bookings_student", 10)
     day = open_day()
     for hour in (8, 10, 12, 14):
@@ -128,7 +117,6 @@ def eight_hours(db, other_room, student_user) -> date:
 
 
 def test_one_more_slot_after_eight_hours_in_the_week_goes_to_validation(client, room, student, eight_hours):
-    """SC-50 (RG-07) : au-delà de 8 h dans la semaine, la demande part en validation."""
     response = book(client, student, room, eight_hours, "16:00", "16:30")
     assert response.status_code == 201
     body = response.json()
@@ -155,8 +143,6 @@ def test_teacher_has_no_quota(client, db, make_user, room, other_room):
     assert book(client, headers, room, day, "18:00", "20:00").status_code == 201
 
 
-# Paramètres
-
 
 def test_missing_setting_gives_an_explicit_error(db):
     db.execute(delete(Setting).where(Setting.key == "max_weekly_hours_student"))
@@ -166,7 +152,6 @@ def test_missing_setting_gives_an_explicit_error(db):
 
 
 def test_change_over_the_quota_is_still_refused(client, db, room, student, student_user, eight_hours):
-    """SC-50 : seule une nouvelle demande part en validation ; une modification hors quota reste refusée (SC-30)."""
     later = make_booking(db, room, student_user, eight_hours + timedelta(days=7), time(16), time(17))
     body = {"date": eight_hours.isoformat(), "start": "16:00", "end": "16:30"}
     response = client.patch(f"/api/bookings/{later.id}", json=body, headers=student)
