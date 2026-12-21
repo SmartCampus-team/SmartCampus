@@ -1,5 +1,4 @@
-// Icône des notifications dans la barre du haut (SC-46) : le nombre de non lues, rafraîchi chaque
-// minute, au retour sur l'onglet et après chaque lecture ; un clic ouvre le centre de notifications.
+
 
 import { useEffect, useState } from 'react'
 import { fetchUnreadCount, NOTIFICATIONS_CHANGED } from '../api/notifications'
@@ -19,7 +18,7 @@ export default function NotificationBell({ session, active }: { session: Session
       fetchUnreadCount(session)
         .then((count) => alive && setUnread(count))
         .catch(() => {
-          // Compteur non rafraîchi : l'ancien reste affiché
+        
         })
     }
     refresh()
