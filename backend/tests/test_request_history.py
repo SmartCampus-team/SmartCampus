@@ -1,5 +1,3 @@
-"""Historiser chaque changement de statut (SC-39 : EF-REQ-13, RG-13)."""
-
 import pytest
 from sqlalchemy import func, select
 
@@ -71,7 +69,7 @@ def test_refused_transition_writes_no_line(db, make_user, request_):
     with pytest.raises(ServiceError):
         request_workflow.transition(db, request_, RequestStatus.ACCEPTEE, agent)
     db.commit()
-    assert db.scalar(select(func.count()).select_from(RequestHistory)) == 1  # la ligne du dépôt seulement
+    assert db.scalar(select(func.count()).select_from(RequestHistory)) == 1 
 
 
 def test_registrar_sees_the_history_too(client, registrar, request_):
@@ -79,7 +77,6 @@ def test_registrar_sees_the_history_too(client, registrar, request_):
 
 
 def test_no_route_modifies_or_deletes_history():
-    """Aucune route ne modifie ni ne supprime l'historique : on le lit seulement avec le détail."""
     paths = app.openapi()["paths"]
     assert not [path for path in paths if "history" in path]
     assert set(paths["/api/requests/{request_id}"]) == {"get"}
