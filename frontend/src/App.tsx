@@ -27,11 +27,10 @@ import SettingsPage, { SETTINGS_PATH } from './pages/SettingsPage'
 import StatusPage from './pages/StatusPage'
 import { matchPath, navigate, useLocation, type Location } from './router'
 
-// SC-61 : les tableaux de bord chargent Recharts ; ils arrivent dans un fichier à part, au premier affichage,
-// pour que les autres pages restent légères
+
 const OccupationPage = lazy(() => import('./pages/OccupationPage'))
 const OCCUPATION_PATH = '/gestion/occupation'
-const RequestsDashboardPage = lazy(() => import('./pages/RequestsDashboardPage')) // SC-63
+const RequestsDashboardPage = lazy(() => import('./pages/RequestsDashboardPage')) 
 const REQUESTS_DASHBOARD_PATH = '/scolarite/tableau-de-bord'
 
 function Forbidden() {
@@ -51,23 +50,23 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     return <MyBookingsPage session={session} location={location} />
   }
   if (path === '/demandes') {
-    // SC-35 : « Mes demandes », réservé à l'étudiant (l'API répond 403 aux autres rôles)
+    
     if (session.user.role !== 'etudiant') return <Forbidden />
     return <MyRequestsPage session={session} location={location} />
   }
   if (path === ALL_REQUESTS_PATH || path === PENDING_REQUESTS_PATH) {
-    // SC-37 : toutes les demandes et les demandes en attente, pour l'agent de scolarité (l'API répond 403 sinon)
+    
     if (session.user.role !== 'scolarite') return <Forbidden />
     return <AllRequestsPage session={session} location={location} pending={path === PENDING_REQUESTS_PATH} />
   }
   if (path === '/demandes/nouvelle') {
-    // SC-34 : seul l'étudiant dépose une demande ; l'API refuse aussi les autres rôles (403)
+   
     if (session.user.role !== 'etudiant') return <Forbidden />
     return <NewRequestPage session={session} />
   }
   const request = matchPath('/demandes/:id', path)
   if (request && /^\d+$/.test(request.id)) {
-    // SC-36 : l'étudiant (ses demandes) et l'agent de scolarité (toutes) ; 403 pour les autres rôles
+   
     if (session.user.role !== 'etudiant' && session.user.role !== 'scolarite') return <Forbidden />
     return (
       <RequestDetailPage
@@ -87,52 +86,52 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     return <ManageRoomsPage session={session} />
   }
   if (path === APPROVALS_PATH) {
-    // SC-50 : demandes d'amphithéâtre et hors quota, réservé au gestionnaire (l'API refuse aussi : 403)
+    
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ApprovalsPage session={session} />
   }
   if (path === MY_INCIDENTS_PATH) {
-    // SC-56 : « Mes signalements », pour l'étudiant et l'enseignant (l'API refuse aussi les autres rôles : 403)
+    
     if (!canBook(session.user.role)) return <Forbidden />
     return <MyIncidentsPage session={session} />
   }
   if (path === REPORT_INCIDENT_PATH) {
-    // SC-55 : l'étudiant et l'enseignant signalent un incident (l'API refuse aussi les autres rôles : 403)
+    
     if (!canBook(session.user.role)) return <Forbidden />
     return <ReportIncidentPage session={session} location={location} />
   }
   if (path === INCIDENTS_PATH) {
-    // SC-55 : tous les incidents, pour le gestionnaire des salles seulement
+    
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <IncidentsPage session={session} />
   }
   if (path === REQUESTS_DASHBOARD_PATH) {
-    // SC-63 : tableau de bord de la scolarité (l'API refuse aussi les autres rôles : 403)
+   
     if (session.user.role !== 'scolarite') return <Forbidden />
     return <RequestsDashboardPage session={session} location={location} />
   }
   if (path === OCCUPATION_PATH) {
-    // SC-61 : tableau de bord d'occupation, réservé au gestionnaire (l'API refuse aussi : 403)
+    
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <OccupationPage session={session} location={location} />
   }
   if (path === '/gestion/equipements') {
-    // SC-31 : catalogue d'équipements, réservé au gestionnaire (l'API refuse aussi : 403)
+    
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <EquipmentPage session={session} />
   }
   if (path === '/admin/comptes') {
-    // L'API refuse aussi (403) : ce contrôle évite seulement d'afficher une page inutilisable
+   
     if (session.user.role !== 'administrateur') return <Forbidden />
     return <AccountsPage session={session} />
   }
   if (path === AUDIT_PATH) {
-    // SC-60 : historique des actions sensibles, réservé à l'administrateur (l'API refuse aussi : 403)
+    
     if (session.user.role !== 'administrateur') return <Forbidden />
     return <AuditPage session={session} location={location} />
   }
   if (path === SETTINGS_PATH) {
-    // SC-59 : règles de gestion, réservé à l'administrateur (l'API refuse aussi : 403)
+   
     if (session.user.role !== 'administrateur') return <Forbidden />
     return <SettingsPage session={session} />
   }
@@ -147,11 +146,11 @@ export default function App() {
 
   const handleLoggedIn = useCallback((next: Session) => {
     setSession(next)
-    // Le message « mot de passe modifié » ne doit pas réapparaître à la prochaine déconnexion
+   
     if (window.location.hash.includes('motdepasse=')) navigate('/', { replace: true })
   }, [])
 
-  // Nom ou rôle modifié (rafraîchi par l'API) : la session enregistrée suit
+  
   const handleUserUpdated = useCallback((user: SessionUser) => {
     setSession((current) => {
       if (!current || JSON.stringify(current.user) === JSON.stringify(user)) return current
@@ -161,7 +160,7 @@ export default function App() {
     })
   }, [])
 
-  // Pages du mot de passe oublié : accessibles avec ou sans session (lien reçu par e-mail)
+  
   if (location.path === '/mot-de-passe-oublie') return <ForgotPasswordPage />
   if (location.path === '/reinitialiser') {
     return <ResetPasswordPage token={location.query.get('token')} />
