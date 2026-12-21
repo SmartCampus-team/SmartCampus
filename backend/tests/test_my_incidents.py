@@ -1,5 +1,3 @@
-"""Suivre l'état de son signalement (SC-56 : EF-INCID-02)."""
-
 from datetime import timedelta
 
 import pytest
