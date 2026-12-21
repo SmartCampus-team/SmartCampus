@@ -1,5 +1,4 @@
-# Tâches planifiées (SC-48) : rappels 1 h avant les réservations.
-# Le script tourne à part de l'API (3 réplicas) : un seul envoi par réservation.
+
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -8,7 +7,7 @@ metadata:
 
 spec:
   schedule: "*/5 * * * *"
-  # Une exécution à la fois ; une exécution manquée n'est pas rattrapée en double
+
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 120
   successfulJobsHistoryLimit: 3
