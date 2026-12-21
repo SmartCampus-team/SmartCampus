@@ -1,4 +1,4 @@
-// Page affichée pour une adresse inconnue ou un accès refusé (SC-17).
+
 
 import { InfoIcon } from '../components/icons'
 import { Link } from '../router'
