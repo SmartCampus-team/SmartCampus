@@ -1,12 +1,7 @@
-"""Consultation des salles (SC-20, SC-21 : EF-ROOM-01) et recherche d'une salle libre
-(SC-22 : EF-ROOM-02, RG-03, RG-08, RG-10). SC-31 ajoute le filtre par équipement."""
-
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
-
 from sqlalchemy import Select, and_, exists, or_, select
 from sqlalchemy.orm import Session
-
 from src.config import settings
 from src.models.blocking import Blocking
 from src.models.booking import OCCUPYING_STATUSES, Booking
@@ -25,13 +20,12 @@ SLOT_PASSED = "Ce créneau est déjà passé : choisissez un créneau à venir."
 
 @dataclass
 class RoomFilters:
-    """Critères de la liste des salles (SC-21)."""
 
-    query: str | None = None  # code ou bâtiment, sans tenir compte des majuscules
+    query: str | None = None  
     building: str | None = None
     room_type: RoomType | None = None
-    min_capacity: int | None = None  # nombre de participants (RG-08)
-    equipment_ids: list[int] = field(default_factory=list)  # la salle doit avoir chacun (SC-31)
+    min_capacity: int | None = None 
+    equipment_ids: list[int] = field(default_factory=list)
 
 
 def apply_filters(statement: Select[tuple[Room]], filters: RoomFilters) -> Select[tuple[Room]]:
@@ -50,7 +44,6 @@ def apply_filters(statement: Select[tuple[Room]], filters: RoomFilters) -> Selec
 
 
 def list_rooms(db: Session, include_archived: bool = False, filters: RoomFilters | None = None) -> list[Room]:
-    """Salles triées par bâtiment puis code ; les archivées seulement sur demande."""
     statement = select(Room)
     if not include_archived:
         statement = statement.where(Room.status != RoomStatus.ARCHIVEE)
@@ -60,7 +53,6 @@ def list_rooms(db: Session, include_archived: bool = False, filters: RoomFilters
 
 
 def get_room(db: Session, room_id: int, include_archived: bool = False) -> Room:
-    """Une salle ; 404 si elle n'existe pas, ou si elle est archivée et que ce n'est pas demandé."""
     room = db.get(Room, room_id)
     if room is None or (room.status == RoomStatus.ARCHIVEE and not include_archived):
         raise ServiceError(404, ROOM_NOT_FOUND)
@@ -68,7 +60,6 @@ def get_room(db: Session, room_id: int, include_archived: bool = False) -> Room:
 
 
 def check_slot(day: date, start: time, end: time, now: datetime | None = None) -> tuple[datetime, datetime]:
-    """Vérifie un créneau (RG-03) et le renvoie en dates du campus ; 400 avec un message clair sinon."""
     if not campus_clock.is_open_day(day):
         raise ServiceError(400, CLOSED_DAY)
     for moment in (start, end):
@@ -87,14 +78,7 @@ def check_slot(day: date, start: time, end: time, now: datetime | None = None) -
 
 
 def find_available(db: Session, day: date, start: time, end: time, filters: RoomFilters) -> list[Room]:
-    """Salles actives, assez grandes, sans réservation ni blocage sur le créneau (EF-ROOM-02).
 
-    Deux périodes se chevauchent si chacune commence avant la fin de l'autre :
-    10:00-12:00 et 11:30-13:00 se chevauchent ; 10:00-12:00 et 12:00-13:00 non.
-    Une réservation confirmée ou en attente de validation occupe la salle (RG-01) ;
-    une salle hors service, archivée ou bloquée n'est jamais proposée (RG-10).
-    La plus petite salle qui convient vient en premier.
-    """
     start_at, end_at = check_slot(day, start, end)
     booked = exists().where(
         and_(
