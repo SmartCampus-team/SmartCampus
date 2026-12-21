@@ -1,5 +1,4 @@
-
-# 1. Volume persistant PostgreSQL
+# Volume Postgreee
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -12,8 +11,7 @@ spec:
     requests:
       storage: 1Gi
 
----
-# 2. Deployment PostgreSQL
+# Deployment Postgreeee
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -70,8 +68,7 @@ spec:
           persistentVolumeClaim:
             claimName: smartcampus-postgres-data
 
----
-# 3. Service PostgreSQL
+# Service Postgreeee
 apiVersion: v1
 kind: Service
 metadata:
