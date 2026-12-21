@@ -1,6 +1,4 @@
-// Confirmation avant d'annuler une réservation (SC-29, EF-BOOK-04, ENF-18) : depuis « Mes réservations »
-// pour le titulaire, depuis le planning pour le gestionnaire (avec un motif facultatif).
-// Annulée, la réservation n'est jamais supprimée : elle passe dans l'onglet « Annulées ».
+
 
 import { useState, type FormEvent } from 'react'
 import { cancelBooking, type Booking } from '../api/bookings'
@@ -21,7 +19,7 @@ export interface CancelTarget {
 interface Props {
   session: Session
   target: CancelTarget
-  askReason?: boolean // gestionnaire : motif enregistré avec l'annulation
+  askReason?: boolean 
   onClose: () => void
   onCancelled: (booking: Booking) => void
 }
