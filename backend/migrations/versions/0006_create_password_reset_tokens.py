@@ -1,10 +1,4 @@
-"""Créer la table password_reset_tokens (SC-18)
-
-Revision ID: 0006
-Revises: 0005
-Create Date: 2026-10-30
-
-"""
+"""Création de la table password_reset_tokens"""
 
 from collections.abc import Sequence
 
