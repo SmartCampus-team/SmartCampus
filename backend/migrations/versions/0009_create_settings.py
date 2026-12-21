@@ -5,13 +5,11 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0009"
 down_revision: str | Sequence[str] | None = "0008"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Valeurs par défaut des règles de gestion (cahier des charges) ; SC-59 permettra de les modifier
 DEFAULT_SETTINGS = [
     ("booking_horizon_days_student", "7", "Un étudiant réserve au plus N jours à l'avance (RG-04)"),
     ("booking_horizon_days_teacher", "30", "Un enseignant réserve au plus N jours à l'avance (RG-04)"),
