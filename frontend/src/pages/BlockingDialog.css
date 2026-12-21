@@ -1,4 +1,4 @@
-/* Blocage d'une salle (SC-32) : période sur une ou deux lignes, motif sur toute la largeur */
+
 
 .blocking-form-grid {
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
@@ -12,7 +12,7 @@
   margin-top: -0.5rem;
 }
 
-/* Blocages en cours et à venir, chacun avec « Lever le blocage » */
+
 .blocking-list {
   margin-top: 1.25rem;
   padding-top: 1rem;
