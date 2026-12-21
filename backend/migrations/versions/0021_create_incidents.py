@@ -1,17 +1,9 @@
-"""Créer les tables des incidents et de leurs commentaires (SC-55)
-
-Revision ID: 0021
-Revises: 0020
-Create Date: 2026-12-10
-
-"""
+"""Création des tables des incidents avec leurs commentaires"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0021"
 down_revision: str | Sequence[str] | None = "0020"
 branch_labels: str | Sequence[str] | None = None
@@ -22,7 +14,6 @@ STATUSES = ("ouvert", "en_cours", "resolu")
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "incidents",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -66,7 +57,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_incident_comments_incident", table_name="incident_comments")
     op.drop_table("incident_comments")
     op.drop_index("ix_incidents_room", table_name="incidents")
