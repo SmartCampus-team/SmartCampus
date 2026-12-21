@@ -1,7 +1,4 @@
-// « Mes demandes » (SC-35, EF-REQ-04, RG-14) : numéro, type, statut, dates de dépôt et de mise à jour.
-// Recherche par numéro, filtres par statut et par type ; l'API ne renvoie que les demandes de
-// l'étudiant connecté. Chaque numéro ouvre le détail (SC-36).
-// Adresse : #/demandes?q=00042&statut=en_attente&type=releve_notes
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
