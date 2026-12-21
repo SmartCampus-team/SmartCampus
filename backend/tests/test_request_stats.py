@@ -61,7 +61,7 @@ def test_counts_by_status_and_type_recent_and_average_delay(client, registrar, r
         {"request_type": "demande_stage", "count": 1},
         {"request_type": "releve_notes", "count": 1},
     ]
-    assert body["decided"] == 3 and body["average_processing_days"] == 2.5  # (2 + 4 + 1,5) / 3
+    assert body["decided"] == 3 and body["average_processing_days"] == 2.5
     assert [item["id"] for item in body["recent"]] == [r.id for r in reversed(requests)]
     assert body["recent"][0]["student"]["email"] == "amine@usms.ac.ma"
 
@@ -70,7 +70,7 @@ def test_filters_apply_to_every_indicator(client, registrar, requests):
     today = campus_clock.today()
     params = {"email": "AMINE", "date_from": (today - timedelta(days=9)).isoformat(), "date_to": today.isoformat()}
     body = client.get(URL, params=params, headers=registrar).json()
-    assert body["total"] == 2  # relevé refusé et attestation en attente
+    assert body["total"] == 2 
     assert {item["status"]: item["count"] for item in body["by_status"]}["refusee"] == 1
     assert (body["decided"], body["average_processing_days"]) == (1, 4.0)
     assert [item["id"] for item in body["recent"]] == [requests[4].id, requests[1].id]
