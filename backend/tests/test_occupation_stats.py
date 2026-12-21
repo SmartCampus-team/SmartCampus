@@ -1,7 +1,4 @@
-"""Tableau de bord d'occupation (SC-61 : EF-ADMIN-03, RG-06)."""
-
 from datetime import time, timedelta
-
 import pytest
 
 from src.models.booking import BookingStatus
@@ -27,7 +24,6 @@ def holder(db, client, make_user):
 
 
 def day_of(week_offset, weekday=0):
-    """Un jour ouvré : `weekday` (0 = lundi) de la semaine décalée de `week_offset` semaines."""
     return MONDAY + timedelta(weeks=week_offset, days=weekday)
 
 
@@ -35,10 +31,9 @@ def test_rate_is_booked_hours_over_72_hours_per_room_and_week(client, db, manage
     a101 = make_room(db, code="A-101", building="Bâtiment A")
     a102 = make_room(db, code="A-102", building="Bâtiment A")
     b201 = make_room(db, code="B-201", building="Bâtiment B", room_type=RoomType.SALLE_TP)
-    make_booking(db, a101, holder, day_of(0), time(8), time(20))  # 12 h cette semaine
-    make_booking(db, a101, holder, day_of(-1, 2), time(10), time(16), status=BookingStatus.TERMINEE)  # 6 h
-    make_booking(db, b201, holder, day_of(-3, 5), time(8), time(14))  # 6 h, il y a 3 semaines
-    # Ne comptent pas : annulée, en attente, refusée, et la semaine d'avant la période
+    make_booking(db, a101, holder, day_of(0), time(8), time(20))  
+    make_booking(db, a101, holder, day_of(-1, 2), time(10), time(16), status=BookingStatus.TERMINEE)
+    make_booking(db, b201, holder, day_of(-3, 5), time(8), time(14))  
     make_booking(db, a102, holder, day_of(0, 1), time(8), time(20), status=BookingStatus.ANNULEE)
     make_booking(db, a102, holder, day_of(0, 2), time(8), time(20), status=BookingStatus.EN_ATTENTE)
     make_booking(db, a102, holder, day_of(0, 3), time(8), time(20), status=BookingStatus.REFUSEE)
@@ -55,7 +50,6 @@ def test_rate_is_booked_hours_over_72_hours_per_room_and_week(client, db, manage
         (day_of(0).isoformat(), 12.0),
     ]
     assert body["weeks"][-1]["rate"] == round(12 / (72 * 3), 4)
-    # Classement : la salle la plus demandée d'abord
     assert [(r["code"], r["booked_hours"], r["bookings"]) for r in body["rooms"]] == [
         ("A-101", 18.0, 2),
         ("B-201", 6.0, 1),
