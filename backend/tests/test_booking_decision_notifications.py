@@ -1,5 +1,3 @@
-"""Informer le demandeur de la décision du gestionnaire (SC-51 : EF-NOTIF-03, RG-09)."""
-
 from datetime import timedelta
 
 import pytest
