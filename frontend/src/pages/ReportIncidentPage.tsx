@@ -1,8 +1,4 @@
-// Signaler un incident sur une salle (SC-55, EF-INCID-01) : salle, catégorie, description et photo
-// facultative (JPG ou PNG, 5 Mo au plus, contrôlée par l'API comme une pièce de SC-44).
-// L'incident naît « Ouvert » ; le gestionnaire des salles le voit dans sa liste.
-// Adresse : #/incidents/nouveau, ou #/incidents/nouveau?salle=3 depuis la fiche d'une salle.
-// SC-56 : après l'envoi, le signalement se suit dans « Mes signalements ».
+
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
