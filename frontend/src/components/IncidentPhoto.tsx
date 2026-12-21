@@ -1,5 +1,4 @@
-// Photo d'un incident (SC-55) : lue par l'API avec le jeton de la session, jamais par une adresse publique,
-// puis affichée dans une fenêtre. Seuls l'auteur du signalement et le gestionnaire des salles y ont accès.
+
 
 import { useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
