@@ -1,5 +1,4 @@
-/* Couleurs des statuts d'une demande (tableau 13) : attente ambre, traitement bleu,
-   action de l'étudiant violet, acceptée vert, refusée rouge, terminée gris */
+
 
 .request-status-dot {
   width: 0.45rem;
