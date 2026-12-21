@@ -1,7 +1,3 @@
-// Réservations des salles (SC-25, EF-BOOK-01), « Mes réservations » (SC-28, EF-BOOK-03)
-// annulation (SC-29, EF-BOOK-04), modification (SC-30, EF-BOOK-05) et validation des demandes
-// d'amphithéâtre et hors quota par le gestionnaire (SC-50, EF-BOOK-06, RG-07, RG-09), réservations
-// récurrentes hebdomadaires des enseignants (SC-52, EF-BOOK-07, RG-04).
 
 import type { Role, Session } from '../auth/session'
 import { apiJson } from './client'
@@ -36,33 +32,33 @@ export interface Booking {
   participants: number
   status: BookingStatus
   created_at: string
-  // Annulation (SC-29) : l'API dit si le bouton est actif, et sinon pourquoi
+  
   can_cancel: boolean
   cancel_refusal: string | null
   cancelled_at: string | null
   cancel_reason: string | null
-  // Modification (SC-30) : réservation non commencée, par son titulaire
+ 
   can_edit: boolean
-  // Validation (SC-50) : pourquoi la demande attend, puis le motif d'un refus
+ 
   approval_reason: string | null
   decision_reason: string | null
   decided_at: string | null
-  series_id: string | null // série hebdomadaire (SC-52)
+  series_id: string | null 
 }
 
 export interface BookingInput {
   room_id: number
   date: string
-  start: string // HH:MM
+  start: string 
   end: string
   purpose: string
   participants: number
 }
 
-// Durée maximale d'une réservation selon le rôle (RG-03) ; l'API applique la même règle
+
 export const MAX_BOOKING_MINUTES: Partial<Record<Role, number>> = { etudiant: 120, enseignant: 240 }
 
-/** L'étudiant et l'enseignant réservent ; les autres rôles consultent seulement. */
+
 export function canBook(role: Role): boolean {
   return MAX_BOOKING_MINUTES[role] !== undefined
 }
@@ -71,11 +67,11 @@ export function createBooking(session: Session, input: BookingInput): Promise<Bo
   return apiJson<Booking>(session, '/api/bookings', 'POST', input)
 }
 
-// « Mes réservations » (SC-28, EF-BOOK-03) : les trois onglets, calculés par l'API
+
 
 export interface MyBookings {
-  upcoming: Booking[] // la plus proche d'abord
-  past: Booking[] // la plus récente d'abord
+  upcoming: Booking[] 
+  past: Booking[] 
   cancelled: Booking[]
 }
 
@@ -83,12 +79,12 @@ export function fetchMyBookings(session: Session): Promise<MyBookings> {
   return apiJson<MyBookings>(session, '/api/bookings/me')
 }
 
-/** Annule une réservation (SC-29) ; le motif est facultatif (gestionnaire). */
+
 export function cancelBooking(session: Session, id: number, reason?: string): Promise<Booking> {
   return apiJson<Booking>(session, `/api/bookings/${id}/cancel`, 'POST', reason ? { reason } : undefined)
 }
 
-/** Modifie une réservation non commencée (SC-30) : seuls les champs envoyés changent. */
+
 export function updateBooking(session: Session, id: number, changes: Partial<BookingInput>): Promise<Booking> {
   return apiJson<Booking>(session, `/api/bookings/${id}`, 'PATCH', changes)
 }
@@ -98,7 +94,7 @@ export function bookingCreatedTitle(booking: Booking): string {
   return booking.status === 'en_attente' ? 'Demande envoyée au gestionnaire des salles' : 'Réservation confirmée'
 }
 
-// Demandes à valider (SC-50), pour le gestionnaire des salles
+
 
 export interface PendingBooking extends Booking {
   holder: { full_name: string; email: string; role: Role }
@@ -116,10 +112,10 @@ export function rejectBooking(session: Session, id: number, reason: string): Pro
   return apiJson<PendingBooking>(session, `/api/bookings/${id}/reject`, 'POST', { reason })
 }
 
-// Réservations récurrentes hebdomadaires (SC-52), pour l'enseignant
+
 
 export interface SeriesInput extends BookingInput {
-  until: string // AAAA-MM-JJ, au plus la fin du semestre
+  until: string 
 }
 
 export interface Occurrence {
@@ -127,7 +123,7 @@ export interface Occurrence {
   start: string
   end: string
   available: boolean
-  problem: string | null // raison du conflit
+  problem: string | null 
 }
 
 export interface SeriesPreview {
@@ -143,14 +139,14 @@ export interface SeriesCreated {
   skipped: Occurrence[]
 }
 
-/** Résumé affiché après la création d'une série. */
+
 export interface SeriesSummary {
   count: number
   skipped: number
-  last: string // date de la dernière séance
+  last: string 
 }
 
-/** « Série hebdomadaire : 5 réservations, jusqu'au 28/01/2027 (1 séance en conflit écartée). » */
+
 export function seriesText(series: SeriesSummary): string {
   const [year, month, day] = series.last.split('-')
   const skipped = series.skipped
