@@ -1,5 +1,3 @@
-"""Consulter « Mes demandes » (SC-35 : EF-REQ-04, RG-14, ENF-16)."""
-
 from datetime import timedelta
 
 import pytest
@@ -64,7 +62,6 @@ def test_i_only_see_my_requests(client, db, make_user, student, me):
     mine = deposit(db, me)
     deposit(db, other)
     assert numbers(client.get(URL, headers=student)) == [mine.number]
-    # Aucun paramètre ne permet de voir celles d'un autre : il n'y a pas de filtre par étudiant
     assert numbers(client.get(URL, params={"student_id": other.id}, headers=student)) == [mine.number]
 
 
