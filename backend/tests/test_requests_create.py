@@ -1,5 +1,3 @@
-"""Déposer une demande administrative (SC-34 : EF-REQ-01, EF-REQ-02, RG-13)."""
-
 import re
 import threading
 
@@ -73,7 +71,6 @@ def test_numbers_follow_each_other_and_are_never_reused(client, db, student):
     first = client.post(URL, json=BODY, headers=student).json()["number"]
     second = client.post(URL, json=BODY, headers=student).json()["number"]
     assert int(second[-5:]) == int(first[-5:]) + 1
-    # Même après la suppression d'une demande, la séquence ne redonne pas son numéro
     db.delete(db.scalar(select(AdminRequest).where(AdminRequest.number == second)))
     db.commit()
     third = client.post(URL, json=BODY, headers=student).json()["number"]
@@ -88,7 +85,7 @@ def test_two_simultaneous_deposits_get_two_numbers(db, make_user):
     def deposit(student_id: int) -> None:
         with SessionLocal() as session:
             student = session.get(User, student_id)
-            barrier.wait()  # les dépôts partent ensemble
+            barrier.wait() 
             numbers.append(request_service.create_request(session, student, "autre", "Demande simultanée").number)
 
     threads = [threading.Thread(target=deposit, args=(student.id,)) for student in students]
