@@ -1,7 +1,4 @@
-"""Consulter l'historique des actions sensibles (SC-60 : EF-ADMIN-02, ENF-14)."""
-
 from datetime import timedelta
-
 import pytest
 from sqlalchemy import func, select
 
@@ -23,7 +20,6 @@ def admin(client, make_user):
 
 
 def db_now(db):
-    """Heure de PostgreSQL : c'est elle qui date les lignes d'AuditLog (server_default now())."""
     return db.scalar(select(func.now()))
 
 
@@ -49,7 +45,7 @@ def test_lines_newest_first_with_actor_action_target_and_date(client, db, admin)
         "Connexion",
         "administrateur@usms.ac.ma",
     )
-    assert newest["actor_name"] == "Étudiant Test"  # nom du compte de l'acteur
+    assert newest["actor_name"] == "Étudiant Test"  
     assert (oldest["id"], oldest["target"], oldest["actor_name"]) == (old.id, "A-101", None)
     assert oldest["created_at"] < newest["created_at"]
 
@@ -64,7 +60,7 @@ def test_filter_by_actor_action_and_period(client, db, admin):
         return [(item["action"], item["actor_email"]) for item in items]
 
     assert search(actor="AMINE") == [("BOOKING_CANCELLED", "amine@usms.ac.ma"), ("BOOKING_CREATED", "amine@usms.ac.ma")]
-    assert search(actor="Test") == [("LOGIN_SUCCESS", "administrateur@usms.ac.ma")]  # par le nom du compte
+    assert search(actor="Test") == [("LOGIN_SUCCESS", "administrateur@usms.ac.ma")]  
     assert search(action="BOOKING_CREATED") == [
         ("BOOKING_CREATED", "salma@usms.ac.ma"),
         ("BOOKING_CREATED", "amine@usms.ac.ma"),
@@ -94,7 +90,7 @@ def test_actions_of_the_filter_have_a_label(client, db, admin):
     add_line(db, "CUSTOM_ACTION", "admin@usms.ac.ma")
     actions = {item["action"]: item["label"] for item in client.get(f"{URL}/actions", headers=admin).json()}
     assert actions["INCIDENT_REPORTED"] == "Incident signalé"
-    assert actions["CUSTOM_ACTION"] == "CUSTOM_ACTION"  # écrite en base, sans libellé : son nom technique
+    assert actions["CUSTOM_ACTION"] == "CUSTOM_ACTION"  
 
 
 @pytest.mark.parametrize("role", [Role.ETUDIANT, Role.ENSEIGNANT, Role.GESTIONNAIRE, Role.SCOLARITE])
@@ -111,7 +107,6 @@ def test_no_route_modifies_or_deletes_a_line():
 
 
 def test_no_service_deletes_or_updates_a_line():
-    """Le journal n'est écrit que par audit_service.record : aucun code ne le modifie ni ne le supprime."""
     import pathlib
     import re
 
@@ -121,7 +116,6 @@ def test_no_service_deletes_or_updates_a_line():
 
 
 def test_each_sensitive_action_writes_its_line(client, db, make_user, admin):
-    """Connexions et échecs, réservations, annulations, signalements et décisions sur les demandes."""
     teacher = headers_for(client, make_user, Role.ENSEIGNANT)
     login(client, "enseignant@usms.ac.ma", "mauvais-mot-de-passe")
     room = make_room(db)
@@ -144,4 +138,4 @@ def test_each_sensitive_action_writes_its_line(client, db, make_user, admin):
         "INCIDENT_REPORTED",
         "REQUEST_ACCEPTED",
     } <= actions
-    assert all(audit_service.label(action) != action for action in actions)  # chacune a son libellé
+    assert all(audit_service.label(action) != action for action in actions)  
