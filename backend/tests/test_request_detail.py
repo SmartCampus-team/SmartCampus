@@ -1,5 +1,3 @@
-"""Consulter le détail d'une de ses demandes (SC-36 : EF-REQ-05, RG-14, ENF-16)."""
-
 import pytest
 
 from src.models.admin_request import RequestType
@@ -44,7 +42,6 @@ def test_student_opens_his_request(client, student, mine):
 
 
 def test_someone_elses_request_is_not_found(client, student, theirs):
-    """Même en changeant l'identifiant dans l'URL : 404, comme une demande qui n'existe pas."""
     for request_id in (theirs.id, theirs.id + 1000):
         response = client.get(url(request_id), headers=student)
         assert response.status_code == 404
