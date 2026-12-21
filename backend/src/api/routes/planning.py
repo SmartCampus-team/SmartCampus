@@ -1,5 +1,3 @@
-"""Planning d'occupation d'une salle (SC-23 : EF-ROOM-03)."""
-
 from datetime import date as Date
 from datetime import time
 from typing import Annotated
@@ -51,11 +49,7 @@ def room_planning(
     day: Annotated[Date | None, Query(alias="date", description="AAAA-MM-JJ ; aujourd'hui par défaut")] = None,
     view: PlanningView = PlanningView.DAY,
 ) -> PlanningOut:
-    """Planning du jour (par défaut) ou de la semaine, du lundi au samedi, de 08:00 à 20:00.
 
-    Les créneaux sans entrée sont libres. Le gestionnaire peut ouvrir le planning d'une
-    salle archivée, pour consulter ses réservations passées ; pour les autres, 404.
-    """
     room = room_service.get_room(db, room_id, include_archived=user.role == Role.GESTIONNAIRE)
     planning = build_planning(db, room, day or campus_clock.today(), view, user)
     return PlanningOut(
