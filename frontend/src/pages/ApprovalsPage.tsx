@@ -1,6 +1,4 @@
-// Demandes à valider (SC-50, EF-BOOK-06, RG-07, RG-09) : amphithéâtres demandés par les enseignants et
-// demandes d'étudiants hors quota, la plus proche d'abord. Le gestionnaire valide, ou refuse avec un
-// motif. Sans décision 24 h avant le début, le CronJob refuse la demande. Adresse : #/gestion/validations
+
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { approveBooking, fetchPendingBookings, rejectBooking, type PendingBooking } from '../api/bookings'
