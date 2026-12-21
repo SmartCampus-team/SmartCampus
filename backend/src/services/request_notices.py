@@ -1,12 +1,4 @@
-"""Messages des demandes administratives (SC-49 : EF-NOTIF-07, RG-15).
-
-L'étudiant reçoit une confirmation au dépôt, avec le numéro de sa demande, puis un message à chaque
-changement de statut décidé par la scolarité, avec le nouveau statut et le commentaire de l'agent.
-Par e-mail et dans l'application (notification_service, SC-46) ; le lien ouvre le détail de la demande.
-"""
-
 from sqlalchemy.orm import Session
-
 from src.models.admin_request import AdminRequest, RequestType
 from src.services import notification_service
 
@@ -34,7 +26,6 @@ def deposited(db: Session, request: AdminRequest) -> None:
 
 
 def status_changed(db: Session, request: AdminRequest, status_label: str, comment: str | None) -> None:
-    """status_label : le libellé du nouveau statut (request_workflow.LABELS)."""
     title = f"Demande {request.number} : {status_label}"
     body = f"Votre demande « {TYPE_LABELS[request.request_type]} » passe au statut « {status_label} »."
     if comment:
