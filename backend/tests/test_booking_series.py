@@ -1,5 +1,3 @@
-"""Créer une réservation récurrente hebdomadaire (SC-52 : EF-BOOK-07, RG-01, RG-04)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -64,7 +62,7 @@ def test_preview_lists_each_week_with_its_conflicts(client, db, room, teacher, h
     assert body["occurrences"][1]["problem"].startswith("Créneau déjà réservé")
     assert body["occurrences"][2]["problem"] == "Salle bloquée sur ce créneau : Examen."
     assert (body["free"], body["conflicts"], body["approval_reason"]) == (2, 2, None)
-    assert db.scalars(select(Booking).where(Booking.series_id.is_not(None))).all() == []  # rien n'est créé
+    assert db.scalars(select(Booking).where(Booking.series_id.is_not(None))).all() == [] 
 
 
 def test_conflicts_must_be_accepted(client, db, room, teacher, holder, day):
@@ -98,12 +96,12 @@ def test_series_goes_beyond_the_30_day_horizon_until_the_semester_end(client, ro
     assert response.status_code == 201
     assert len(response.json()["created"]) == 11
     last = response.json()["created"][-1]["date"]
-    assert last == (day + timedelta(days=70)).isoformat()  # au-delà de l'horizon de 30 jours (RG-04)
+    assert last == (day + timedelta(days=70)).isoformat() 
 
 
 def test_end_beyond_the_semester_is_refused(client, db, room, teacher, day):
     end = day + timedelta(days=14)
-    db.get(Setting, "semester_end_date").value = end.isoformat()  # comme l'écran « Paramètres » (SC-59)
+    db.get(Setting, "semester_end_date").value = end.isoformat() 
     db.commit()
     response = client.post(URL, json=series(room, day, weeks=3), headers=teacher)
     assert (response.status_code, response.json()["detail"]) == (
