@@ -1,5 +1,3 @@
-"""Demander des informations complémentaires (SC-41 : EF-REQ-10, RG-15)."""
-
 import pytest
 
 from src.models.admin_request import AdminRequest, RequestType
@@ -68,7 +66,7 @@ def test_student_sees_the_comment_on_the_detail(client, registrar, owner, in_pro
 
 
 def test_only_from_in_progress(client, registrar, request_):
-    response = ask(client, registrar, request_.id)  # encore « En attente »
+    response = ask(client, registrar, request_.id)  
     assert response.status_code == 409
 
 
