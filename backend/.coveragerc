@@ -1,9 +1,7 @@
 [run]
-# Le script des comptes de démonstration n'est pas couvert par les tests
 omit = src/seed.py
 
 [report]
-# Lancement en ligne de commande (python -m src.jobs) : main() est testé directement
 exclude_lines =
     pragma: no cover
     if __name__ == .__main__.:
