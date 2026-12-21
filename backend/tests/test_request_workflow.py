@@ -1,5 +1,3 @@
-"""Prendre en charge une demande et machine à états du tableau 13 (SC-38 : EF-REQ-09, RG-13)."""
-
 import itertools
 import threading
 
@@ -52,7 +50,7 @@ def test_registrar_takes_a_pending_request(client, db, registrar, request_):
     db.expire_all()
     stored = db.get(AdminRequest, request_.id)
     assert stored.agent_id == reload_user(db, "scolarite@usms.ac.ma").id
-    assert stored.updated_at > before  # la date de mise à jour change à chaque transition
+    assert stored.updated_at > before 
 
 
 def test_taking_twice_is_refused(client, registrar, request_):
