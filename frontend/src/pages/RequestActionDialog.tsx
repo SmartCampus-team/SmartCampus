@@ -1,6 +1,4 @@
-// Fenêtre d'une action de la scolarité sur une demande (SC-40) : un commentaire pour l'étudiant,
-// obligatoire quand RG-15 l'exige (refus), puis, si l'action est sans retour, une étape de confirmation
-// (ENF-18). L'action est envoyée à l'API seulement après la confirmation.
+
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage } from '../api/client'
@@ -11,16 +9,16 @@ import './RequestActionDialog.css'
 export interface RequestAction {
   title: string
   description: ReactNode
-  label: string // libellé du commentaire
+  label: string 
   hint: string
   placeholder: string
-  required: boolean // RG-15 : commentaire obligatoire
+  required: boolean 
   requiredMessage?: string
   submitLabel: string
   busyLabel: string
-  danger?: boolean // bouton rouge pour l'envoi définitif
-  success: string // message affiché sur le détail une fois l'action faite
-  // Étape de confirmation avant l'envoi (ENF-18) ; absente : envoi direct
+  danger?: boolean 
+  success: string 
+ 
   confirm?: { title: string; message: ReactNode; submitLabel: string }
   send: (comment: string) => Promise<RequestDetail>
 }
@@ -66,7 +64,7 @@ export default function RequestActionDialog({ action, onClose, onDone }: Props) 
     else send()
   }
 
-  // Avec une confirmation, le premier bouton mène seulement à l'étape suivante
+
   const final = action.danger ? 'button-danger' : 'button-primary'
 
   if (confirming && action.confirm) {
