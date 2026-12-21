@@ -1,4 +1,4 @@
-/* Graphiques des tableaux de bord (SC-61, SC-63) : cartes, info-bulle, vue tableau */
+
 
 .chart-grid {
   display: grid;
@@ -49,7 +49,7 @@
   color: var(--sc-ink);
 }
 
-/* Vue tableau d'un graphique (accessibilité, valeurs exactes) */
+
 .chart-table td,
 .chart-table th {
   white-space: nowrap;
