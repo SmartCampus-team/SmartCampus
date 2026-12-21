@@ -1,4 +1,4 @@
-/* Tableau de bord d'occupation (SC-61) : filtres en une ligne, indicateurs, graphiques, vue tableau */
+
 
 .occupation-filters {
   display: grid;
@@ -21,7 +21,7 @@
   min-height: 2.6rem;
 }
 
-/* Recalcul : l'ancien affichage reste, atténué, sans saut de mise en page */
+
 .occupation.is-refreshing {
   opacity: 0.55;
   transition: opacity 0.15s;
