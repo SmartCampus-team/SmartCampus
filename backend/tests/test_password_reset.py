@@ -1,5 +1,3 @@
-"""Réinitialisation du mot de passe par e-mail (SC-18 : EF-AUTH-05, RG-02)."""
-
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -32,12 +30,10 @@ def forgot(client, email=EMAIL):
 def reset(client, token, password=NEW_PASSWORD):
     return client.post("/api/auth/password/reset", json={"token": token, "new_password": password})
 
-
 def token_from_last_mail() -> str:
     match = re.search(r"#/reinitialiser\?token=([\w-]+)", mail_service.OUTBOX[-1].body)
     assert match is not None
     return match.group(1)
-
 
 def test_forgot_password_sends_a_link_valid_30_minutes(client, db, make_user):
     make_user()
@@ -160,8 +156,7 @@ def test_password_policy():
     assert is_acceptable("Campus2026")
     assert is_acceptable("ÉtéÀKhouribga1")
     assert not is_acceptable("Campus")
-    assert not is_acceptable("é" * 40 + "1")  # 81 octets : trop long pour bcrypt
-
+    assert not is_acceptable("é" * 40 + "1")  
 
 def test_reset_unlocks_a_locked_account(client, db, make_user):
     make_user()
@@ -199,9 +194,7 @@ def test_link_is_checked_when_it_is_opened(client, db, make_user):
     response = check(client, token)
     assert response.status_code == 200
     assert response.json() == {"detail": "Lien valable."}
-    # Vérifier le lien ne le consomme pas
     assert reset(client, token).status_code == 200
-    # Une fois utilisé, il est refusé dès l'ouverture
     refused = check(client, token)
     assert refused.status_code == 400
     assert refused.json() == {"detail": password_reset_service.INVALID_LINK}
@@ -218,7 +211,6 @@ def test_expired_or_unknown_link_is_refused_when_opened(client, db, make_user):
 
 
 def test_account_created_by_the_administrator_chooses_its_password_with_the_link(client, make_user):
-    """SC-17 crée le compte sans mot de passe connu ; son titulaire le choisit ici."""
     admin = headers_for(client, make_user, Role.ADMINISTRATEUR)
     client.post("/api/users", json={"email": "nouveau@usms.ac.ma", "full_name": "Nouveau Compte", "role": "etudiant"}, headers=admin)
     forgot(client, "nouveau@usms.ac.ma")
