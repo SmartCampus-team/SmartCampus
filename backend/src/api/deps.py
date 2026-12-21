@@ -1,5 +1,3 @@
-"""Dépendances FastAPI communes : utilisateur connecté et contrôle du rôle"""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
