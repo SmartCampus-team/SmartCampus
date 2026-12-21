@@ -1,5 +1,3 @@
-"""Consulter « Mes réservations » (SC-28 : EF-BOOK-03, RG-12)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -62,8 +60,8 @@ def test_bookings_are_split_into_upcoming_past_and_cancelled(client, db, room, s
                  status=BookingStatus.REFUSEE)
 
     body = client.get(URL, headers=student).json()
-    assert purposes(body["upcoming"]) == ["En cours", "Bientôt", "Plus tard"]  # la plus proche d'abord
-    assert purposes(body["past"]) == ["Hier", "Avant-hier"]  # la plus récente d'abord
+    assert purposes(body["upcoming"]) == ["En cours", "Bientôt", "Plus tard"] 
+    assert purposes(body["past"]) == ["Hier", "Avant-hier"]  
     assert purposes(body["cancelled"]) == ["Refusée", "Annulée"]
 
 
