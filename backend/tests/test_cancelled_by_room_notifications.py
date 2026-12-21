@@ -1,5 +1,3 @@
-"""Prévenir les titulaires d'une réservation annulée par blocage ou mise hors service (SC-54 : EF-NOTIF-04, RG-10)."""
-
 from datetime import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -41,7 +39,7 @@ def test_blocking_warns_each_holder_with_the_reason(client, db, room, manager, t
     day = open_day(2)
     make_booking(db, room, teacher, day, time(9), time(10))
     make_booking(db, room, student, day, time(10), time(11), participants=3)
-    make_booking(db, room, student, day, time(15), time(16))  # hors de la période : pas de message
+    make_booking(db, room, student, day, time(15), time(16))  
     mail_service.OUTBOX.clear()
 
     assert block(client, manager, room, day, "08:00", "12:00", "Examen de réseaux").status_code == 201
