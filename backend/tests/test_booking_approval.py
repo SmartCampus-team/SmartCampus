@@ -1,10 +1,6 @@
-"""Valider ou refuser les demandes d'amphithéâtre et hors quota (SC-50 : EF-BOOK-06, RG-07, RG-09)."""
-
 from datetime import time, timedelta
-
 import pytest
 from sqlalchemy import select
-
 from src import jobs
 from src.models.audit_log import AuditLog
 from src.models.booking import Booking, BookingStatus
@@ -83,7 +79,7 @@ def test_moving_into_or_out_of_an_amphitheatre(client, room, amphi, teacher):
 def test_manager_sees_pending_requests_soonest_first(client, db, amphi, room, manager, pending):
     holder = reload_user(db, "enseignant@usms.ac.ma")
     sooner = make_booking(db, room, holder, open_day(1), time(9), time(10), status=BookingStatus.EN_ATTENTE)
-    make_booking(db, room, holder, open_day(2), time(14), time(15))  # confirmée : pas à valider
+    make_booking(db, room, holder, open_day(2), time(14), time(15))  
     body = client.get(f"{URL}/pending", headers=manager).json()
     assert [item["id"] for item in body] == [sooner.id, pending["id"]]
     assert body[1]["holder"] == {"full_name": "Étudiant Test", "email": "enseignant@usms.ac.ma", "role": "enseignant"}
@@ -113,7 +109,7 @@ def test_reject_requires_a_reason_and_frees_the_slot(client, db, amphi, teacher,
     assert (response.json()["status"], response.json()["decision_reason"]) == ("refusee", "Amphi réservé aux examens")
     assert "motif : Amphi réservé aux examens" in audit(db, "BOOKING_REJECTED")[0].target
     again = client.post(URL, json=booking_body(amphi, open_day(3), "10:00", "11:00", participants=40), headers=teacher)
-    assert again.status_code == 201  # le créneau est libre
+    assert again.status_code == 201 
     refused = client.get(f"{URL}/me", headers=teacher).json()["cancelled"]
     assert [item["decision_reason"] for item in refused] == ["Amphi réservé aux examens"]
 
@@ -136,7 +132,7 @@ def test_unknown_request(client, manager):
 
 @pytest.mark.parametrize("role", [Role.ETUDIANT, Role.SCOLARITE, Role.ADMINISTRATEUR, None])
 def test_only_the_manager_decides(client, make_user, teacher, pending, role):
-    headers = headers_for(client, make_user, role) if role else teacher  # None : l'enseignant demandeur
+    headers = headers_for(client, make_user, role) if role else teacher  
     assert client.get(f"{URL}/pending", headers=headers).status_code == 403
     assert client.post(f"{URL}/{pending['id']}/approve", headers=headers).status_code == 403
     assert client.post(f"{URL}/{pending['id']}/reject", json={"reason": "Non"}, headers=headers).status_code == 403
