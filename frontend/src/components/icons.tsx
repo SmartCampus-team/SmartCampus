@@ -1,5 +1,4 @@
-// Icônes du système de design SmartCampus : 24 × 24, trait de 1,8 px, couleur héritée (currentColor).
-// Décoratives par défaut (aria-hidden) : le texte ou le libellé voisin porte le sens.
+
 
 import type { SVGProps } from 'react'
 
@@ -166,7 +165,7 @@ export function BuildingIcon(props: IconProps) {
   )
 }
 
-// Icônes ajoutées au Sprint 2 (SC-17) : comptes, salles, planning, profil
+
 
 export function UsersIcon(props: IconProps) {
   return (
