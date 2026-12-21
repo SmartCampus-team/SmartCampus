@@ -1,5 +1,4 @@
-/* Détail d'une demande (SC-36) : la demande et son historique (SC-39) à gauche, réponse et pièces
-   à droite ; une seule colonne sur téléphone */
+
 
 .request-head h1 {
   display: flex;
@@ -94,7 +93,7 @@
   height: 18px;
 }
 
-/* Réponse de la scolarité (SC-40) : la décision en couleur, le texte toujours écrit */
+
 .request-decision {
   display: flex;
   gap: 0.6rem;
@@ -121,7 +120,7 @@
   color: var(--sc-danger);
 }
 
-/* Compléments demandés (SC-41) : violet, comme le badge du statut */
+
 .request-decision.is-info {
   background: #f3e8ff;
   color: #6b21a8;
@@ -133,7 +132,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Pièces jointes (SC-44) */
+
 .request-files-notice {
   margin: 0.75rem 0 0;
 }
@@ -142,7 +141,7 @@
   margin-top: 0.9rem;
 }
 
-/* Compléter sa demande (SC-42) : sous le commentaire de la scolarité */
+
 .complete-form {
   display: grid;
   gap: 0.9rem;
@@ -159,7 +158,6 @@
   justify-self: start;
 }
 
-/* Clôture (SC-43) */
 .request-hint {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
