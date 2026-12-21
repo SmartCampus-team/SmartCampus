@@ -1,7 +1,6 @@
 """Création de la table settings et les valeurs de l'horizon et des quotas"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
@@ -17,7 +16,6 @@ DEFAULT_SETTINGS = [
     ("max_weekly_hours_student", "8", "Heures de réservation par semaine au plus pour un étudiant (RG-07)"),
 ]
 
-
 def upgrade() -> None:
     settings = op.create_table(
         "settings",
@@ -32,7 +30,6 @@ def upgrade() -> None:
         settings,
         [{"key": key, "value": value, "description": description} for key, value, description in DEFAULT_SETTINGS],
     )
-
 
 def downgrade() -> None:
     op.drop_table("settings")
