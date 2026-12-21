@@ -1,5 +1,3 @@
-"""Bloquer une salle sur une période (SC-32 : EF-ROOM-06, RG-01, RG-10)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -57,7 +55,7 @@ def test_blocking_shows_in_the_planning_and_hides_the_room(client, db, room, man
     body = response.json()
     assert (body["start_date"], body["start_time"], body["end_time"]) == (day.isoformat(), "08:00:00", "12:00:00")
     assert (body["reason"], body["cancelled_bookings"]) == ("Examen de mi-semestre", 0)
-    assert body["author_name"] == "Étudiant Test"  # nom donné par make_user au gestionnaire
+    assert body["author_name"] == "Étudiant Test"  
 
     planning = client.get(f"/api/rooms/{room.id}/planning", params={"date": day.isoformat()}, headers=manager).json()
     assert [(e["label"], e["detail"], e["start"]) for e in planning["entries"]] == [
@@ -94,7 +92,6 @@ def test_future_bookings_of_the_period_are_cancelled_with_the_reason(client, db,
 
 
 def test_finished_bookings_are_left_untouched(db, room, manager_user, teacher):
-    """Une réservation déjà terminée garde son statut, même dans la période bloquée."""
     day = open_day()
     finished = make_booking(db, room, teacher, day, time(8), time(9))
     later = make_booking(db, room, teacher, day, time(11), time(12))
@@ -116,7 +113,7 @@ def test_blocking_over_several_days(client, room, manager):
         f"/api/rooms/{room.id}/planning", params={"date": day.isoformat(), "view": "week"}, headers=manager
     ).json()
     shown = {(e["day"], e["start"], e["end"]) for e in week["entries"]}
-    assert (day.isoformat(), "14:00:00", "20:00:00") in shown  # le premier jour, à partir de 14:00
+    assert (day.isoformat(), "14:00:00", "20:00:00") in shown  
 
 
 def test_blocking_and_cancellations_are_written_in_the_audit_log(client, db, room, manager, teacher):
@@ -133,7 +130,6 @@ def test_blocking_and_cancellations_are_written_in_the_audit_log(client, db, roo
     ]
 
 
-# Refus
 
 
 def test_overlapping_blocking_is_refused(client, db, room, manager):
@@ -189,9 +185,6 @@ def test_only_the_manager_blocks_a_room(client, db, make_user, room, role):
     assert block(client, headers, room, period(open_day(), "14:00", "16:00")).status_code == 403
     assert client.get(f"/api/rooms/{room.id}/blockings", headers=headers).status_code == 403
     assert client.delete(f"/api/rooms/{room.id}/blockings/{blocking.id}", headers=headers).status_code == 403
-
-
-# Liste et levée d'un blocage
 
 
 def test_manager_lists_current_and_upcoming_blockings(client, db, room, manager):
