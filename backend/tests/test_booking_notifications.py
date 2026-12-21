@@ -1,5 +1,3 @@
-"""Confirmer par e-mail la création, la modification et l'annulation d'une réservation (SC-47 : EF-NOTIF-01)."""
-
 import logging
 
 import pytest
