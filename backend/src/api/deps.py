@@ -1,5 +1,4 @@
-"""Dépendances FastAPI communes : utilisateur connecté à partir du jeton (SC-15, ENF-02)
-et contrôle du rôle sur les routes protégées (SC-17, ENF-03)."""
+"""Dépendances FastAPI communes : utilisateur connecté et contrôle du rôle"""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -23,19 +22,16 @@ FORBIDDEN = "Vous n'avez pas les droits nécessaires pour cette action."
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-
 @dataclass
 class CurrentSession:
     user: User
     jti: str
     expires_at: datetime
 
-
 def get_current_session(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     db: Annotated[Session, Depends(get_db)],
 ) -> CurrentSession:
-    """Refuse (401) un jeton absent, invalide, expiré, révoqué ou d'un compte désactivé."""
     if credentials is None:
         raise AuthError(401, AUTH_REQUIRED)
     try:
@@ -58,7 +54,6 @@ def get_current_session(
         expires_at=datetime.fromtimestamp(payload["exp"], UTC),
     )
 
-
 def get_current_user(
     session: Annotated[CurrentSession, Depends(get_current_session)],
 ) -> User:
@@ -66,11 +61,6 @@ def get_current_user(
 
 
 def require_roles(*roles: Role) -> Callable[..., User]:
-    """Dépendance qui refuse (403) un utilisateur connecté dont le rôle n'est pas dans la liste.
-
-    Usage : user: Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
-    Le rôle est relu en base à chaque requête : un changement de rôle s'applique tout de suite.
-    """
 
     def check_role(user: Annotated[User, Depends(get_current_user)]) -> User:
         if user.role not in roles:
