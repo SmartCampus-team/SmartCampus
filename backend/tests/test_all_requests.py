@@ -1,7 +1,4 @@
-"""Consulter et rechercher toutes les demandes (SC-37 : EF-REQ-08, ENF-03)."""
-
 from datetime import timedelta
-
 import pytest
 
 from src.models.admin_request import RequestStatus, RequestType
