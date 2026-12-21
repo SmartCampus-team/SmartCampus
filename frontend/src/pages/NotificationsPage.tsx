@@ -1,6 +1,4 @@
-// Centre de notifications (SC-46, EF-NOTIF-05) : les plus récentes en premier, chacune avec un lien
-// vers la réservation ou la demande concernée. L'ouvrir la marque lue ; « Tout marquer comme lu »
-// les marque toutes. Adresse : #/notifications
+
 
 import { useCallback, useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
