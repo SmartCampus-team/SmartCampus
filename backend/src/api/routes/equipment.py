@@ -1,5 +1,3 @@
-"""Catalogue des équipements et affectation aux salles"""
-
 from typing import Annotated
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field, StringConstraints
