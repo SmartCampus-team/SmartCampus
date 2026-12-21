@@ -1,5 +1,4 @@
-// Historique d'une demande (SC-39, EF-REQ-13, RG-13) : chaque changement de statut, le plus récent
-// en haut, avec son auteur, sa date et son commentaire. Lecture seule : l'historique ne se modifie pas.
+
 
 import { formatDateTime, REQUEST_STATUS_LABELS, type HistoryLine } from '../api/requests'
 import { ROLE_LABELS } from '../auth/session'
