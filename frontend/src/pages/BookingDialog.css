@@ -1,5 +1,4 @@
-/* Formulaire de réservation (SC-25) : date, horaires et participants sur une ou deux lignes,
-   motif (et salle, en modification : SC-30) sur toute la largeur ; une colonne à 360 px */
+
 
 .booking-form-grid {
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
@@ -16,7 +15,7 @@
   margin-top: -0.5rem;
 }
 
-/* Série hebdomadaire (SC-52) : une ligne par séance, libre ou en conflit avec sa raison */
+
 .booking-repeat .check {
   margin-bottom: 0.25rem;
 }
