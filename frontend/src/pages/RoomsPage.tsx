@@ -1,9 +1,4 @@
-// Salles : la liste des salles du campus (SC-21, EF-ROOM-01) et la recherche d'une salle libre
-// sur un créneau (SC-22, EF-ROOM-02), avec un lien vers le planning de chaque salle (SC-23).
-// SC-25 : chaque salle libre trouvée se réserve sur le créneau cherché (EF-BOOK-01) ; SC-28 : lien vers « Mes réservations ».
-// SC-31 : chaque salle affiche ses équipements, et la recherche filtre par équipement (EF-ROOM-05).
-// Les critères de recherche sont dans l'URL :
-// #/salles?date=2026-11-02&debut=10:00&fin=12:00&participants=20&equipements=1,3
+
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { bookingCreatedTitle, canBook, seriesText, type Booking, type SeriesSummary } from '../api/bookings'
@@ -93,7 +88,7 @@ function criteriaToPath(criteria: Criteria): string {
   })
 }
 
-/** Erreur à afficher sans lancer la recherche (RG-03), ou null si le créneau est valable. */
+
 function checkCriteria(criteria: Criteria): string | null {
   if (!isValidIsoDate(criteria.date)) return 'Choisissez une date.'
   if (!isOpenDay(criteria.date)) return 'Le campus est fermé le dimanche : choisissez un jour du lundi au samedi.'
@@ -179,24 +174,24 @@ export default function RoomsPage({ session, location }: Props) {
   const [filters, setFilters] = useState({ q: '', room_type: '' as RoomType | '' })
   const [error, setError] = useState<string | null>(null)
 
-  // Le formulaire suit l'URL (bouton Précédent, lien partagé)
+
   useEffect(() => setCriteria(initial), [initial])
 
-  // Bâtiments proposés dans le formulaire de recherche
+
   useEffect(() => {
     fetchRooms(session)
       .then((all) => setBuildings(Array.from(new Set(all.map((room) => room.building))).sort()))
       .catch(() => setBuildings([]))
   }, [session])
 
-  // Équipements proposés comme filtre (SC-31)
+
   useEffect(() => {
     fetchEquipment(session)
       .then((list) => setCatalogue(sortByLabel(list)))
       .catch(() => setCatalogue([]))
   }, [session])
 
-  // Recherche lancée par l'URL ; les erreurs de l'API (créneau refusé) s'affichent sous le formulaire
+
   useEffect(() => {
     if (!searched) {
       setResult(null)
@@ -226,7 +221,7 @@ export default function RoomsPage({ session, location }: Props) {
     }
   }, [session, searched, initial, reloadKey])
 
-  // Liste des salles (SC-21) : la recherche par texte part 300 ms après la dernière frappe
+
   useEffect(() => {
     const timer = window.setTimeout(() => setFilters({ q: query.trim(), room_type: roomType }), 300)
     return () => window.clearTimeout(timer)
@@ -260,12 +255,12 @@ export default function RoomsPage({ session, location }: Props) {
     }))
   }
 
-  // Libellés des équipements cherchés, pour le résumé des résultats
+
   const wanted = catalogue.filter((item) => initial.equipment.includes(item.id)).map((item) => item.label)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Créneau refusé : le message s'affiche et la recherche ne part pas
+
     const problem = checkCriteria(criteria)
     setFormError(problem)
     setConfirmation(null)
@@ -286,7 +281,7 @@ export default function RoomsPage({ session, location }: Props) {
     setReloadKey((key) => key + 1) // la salle réservée sort des salles libres
   }
 
-  /** Bouton « Réserver » d'une salle libre ; un amphithéâtre : demande validée, enseignants seulement (SC-50). */
+
   function bookAction(room: Room): ReactNode {
     if (!bookable) return undefined
     const amphitheatre = room.room_type === 'amphitheatre'
