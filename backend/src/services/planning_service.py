@@ -1,11 +1,3 @@
-"""Planning d'occupation d'une salle en vue jour ou semaine (SC-23 : EF-ROOM-03, RG-03).
-
-Chaque créneau occupé porte un libellé, pas seulement une couleur : « Réservé »,
-« En attente de validation », « Terminé » ou « Bloqué ». Le motif d'une réservation et
-son titulaire ne sont visibles que par le titulaire et par le gestionnaire ; le motif
-d'un blocage (examen, maintenance) est visible par tous.
-"""
-
 import enum
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -46,9 +38,9 @@ class PlanningEntry:
     start: time
     end: time
     label: str
-    status: BookingStatus | None  # statut de la réservation ; None pour un blocage
-    detail: str | None  # motif de la réservation (si visible) ou du blocage
-    holder_name: str | None  # titulaire, si visible
+    status: BookingStatus | None  
+    detail: str | None  
+    holder_name: str | None  
     mine: bool
 
 
@@ -61,7 +53,6 @@ class Planning:
 
 
 def period(day: date, view: PlanningView) -> list[date]:
-    """Jours affichés : le jour demandé, ou du lundi au samedi de sa semaine."""
     if view == PlanningView.DAY:
         return [day]
     monday = day - timedelta(days=day.weekday())
@@ -69,7 +60,6 @@ def period(day: date, view: PlanningView) -> list[date]:
 
 
 def _slices(start_at: datetime, end_at: datetime, days: list[date]) -> list[tuple[date, time, time]]:
-    """Découpe une période par jour affiché, dans les heures d'ouverture du campus."""
     start, end = campus_clock.local(start_at), campus_clock.local(end_at)
     pieces = []
     for day in days:
