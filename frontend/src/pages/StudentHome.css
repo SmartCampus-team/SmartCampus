@@ -1,4 +1,4 @@
-/* Accueil de l'étudiant (SC-62) : chiffres de ses demandes, action attendue, dernières demandes et notifications */
+
 
 .student-home-head {
   display: flex;
@@ -13,7 +13,7 @@
   margin: 0;
 }
 
-/* Action attendue de l'étudiant : un complément à fournir */
+
 .student-home .student-home-action {
   align-items: center;
   margin: 0 0 1.25rem;
