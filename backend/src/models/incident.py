@@ -1,13 +1,3 @@
-"""Tables incidents et incident_comments : pannes signalées dans une salle (SC-55 : EF-INCID-01).
-
-Un étudiant ou un enseignant signale un incident (salle, catégorie, description, photo facultative) ;
-il naît « Ouvert ». Le gestionnaire des salles le prend en charge (« En cours »), le commente et le
-clôture (« Résolu ») : SC-57. L'auteur suit son signalement et lit les commentaires : SC-56.
-
-La photo est stockée en base comme les pièces de SC-44 : jamais d'URL publique, servie seulement par
-l'API à l'auteur et au gestionnaire.
-"""
-
 import enum
 from datetime import datetime
 
@@ -20,11 +10,11 @@ from src.models.user import User
 
 
 class IncidentCategory(enum.StrEnum):
-    AUDIOVISUEL = "audiovisuel"  # vidéoprojecteur, écran, son
-    INFORMATIQUE = "informatique"  # ordinateurs, réseau, Wi-Fi
-    ELECTRICITE = "electricite"  # prises, éclairage
-    CLIMATISATION = "climatisation"  # chauffage, climatisation, aération
-    MOBILIER = "mobilier"  # tables, chaises, tableau
+    AUDIOVISUEL = "audiovisuel"  
+    INFORMATIQUE = "informatique"  
+    ELECTRICITE = "electricite" 
+    CLIMATISATION = "climatisation"  
+    MOBILIER = "mobilier" 
     PROPRETE = "proprete"
     AUTRE = "autre"
 
@@ -46,7 +36,6 @@ def _enum(enum_class: type[enum.StrEnum], name: str) -> Enum:
 
 
 class IncidentComment(Base):
-    """Commentaire du gestionnaire, visible par l'auteur du signalement (SC-57, SC-56)."""
 
     __tablename__ = "incident_comments"
     __table_args__ = (Index("ix_incident_comments_incident", "incident_id"),)
@@ -76,12 +65,10 @@ class Incident(Base):
     status: Mapped[IncidentStatus] = mapped_column(
         _enum(IncidentStatus, "incident_status"), default=IncidentStatus.OUVERT
     )
-    # Photo facultative (JPG ou PNG, 5 Mo au plus) ; le contenu n'est chargé que pour la servir
     photo_filename: Mapped[str | None] = mapped_column(String(255))
     photo_content_type: Mapped[str | None] = mapped_column(String(50))
     photo_size: Mapped[int | None] = mapped_column(Integer)
     photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
-    # Gestionnaire qui l'a pris en charge, date de prise en charge et de résolution (SC-57)
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
