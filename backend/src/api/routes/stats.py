@@ -23,19 +23,16 @@ Manager = Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
 Registrar = Annotated[User, Depends(require_roles(Role.SCOLARITE))]
 Db = Annotated[Session, Depends(get_db)]
 
-
 class WeekOut(BaseModel):
-    week_start: Date  # lundi
+    week_start: Date  
     booked_hours: float
-    rate: float  # 0 à 1
-
+    rate: float  
 
 class BuildingOut(BaseModel):
     building: str
     rooms: int
     booked_hours: float
     rate: float
-
 
 class RoomStatOut(BaseModel):
     room_id: int
@@ -45,30 +42,27 @@ class RoomStatOut(BaseModel):
     bookings: int
     booked_hours: float
     rate: float
-    weekly_rates: list[float]  # même ordre que « weeks »
-
+    weekly_rates: list[float]  
 
 class NoShowOut(BaseModel):
     available: bool
     rate: float | None
     message: str | None
 
-
 class OccupationOut(BaseModel):
-    period_start: Date  # lundi de la première semaine
-    period_end: Date  # samedi de la dernière semaine
-    hours_per_room_week: int  # 72
+    period_start: Date  
+    period_end: Date  
+    hours_per_room_week: int  
     room_count: int
     booked_hours: float
     available_hours: int
     rate: float
     weeks: list[WeekOut]
     buildings: list[BuildingOut]
-    rooms: list[RoomStatOut]  # la plus demandée d'abord
-    building: str | None  # filtre appliqué
+    rooms: list[RoomStatOut]  
+    building: str | None  
     building_options: list[str]
     no_show: NoShowOut
-
 
 def occupation_out(result: Occupation) -> OccupationOut:
     per_week = stats_service.hours_per_room_week()
@@ -125,7 +119,6 @@ def occupation_out(result: Occupation) -> OccupationOut:
         no_show=NoShowOut(available=False, rate=None, message=stats_service.NO_SHOW_UNAVAILABLE),
     )
 
-
 @router.get("/occupation", response_model=OccupationOut)
 def occupation(
     _: Manager,
@@ -134,28 +127,23 @@ def occupation(
     weeks: Annotated[int, Query(ge=1, le=stats_service.MAX_WEEKS)] = 4,
     building: Annotated[str | None, Query(max_length=100)] = None,
 ) -> OccupationOut:
-    """Occupation sur `weeks` semaines (lundi-samedi) ; par défaut la semaine en cours et les 3 précédentes."""
     return occupation_out(stats_service.occupation(db, start, weeks, building or None))
-
 
 class StatusCountOut(BaseModel):
     status: RequestStatus
     count: int
 
-
 class TypeCountOut(BaseModel):
     request_type: RequestType
     count: int
 
-
 class RequestStatsOut(BaseModel):
     total: int
-    by_status: list[StatusCountOut]  # dans l'ordre du cycle de vie
-    by_type: list[TypeCountOut]  # du plus demandé au moins demandé
-    decided: int  # demandes décidées, base du délai moyen
-    average_processing_days: float | None  # du dépôt à la décision ; None sans décision
-    recent: list[RequestListItemOut]  # les plus récentes d'abord
-
+    by_status: list[StatusCountOut]  
+    by_type: list[TypeCountOut] 
+    decided: int 
+    average_processing_days: float | None  
+    recent: list[RequestListItemOut]  
 
 @router.get("/requests", response_model=RequestStatsOut)
 def request_stats(
@@ -167,7 +155,6 @@ def request_stats(
     request_type: Annotated[RequestType | None, Query(alias="type")] = None,
     email: Annotated[str | None, Query(max_length=120, description="Partie de l'e-mail de l'étudiant")] = None,
 ) -> RequestStatsOut:
-    """Tableau de bord de la scolarité : tous les indicateurs suivent les mêmes filtres."""
     filters = RequestFilters(status=request_status, request_type=request_type, date_from=date_from, date_to=date_to)
     result = stats_service.request_stats(db, filters, email)
     by_type = sorted(result.by_type.items(), key=lambda item: (-item[1], item[0].value))
