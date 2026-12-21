@@ -1,5 +1,3 @@
-// Historique des actions sensibles (SC-60, EF-ADMIN-02, ENF-14) : lignes d'AuditLog, la plus récente
-// d'abord, filtrées par acteur, type d'action et période. Lecture seule.
 
 import type { Session } from '../auth/session'
 import { withQuery } from '../router'
