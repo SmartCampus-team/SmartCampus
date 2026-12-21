@@ -1,4 +1,4 @@
-/* Planning d'une salle en vue jour ou semaine (SC-23) */
+
 
 .planning-room-meta {
   margin-top: 0.6rem;
@@ -36,7 +36,7 @@
   gap: 0.5rem;
 }
 
-/* Sélecteur plus précis que .input (styles.css) */
+
 .planning-controls .planning-date {
   width: auto;
   height: 2.5rem;
@@ -87,7 +87,7 @@
   background: var(--sc-tint);
 }
 
-/* Grille : une colonne d'heures puis un jour par colonne, une ligne par pas de 30 min */
+
 
 .planning-scroll {
   position: relative;
@@ -167,7 +167,7 @@
   border-top: 1px solid var(--sc-line-soft);
 }
 
-/* Créneau occupé : libellé texte toujours présent, la couleur ne fait que le doubler */
+
 .planning-entry {
   position: relative;
   z-index: 1;
@@ -255,7 +255,7 @@
   }
 }
 
-/* Réserver depuis le planning (SC-25) */
+
 .page-head .planning-book-note {
   margin: 0;
   max-width: 22rem;
@@ -263,7 +263,7 @@
   color: var(--sc-muted);
 }
 
-/* Annulation par le gestionnaire (SC-29) : la réservation devient un bouton */
+
 .planning-hint {
   margin: -0.25rem 0 0.75rem;
   font-size: 0.85rem;
@@ -284,7 +284,7 @@
   box-shadow: 0 0 0 2px var(--sc-ink);
 }
 
-/* Le survol des boutons (styles.css) ne doit pas changer la couleur du statut */
+
 .planning-entry-button.is-reserve:hover:not(:disabled) {
   background: var(--sc-blue-dark);
 }
@@ -293,7 +293,7 @@
   background: repeating-linear-gradient(135deg, #fff4e0 0 6px, #fbe6c4 6px 12px);
 }
 
-/* Actions du gestionnaire sur la fiche : bloquer (SC-32), hors service (SC-53) */
+
 .planning-manager-actions {
   display: flex;
   flex-wrap: wrap;
