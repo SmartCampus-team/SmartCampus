@@ -1,5 +1,3 @@
-"""Envoyer un rappel 1 h avant une réservation (SC-48 : EF-NOTIF-02)."""
-
 import threading
 from datetime import timedelta
 
