@@ -1,5 +1,3 @@
-"""Comptes et rôles, réservés à l'administrateur système (SC-17 : EF-AUTH-07, ENF-03)."""
-
 from datetime import datetime
 from typing import Annotated
 
@@ -18,7 +16,6 @@ router = APIRouter(prefix="/api/users", tags=["users"])
 Admin = Annotated[User, Depends(require_roles(Role.ADMINISTRATEUR))]
 Db = Annotated[Session, Depends(get_db)]
 
-
 class AccountOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -29,15 +26,12 @@ class AccountOut(BaseModel):
     is_active: bool
     created_at: datetime
 
-
 class AccountCreate(BaseModel):
     email: str = Field(min_length=3, max_length=255, examples=["nouvel.etudiant@usms.ac.ma"])
     full_name: str = Field(min_length=2, max_length=150)
     role: Role
 
-
 class AccountUpdate(BaseModel):
-    """Seuls les champs envoyés sont modifiés."""
 
     email: str | None = Field(default=None, min_length=3, max_length=255)
     full_name: str | None = Field(default=None, min_length=2, max_length=150)
@@ -62,12 +56,10 @@ def list_accounts(
 
 @router.post("", response_model=AccountOut, status_code=status.HTTP_201_CREATED)
 def create_account(body: AccountCreate, request: Request, admin: Admin, db: Db) -> User:
-    """Crée un compte actif ; 400 hors domaine (RG-11), 409 si l'adresse existe déjà."""
     return account_service.create_account(db, body.email, body.full_name, body.role, admin, client_ip(request))
 
 
 @router.patch("/{user_id}", response_model=AccountOut)
 def update_account(user_id: int, body: AccountUpdate, request: Request, admin: Admin, db: Db) -> User:
-    """Modifie l'e-mail, le nom, le rôle, ou désactive le compte (jamais supprimé)."""
     changes = AccountChanges(**body.model_dump(exclude_unset=True))
     return account_service.update_account(db, user_id, changes, admin, client_ip(request))
