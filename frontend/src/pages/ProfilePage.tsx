@@ -1,4 +1,4 @@
-// Mon profil : nom, téléphone, photo et préférences de notification (SC-19, EF-AUTH-06).
+
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -51,7 +51,7 @@ export default function ProfilePage({ session, onUserUpdated }: Props) {
         setChannel(loaded.notification_channel)
       })
       .catch((error) => setLoadError(errorMessage(error)))
-    // Chargé une fois par jeton : la page garde ensuite ses propres modifications
+
   }, [session.accessToken])
 
   function applyProfile(updated: Profile) {
