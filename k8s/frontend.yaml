@@ -1,7 +1,4 @@
-
-# ==========================
-# 1. DEPLOYMENT FRONTEND
-# ==========================
+# DEPLOYMENT FONT
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,10 +26,7 @@ spec:
           ports:
             - containerPort: 80
 
----
-# ==========================
-# 2. SERVICE FRONTEND
-# ==========================
+# SERVICE FRONT
 apiVersion: v1
 kind: Service
 metadata:
