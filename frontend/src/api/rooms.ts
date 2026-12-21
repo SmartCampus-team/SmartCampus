@@ -15,9 +15,9 @@ export interface Room {
   room_type: RoomType
   capacity: number
   status: RoomStatus
-  status_reason: string | null // motif de la mise hors service (SC-53)
+  status_reason: string | null 
   description: string | null
-  equipment: Equipment[] // SC-31, par ordre alphabétique
+  equipment: Equipment[] 
 }
 
 export interface RoomInput {
@@ -49,7 +49,7 @@ export interface RoomFilters {
   building?: string
   room_type?: RoomType | ''
   min_capacity?: number | null
-  equipment?: number[] // SC-31 : la salle doit avoir chacun de ces équipements
+  equipment?: number[] 
 }
 
 export function fetchRooms(
@@ -73,14 +73,14 @@ export function archiveRoom(session: Session, id: number): Promise<Room> {
 }
 
 export interface SlotSearch extends RoomFilters {
-  date: string // AAAA-MM-JJ
-  start: string // HH:MM
-  end: string // HH:MM
+  date: string 
+  start: string 
+  end: string 
 }
 
 export interface Availability {
   date: string
-  start: string // HH:MM:SS
+  start: string 
   end: string
   rooms: Room[]
 }
@@ -89,11 +89,11 @@ export function searchAvailableRooms(session: Session, search: SlotSearch): Prom
   return apiJson<Availability>(session, withQuery('/api/rooms/available', { ...search }))
 }
 
-// Mise hors service et remise en service (SC-53, EF-ROOM-07, RG-10), par le gestionnaire
+
 
 export interface OutOfServiceResult {
   room: Room
-  cancelled_bookings: number // réservations futures annulées
+  cancelled_bookings: number 
 }
 
 export function setOutOfService(session: Session, id: number, reason: string): Promise<OutOfServiceResult> {
