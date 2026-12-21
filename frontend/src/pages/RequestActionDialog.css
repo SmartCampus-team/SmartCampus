@@ -1,11 +1,11 @@
-/* Fenêtre d'action de la scolarité (SC-40) */
+
 
 .field-optional {
   font-weight: 400;
   color: var(--sc-muted);
 }
 
-/* Commentaire rappelé dans l'étape de confirmation */
+
 .request-quote {
   margin: 0;
   padding: 0.6rem 0.85rem;
