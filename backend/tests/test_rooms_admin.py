@@ -1,5 +1,3 @@
-"""Créer, modifier et archiver une salle (SC-20 : EF-ROOM-04, ENF-03)."""
-
 import pytest
 from sqlalchemy import select
 
@@ -50,16 +48,15 @@ def test_manager_creates_an_active_room(client, db, manager):
     body = response.json()
     assert body == {
         "id": body["id"],
-        "code": "A-104",  # code normalisé
+        "code": "A-104", 
         "building": "Bâtiment A",
         "room_type": "salle_td",
         "capacity": 30,
         "status": "active",
-        "status_reason": None,  # motif d'une mise hors service (SC-53)
+        "status_reason": None, 
         "description": "Près de l'escalier",
-        "equipment": [],  # affectés depuis le catalogue (SC-31)
+        "equipment": [],
     }
-    # Elle apparaît dans la liste avec le statut « active »
     assert codes(client.get(URL, headers=manager)) == ["A-104"]
     assert last_audit(db) == ("ROOM_CREATED", "A-104")
 
@@ -117,7 +114,6 @@ def test_archived_room_disappears_from_the_list_but_stays_in_database(client, db
     db.expire_all()
     assert db.scalar(select(Room.status).where(Room.code == "A-101")) == RoomStatus.ARCHIVEE
     assert last_audit(db) == ("ROOM_ARCHIVED", "A-101")
-    # Le gestionnaire la retrouve avec include_archived
     assert codes(client.get(URL, params={"include_archived": "true"}, headers=manager)) == ["A-101", "A-102"]
 
 
