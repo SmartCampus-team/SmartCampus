@@ -1,5 +1,4 @@
-// Dates et créneaux du campus côté interface (SC-22, RG-03) :
-// pas de 30 min, de 08:00 à 20:00, du lundi au samedi. L'API vérifie les mêmes règles.
+
 
 export const OPENING = '08:00'
 export const CLOSING = '20:00'
@@ -16,12 +15,12 @@ export function fromMinutes(total: number): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
-/** « 10:00:00 » (format de l'API) → « 10:00 ». */
+
 export function shortTime(time: string): string {
   return time.slice(0, 5)
 }
 
-/** Heures possibles de `from` à `to` inclus, par pas de 30 min. */
+
 export function timeOptions(from = OPENING, to = CLOSING): string[] {
   const options: string[] = []
   for (let minutes = toMinutes(from); minutes <= toMinutes(to); minutes += STEP_MINUTES) {
@@ -30,7 +29,7 @@ export function timeOptions(from = OPENING, to = CLOSING): string[] {
   return options
 }
 
-/** Date locale au format AAAA-MM-JJ (sans passer par UTC, qui décalerait le jour). */
+
 export function isoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
@@ -52,7 +51,7 @@ export function addDays(iso: string, days: number): string {
   return isoDate(date)
 }
 
-/** Le campus ouvre du lundi au samedi : le dimanche (0) est fermé. */
+
 export function isOpenDay(iso: string): boolean {
   return parseIsoDate(iso).getDay() !== 0
 }
@@ -61,9 +60,9 @@ export function nextOpenDay(iso: string): string {
   return isOpenDay(iso) ? iso : addDays(iso, 1)
 }
 
-/** Lundi de la semaine qui contient ce jour. */
+
 export function startOfWeek(iso: string): string {
-  const weekday = (parseIsoDate(iso).getDay() + 6) % 7 // lundi = 0
+  const weekday = (parseIsoDate(iso).getDay() + 6) % 7 
   return addDays(iso, -weekday)
 }
 
@@ -71,7 +70,7 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** « Lundi 2 novembre 2026 » */
+
 export function formatLongDate(iso: string): string {
   return capitalize(
     parseIsoDate(iso).toLocaleDateString('fr-FR', {
@@ -83,7 +82,7 @@ export function formatLongDate(iso: string): string {
   )
 }
 
-/** « lun. 2 nov. » */
+
 export function formatShortDay(iso: string): string {
   return parseIsoDate(iso).toLocaleDateString('fr-FR', {
     weekday: 'short',
@@ -92,7 +91,7 @@ export function formatShortDay(iso: string): string {
   })
 }
 
-/** Premier créneau d'une heure proposé par défaut : à venir, dans les heures d'ouverture. */
+
 export function defaultSlot(now = new Date()): { date: string; start: string; end: string } {
   const today = isoDate(now)
   const nowMinutes = now.getHours() * 60 + now.getMinutes()
