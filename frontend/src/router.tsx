@@ -1,10 +1,9 @@
-// Navigation entre les pages par l'ancre de l'URL : #/salles, #/salles/3?vue=semaine (SC-17).
-// Aucune dépendance de plus : le bouton Précédent du navigateur fonctionne et chaque page a son adresse.
+
 
 import { useMemo, useSyncExternalStore, type AnchorHTMLAttributes } from 'react'
 
 export interface Location {
-  path: string // toujours commence par « / »
+  path: string 
   query: URLSearchParams
 }
 
@@ -27,13 +26,13 @@ export function parseHash(hash: string): Location {
   return { path: path.startsWith('/') ? path : '/', query: new URLSearchParams(query) }
 }
 
-/** Page affichée ; le composant se redessine quand l'ancre change. */
+
 export function useLocation(): Location {
   const hash = useSyncExternalStore(subscribe, currentHash)
   return useMemo(() => parseHash(hash), [hash])
 }
 
-/** Va à une page ; replace évite d'ajouter une entrée dans l'historique. */
+
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
   if (options.replace) {
     window.location.replace(`#${to}`)
@@ -42,7 +41,7 @@ export function navigate(to: string, options: { replace?: boolean } = {}): void 
   }
 }
 
-/** « /salles/:id » et « /salles/3 » → { id: '3' } ; null si le chemin ne correspond pas. */
+
 export function matchPath(pattern: string, path: string): Record<string, string> | null {
   const expected = pattern.split('/').filter(Boolean)
   const actual = path.split('/').filter(Boolean)
@@ -58,7 +57,7 @@ export function matchPath(pattern: string, path: string): Record<string, string>
   return params
 }
 
-/** Ajoute des paramètres à un chemin ; les valeurs vides sont ignorées. */
+
 export function withQuery(path: string, params: Record<string, QueryValue>): string {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
