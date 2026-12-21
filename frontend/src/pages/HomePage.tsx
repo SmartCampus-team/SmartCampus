@@ -1,6 +1,4 @@
-// Accueil de SmartCampus (SC-11, SC-17, SC-25, SC-34, SC-35, SC-37) : la barre du haut est dans AppLayout ;
-// chaque service devient un lien quand son écran est livré, éventuellement différent selon le rôle.
-// SC-62 : l'étudiant voit en arrivant où en sont ses demandes, à la place de la bannière.
+
 
 import type { ComponentType } from 'react'
 import { ROLE_LABELS, type Role, type Session } from '../auth/session'
@@ -27,8 +25,8 @@ interface Service {
   description: string
   Icon: ComponentType<IconProps>
   to?: string // page disponible
-  links?: Partial<Record<Role, string>> // page propre à un rôle (prioritaire sur to)
-  sprint?: number // sinon, sprint qui la livre (cahier des charges, chapitre 8)
+  links?: Partial<Record<Role, string>> 
+  sprint?: number 
 }
 
 const SERVICES: Service[] = [
@@ -48,7 +46,7 @@ const SERVICES: Service[] = [
     title: 'Démarches administratives',
     description: "Effectuez vos demandes administratives en ligne et suivez leur état d'avancement.",
     Icon: FileIcon,
-    // L'étudiant suit et dépose ses demandes (SC-35) ; la scolarité les traite (SC-37)
+    
     links: { etudiant: '/demandes', scolarite: '/scolarite/demandes/en-attente' },
   },
 ]
