@@ -1,4 +1,4 @@
-// Mot de passe oublié : demande d'un lien par e-mail (SC-18, EF-AUTH-05).
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
