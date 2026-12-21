@@ -1,7 +1,4 @@
-// Paramètres des règles de gestion (SC-59, EF-ADMIN-01, RG-03 à RG-07, RG-17) : chaque règle et sa valeur,
-// par domaine. Une valeur nulle ou négative est refusée ; une nouvelle valeur s'applique à l'action
-// suivante, sans redémarrer l'application, et l'ancienne et la nouvelle valeur sont écrites dans AuditLog.
-// Réservé à l'administrateur. Adresse : #/admin/parametres
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -13,7 +10,7 @@ import './SettingsPage.css'
 
 export const SETTINGS_PATH = '/admin/parametres'
 
-/** « … à l'avance (RG-04) » → « … à l'avance » : la règle est déjà affichée à côté */
+
 function withoutReference(description: string): string {
   return description.replace(/\s*\((RG|SC)-[^)]*\)$/, '')
 }
