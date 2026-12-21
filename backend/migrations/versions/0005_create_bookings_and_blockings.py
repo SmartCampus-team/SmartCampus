@@ -1,10 +1,4 @@
-"""Créer les tables des réservations et des blocages (SC-22)
-
-Revision ID: 0005
-Revises: 0004
-Create Date: 2026-10-30
-
-"""
+"""Création des tables des réservations et des blocages"""
 
 from collections.abc import Sequence
 
