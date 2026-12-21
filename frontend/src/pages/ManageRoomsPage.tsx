@@ -1,7 +1,4 @@
-// Gestion des salles par le gestionnaire : créer, modifier, archiver (SC-20, EF-ROOM-04, ENF-03).
-// SC-23 : lien vers le planning, y compris d'une salle archivée (réservations passées).
-// SC-31 : colonne des équipements et lien vers le catalogue d'équipements. SC-61 : lien vers le tableau d'occupation.
-// SC-32 : bloquer une salle sur une période (icône cadenas).
+
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { BlockingCreated } from '../api/blockings'
