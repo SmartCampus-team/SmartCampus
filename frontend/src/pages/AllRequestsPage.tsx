@@ -1,8 +1,4 @@
-// Demandes de la scolarité (SC-37, EF-REQ-08) : « Toutes les demandes » et « Demandes en attente »,
-// la plus ancienne d'abord pour traiter d'abord les plus anciennes. Recherche par numéro ou par e-mail
-// de l'étudiant, filtres par date de dépôt, statut et type, 20 demandes par page.
-// Adresses : #/scolarite/demandes?q=…&statut=…&type=…&du=…&au=…&page=2
-//            #/scolarite/demandes/en-attente (statut « En attente » seulement)
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -30,7 +26,7 @@ import './AllRequestsPage.css'
 interface Props {
   session: Session
   location: Location
-  pending: boolean // vue « Demandes en attente »
+  pending: boolean 
 }
 
 interface Filters {
