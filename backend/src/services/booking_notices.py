@@ -1,17 +1,5 @@
-"""Messages des réservations (SC-47 : EF-NOTIF-01) : création, modification et annulation ;
-rappel 1 h avant le début (SC-48 : EF-NOTIF-02) ; annulation par un blocage ou une mise hors
-service, avec un lien vers la recherche sur le même créneau (SC-54 : EF-NOTIF-04, RG-10) ;
-décision du gestionnaire sur une demande d'amphithéâtre ou hors quota (SC-51 : EF-NOTIF-03, RG-09) ;
-série hebdomadaire créée ou annulée : un seul message pour toute la série (SC-52).
-
-Le titulaire reçoit chaque fois un e-mail et une notification dans l'application, avec la salle,
-la date, les horaires et le nouveau statut. L'envoi passe par notification_service (SC-46).
-"""
-
 from sqlalchemy.orm import Session
-
 from urllib.parse import urlencode
-
 from src.models.booking import Booking, BookingStatus
 from src.services import campus_clock, notification_service
 
@@ -31,13 +19,11 @@ MY_CANCELLED_BOOKINGS = "/reservations?onglet=annulees"
 
 
 def when(booking: Booking) -> str:
-    """« lundi 14/12/2026, 10:00 – 12:00 », à l'heure du campus."""
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     return f"{DAYS[start.weekday()]} {start:%d/%m/%Y}, {start:%H:%M} – {end:%H:%M}"
 
 
 def details(booking: Booking) -> str:
-    """Salle, date, horaires, motif et statut, une information par ligne."""
     return (
         f"Salle : {booking.room.code} ({booking.room.building})\n"
         f"Date et horaires : {when(booking)}\n"
@@ -55,7 +41,6 @@ def created(db: Session, booking: Booking) -> None:
 
 
 def updated(db: Session, booking: Booking, before: str) -> None:
-    """before : l'ancien créneau, tel que booking_service.describe l'écrit."""
     title = f"Réservation modifiée : salle {booking.room.code}"
     body = f"Votre réservation a été modifiée (avant : {before}).\n\n{details(booking)}"
     notification_service.notify(db, booking.holder, "booking_updated", title, body, MY_BOOKINGS)
@@ -70,7 +55,6 @@ def cancelled(db: Session, booking: Booking, by_manager: bool) -> None:
 
 
 def reminder(db: Session, booking: Booking, minutes: int) -> None:
-    """Rappel envoyé par le script des rappels (SC-48), une seule fois par réservation."""
     title = f"Rappel : votre réservation en salle {booking.room.code} commence dans {minutes} min"
     if minutes == 60:
         title = f"Rappel : votre réservation en salle {booking.room.code} commence dans 1 h"
@@ -79,7 +63,6 @@ def reminder(db: Session, booking: Booking, minutes: int) -> None:
 
 
 def search_link(booking: Booking) -> str:
-    """Recherche de salle pré-remplie sur le même créneau et le même nombre de participants (SC-54)."""
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     query = {"date": f"{start:%Y-%m-%d}", "debut": f"{start:%H:%M}", "fin": f"{end:%H:%M}"}
     query["participants"] = str(booking.participants)
@@ -87,7 +70,6 @@ def search_link(booking: Booking) -> str:
 
 
 def cancelled_by_room(db: Session, booking: Booking, cause: str, reason: str) -> None:
-    """cause : « bloquée » (SC-32) ou « mise hors service » (SC-53) ; reason : le motif du gestionnaire."""
     title = f"Réservation annulée : salle {booking.room.code} {cause}"
     body = (
         f"La salle {booking.room.code} a été {cause} par le gestionnaire des salles : votre réservation est annulée.\n"
@@ -98,7 +80,6 @@ def cancelled_by_room(db: Session, booking: Booking, cause: str, reason: str) ->
 
 
 def decided(db: Session, booking: Booking) -> None:
-    """Décision sur une demande (SC-51) : validée, refusée par le gestionnaire ou refusée automatiquement."""
     approved = booking.status == BookingStatus.CONFIRMEE
     title = f"Demande {'validée' if approved else 'refusée'} : salle {booking.room.code}"
     if approved:
@@ -113,7 +94,6 @@ def decided(db: Session, booking: Booking) -> None:
 
 
 def series_days(bookings: list[Booking]) -> str:
-    """« 14/12/2026, 21/12/2026 et 28/12/2026 »"""
     days = [f"{campus_clock.local(booking.start_at):%d/%m/%Y}" for booking in bookings]
     return days[0] if len(days) == 1 else f"{', '.join(days[:-1])} et {days[-1]}"
 
