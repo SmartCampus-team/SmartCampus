@@ -1,13 +1,4 @@
-// Planning d'occupation d'une salle (SC-23, EF-ROOM-03, RG-03) : vue jour par défaut, par pas
-// de 30 min de 08:00 à 20:00, ou vue semaine du lundi au samedi. Chaque créneau occupé porte un
-// libellé (Réservé, En attente de validation, Bloqué), pas seulement une couleur.
-// Adresse : #/salles/3?date=2026-11-02&vue=semaine
-// SC-25 : l'étudiant et l'enseignant réservent la salle depuis son planning (EF-BOOK-01).
-// SC-28 : on y revient aussi depuis « Mes réservations ».
-// SC-29 : le gestionnaire annule une réservation en cliquant dessus (EF-BOOK-04, à tout moment).
-// SC-32 : le gestionnaire bloque la salle sur une période depuis son planning (EF-ROOM-06).
-// SC-53 : le gestionnaire met la salle hors service ou la remet en service depuis sa fiche (EF-ROOM-07).
-// SC-55 : l'étudiant et l'enseignant y signalent un incident (EF-INCID-01).
+
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import type { BlockingCreated } from '../api/blockings'
@@ -57,7 +48,7 @@ interface Props {
 
 const VIEW_PARAM: Record<PlanningView, string> = { day: 'jour', week: 'semaine' }
 
-/** Lien vers le planning d'une salle (SC-23) ; `back` ramène à la recherche d'origine. */
+
 export function planningPath(roomId: number, options: { date?: string; view?: PlanningView; back?: string } = {}) {
   return withQuery(`/salles/${roomId}`, {
     date: options.date,
@@ -77,13 +68,12 @@ function weekTitle(days: string[]): string {
   return `Semaine du ${start} au ${end}`
 }
 
-/** Jour ouvré suivant ou précédent (le dimanche est sauté). */
 function stepDay(date: string, direction: 1 | -1): string {
   const next = addDays(date, direction)
   return isOpenDay(next) ? next : addDays(next, direction)
 }
 
-/** Créneau proposé à l'ouverture du formulaire : le jour affiché s'il est à venir, sinon le prochain créneau libre. */
+
 function draftFor(date: string, today: string): BookingDraft {
   if (date <= today) return defaultSlot()
   return { date: nextOpenDay(date), start: '10:00', end: '11:00' }
@@ -99,7 +89,7 @@ function entryClass(entry: PlanningEntry): string {
   return classes.join(' ')
 }
 
-/** « 2026-11-12T10:30 » : instant comparable à la fin d'un créneau, à l'heure de l'ordinateur. */
+
 function nowKey(): string {
   const now = new Date()
   return `${isoDate(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -159,7 +149,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     })
   }
 
-  // Une ligne par pas de 30 min, de l'ouverture à la fermeture
+  
   const rows = useMemo(() => {
     if (!planning) return []
     const opening = toMinutes(planning.opening)
@@ -177,7 +167,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   // SC-55 : l'étudiant et l'enseignant signalent une panne, même dans une salle hors service
   const canReport = !!room && canBook(session.user.role) && room.status !== 'archivee'
 
-  /** Le gestionnaire peut annuler une réservation qui occupe la salle et n'est pas terminée. */
+
   function canManagerCancel(entry: PlanningEntry, now: string): boolean {
     return (
       isManager &&
