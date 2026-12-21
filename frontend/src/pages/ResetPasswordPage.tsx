@@ -1,5 +1,4 @@
-// Choix du nouveau mot de passe depuis le lien reçu par e-mail (SC-18, EF-AUTH-05).
-// Adresse : #/reinitialiser?token=… ; le lien est valable 30 min et ne sert qu'une fois.
+
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, errorMessage } from '../api/client'
@@ -21,7 +20,7 @@ export default function ResetPasswordPage({ token }: Props) {
   const [checking, setChecking] = useState(!!token)
   const [busy, setBusy] = useState(false)
 
-  // Le lien est vérifié dès son ouverture : expiré ou déjà utilisé, il est refusé tout de suite
+
   useEffect(() => {
     if (!token) return
     let active = true
