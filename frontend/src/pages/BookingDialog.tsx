@@ -1,11 +1,4 @@
-// Réserver une salle sur un créneau (SC-25, EF-BOOK-01), depuis la recherche ou le planning.
-// SC-30 (EF-BOOK-05) : le même formulaire modifie une réservation non commencée (autre créneau,
-// autre salle) ; si l'API refuse, la réservation d'origine reste inchangée.
-// L'interface vérifie la grille (RG-03), la durée selon le rôle et la capacité (RG-08) ;
-// l'API applique les mêmes règles et son message s'affiche s'il refuse.
-// SC-52 (EF-BOOK-07) : l'enseignant peut répéter la réservation chaque semaine jusqu'à une date de fin
-// (au plus la fin du semestre). Avant la création, les séances en conflit sont listées : il crée la série
-// sans elles, ou abandonne. Un étudiant ne voit pas l'option.
+
 
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -46,11 +39,11 @@ export interface BookingDraft {
 
 interface Props {
   session: Session
-  room?: Room // création : la salle choisie
-  booking?: Booking // modification (SC-30) : la réservation à changer
-  initial?: BookingDraft // création : créneau proposé
+  room?: Room 
+  booking?: Booking 
+  initial?: BookingDraft 
   onClose: () => void
-  onBooked: (booking: Booking, series?: SeriesSummary) => void // series : série hebdomadaire créée (SC-52)
+  onBooked: (booking: Booking, series?: SeriesSummary) => void 
 }
 
 interface FormState {
@@ -122,7 +115,7 @@ function initialForm(booking?: Booking, initial?: BookingDraft): FormState {
 export default function BookingDialog({ session, room, booking, initial, onClose, onBooked }: Props) {
   const maxMinutes = MAX_BOOKING_MINUTES[session.user.role] ?? 0
   const [form, setForm] = useState<FormState>(() => initialForm(booking, initial))
-  // Modification : la salle se choisit parmi les salles actives, hors amphithéâtres (SC-50)
+ 
   const [rooms, setRooms] = useState<Room[]>([])
   const [roomId, setRoomId] = useState<number>(booking?.room.id ?? room?.id ?? 0)
 
@@ -138,7 +131,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
   const [errors, setErrors] = useState<Errors>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // Série hebdomadaire (SC-52) : enseignant, création seulement
+  
   const canRepeat = !booking && session.user.role === 'enseignant'
   const [repeat, setRepeat] = useState(false)
   const [until, setUntil] = useState('')
@@ -197,7 +190,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
     }
   }
 
-  /** Crée la série sans les séances en conflit (SC-52). */
+
   async function confirmSeries() {
     setBusy(true)
     setServerError(null)
@@ -307,7 +300,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
               onChange={(event) => setRoomId(Number(event.target.value))}
               data-autofocus
             >
-              {/* La salle actuelle reste proposée même si la liste n'est pas encore chargée */}
+            
               {!rooms.some((item) => item.id === booking.room.id) && (
                 <option value={booking.room.id}>
                   {booking.room.code} · {booking.room.capacity} places
