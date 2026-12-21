@@ -1,5 +1,3 @@
-"""Blocages d'une salle par le gestionnaire (SC-32 : EF-ROOM-06, RG-01, RG-10)."""
-
 from datetime import date as Date
 from datetime import time
 from typing import Annotated
@@ -32,8 +30,6 @@ class BlockingCreate(BaseModel):
 
 
 class BlockingOut(BaseModel):
-    """Un blocage, à l'heure du campus."""
-
     id: int
     room_id: int
     start_date: Date
@@ -45,7 +41,7 @@ class BlockingOut(BaseModel):
 
 
 class BlockingCreatedOut(BlockingOut):
-    cancelled_bookings: int  # réservations annulées par ce blocage
+    cancelled_bookings: int
 
 
 def blocking_out(blocking: Blocking) -> BlockingOut:
@@ -64,17 +60,11 @@ def blocking_out(blocking: Blocking) -> BlockingOut:
 
 @router.get("", response_model=list[BlockingOut])
 def list_blockings(room_id: int, _: Manager, db: Db) -> list[BlockingOut]:
-    """Blocages en cours ou à venir de la salle."""
     return [blocking_out(blocking) for blocking in blocking_service.list_blockings(db, room_id)]
 
 
 @router.post("", response_model=BlockingCreatedOut, status_code=status.HTTP_201_CREATED)
 def create_blocking(room_id: int, body: BlockingCreate, request: Request, manager: Manager, db: Db) -> BlockingCreatedOut:
-    """Bloque la salle sur la période : planning, recherche et réservations en tiennent compte aussitôt.
-
-    Les réservations non terminées de la période passent « Annulée » avec le motif du blocage.
-    400 : période hors grille ou passée ; 404 : salle inconnue ou archivée ; 409 : salle déjà bloquée.
-    """
     result = blocking_service.create_blocking(
         db, room_id, body.start_date, body.start_time, body.end_date, body.end_time, body.reason,
         manager, client_ip(request),
@@ -84,6 +74,5 @@ def create_blocking(room_id: int, body: BlockingCreate, request: Request, manage
 
 @router.delete("/{blocking_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_blocking(room_id: int, blocking_id: int, request: Request, manager: Manager, db: Db) -> Response:
-    """Lève un blocage en cours ou à venir ; les réservations déjà annulées ne sont pas rétablies."""
     blocking_service.remove_blocking(db, room_id, blocking_id, manager, client_ip(request))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
