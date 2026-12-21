@@ -1,5 +1,4 @@
-// Confirmation avant de clôturer une demande acceptée (SC-43, EF-REQ-12, ENF-18) : « Terminée » est un
-// statut final, la demande ne pourra plus changer.
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
