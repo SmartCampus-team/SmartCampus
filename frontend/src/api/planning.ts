@@ -1,4 +1,4 @@
-// Planning d'une salle en vue jour ou semaine (SC-23, EF-ROOM-03).
+
 
 import type { Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -10,12 +10,12 @@ export type PlanningView = 'day' | 'week'
 export interface PlanningEntry {
   kind: 'reservation' | 'blocage'
   id: number
-  day: string // AAAA-MM-JJ
-  start: string // HH:MM:SS
+  day: string 
+  start: string 
   end: string
-  label: string // « Réservé », « En attente de validation », « Terminé », « Bloqué »
-  status: 'confirmee' | 'en_attente' | 'terminee' | null // null pour un blocage
-  detail: string | null // motif de la réservation (si visible) ou du blocage
+  label: string 
+  status: 'confirmee' | 'en_attente' | 'terminee' | null 
+  detail: string | null 
   holder_name: string | null
   mine: boolean
 }
