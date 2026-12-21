@@ -1,5 +1,3 @@
-"""Données de démonstration : le script se relance sans doublon (SC-20, SC-22, SC-31, SC-34)."""
-
 from sqlalchemy import func, select
 
 from src import seed
