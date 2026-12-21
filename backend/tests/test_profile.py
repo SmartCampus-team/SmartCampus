@@ -52,7 +52,6 @@ def test_user_updates_name_phone_and_notifications(client, db, headers):
     assert body["full_name"] == "Sara El Amrani"
     assert body["phone"] == "+212 6 12 34 56 78"
     assert body["notification_channel"] == "email"
-    # Le nouveau nom est aussi celui de /api/auth/me (barre du haut)
     assert client.get("/api/auth/me", headers=headers).json()["full_name"] == "Sara El Amrani"
     assert db.scalar(select(AuditLog.action).order_by(AuditLog.id.desc())) == "PROFILE_UPDATED"
 
@@ -121,7 +120,6 @@ def test_photo_must_be_png_or_jpeg(client, headers):
 
 
 def test_photo_content_must_match_its_type(client, headers):
-    # Un fichier texte renommé en .png est refusé (ENF-17)
     assert put_photo(client, headers, b"<script>alert(1)</script>", "image/png").status_code == 415
 
 
@@ -147,7 +145,6 @@ def test_login_does_not_load_the_photo(client, db, headers):
     put_photo(client, headers, PNG)
     db.expire_all()
     user = reload_user(db)
-    # Colonne différée : absente tant qu'on ne la lit pas
     assert "photo" not in user.__dict__
 
 
@@ -158,7 +155,6 @@ def test_patch_changes_only_the_fields_sent(client, headers):
 
 
 def test_profile_shows_every_field_of_the_screen(client, headers):
-    """Nom, e-mail, rôle, téléphone, photo et préférences de notification."""
     assert set(client.get("/api/me", headers=headers).json()) == {
         "id", "email", "full_name", "role", "phone", "notification_channel", "has_photo"
     }
