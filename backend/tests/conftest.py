@@ -1,17 +1,10 @@
-"""Fixtures pytest (SC-14) : base PostgreSQL de test, client HTTP et comptes.
-
-Les tests n'utilisent jamais la base de développement : l'URL vient de
-TEST_DATABASE_URL et le nom de la base doit finir par « _test ».
-"""
-
 import importlib
 import os
 import pkgutil
 from collections.abc import Callable, Iterator
 
-from dotenv import dotenv_values  # fourni par pydantic-settings
+from dotenv import dotenv_values 
 
-# Lire backend/.env si présent, puis fixer l'environnement AVANT d'importer src
 _dotenv = dotenv_values(".env")
 TEST_DATABASE_URL = (
     os.environ.get("TEST_DATABASE_URL")
@@ -19,9 +12,9 @@ TEST_DATABASE_URL = (
     or ("postgresql+psycopg://smartcampus:smartcampus@localhost:5432/smartcampus_test")
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
-os.environ["BCRYPT_ROUNDS"] = "4"  # hachage rapide pour les tests uniquement
+os.environ["BCRYPT_ROUNDS"] = "4" 
 os.environ["ALLOWED_EMAIL_DOMAIN"] = "usms.ac.ma"
-os.environ["MAIL_BACKEND"] = "memory"  # e-mails gardés en mémoire, jamais envoyés (SC-18)
+os.environ["MAIL_BACKEND"] = "memory"  
 
 import pytest
 from fastapi.testclient import TestClient
@@ -49,8 +42,6 @@ for _module in pkgutil.iter_modules(src.models.__path__):
 @pytest.fixture(scope="session", autouse=True)
 def schema() -> Iterator[None]:
     with engine.begin() as conn:
-        # Contrainte d'exclusion des réservations (SC-27) ; extension « de confiance » :
-        # le propriétaire de la base peut la créer sans être superutilisateur
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
@@ -77,14 +68,12 @@ def db() -> Iterator[Session]:
 
 @pytest.fixture(autouse=True)
 def default_settings(db: Session) -> None:
-    """Valeurs des règles de gestion, comme après « alembic upgrade head » (SC-26)."""
     db.add_all(Setting(key=key, value=value, description=key) for key, value in DEFAULT_SETTINGS.items())
     db.commit()
 
 
 @pytest.fixture(autouse=True)
 def empty_outbox() -> None:
-    """Chaque test part d'une boîte d'envoi vide : les notifications envoient des e-mails (SC-46)."""
     mail_service.OUTBOX.clear()
 
 
