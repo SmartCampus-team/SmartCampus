@@ -1,5 +1,3 @@
-"""Accepter ou refuser une demande (SC-40 : EF-REQ-11, RG-15, ENF-18)."""
-
 import pytest
 from sqlalchemy import select
 
