@@ -1,8 +1,4 @@
-// Tableau de bord de la scolarité (SC-63, EF-REQ-14) : nombre de demandes par statut, deux graphiques
-// (répartition par statut et par type), délai moyen de traitement du dépôt à la décision, en jours, et les
-// demandes récentes. Les filtres (dates de dépôt, statut, type, e-mail de l'étudiant) s'appliquent à tous
-// les indicateurs ; ils sont gardés dans l'adresse. Réservé à la scolarité.
-// Adresse : #/scolarite/tableau-de-bord?du=…&au=…&statut=…&type=…&email=…
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -56,7 +52,7 @@ function dashboardPath(filters: RequestStatsFilters): string {
 
 const formatCount = (value: number) => formatNumber(value)
 
-// Libellés courts sur l'axe des graphiques (les libellés complets restent dans le tableau et les filtres)
+
 const SHORT_STATUS: Record<RequestStatus, string> = {
   en_attente: 'En attente',
   en_cours: 'En cours',
