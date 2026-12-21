@@ -1,21 +1,11 @@
-"""Journal des actions sensibles, table audit_log (SC-14, ENF-14).
-
-Chaque action sensible y écrit une ligne : connexions et échecs, comptes, salles, réservations,
-demandes, incidents, paramètres. SC-60 (EF-ADMIN-02) : l'administrateur consulte et filtre ces lignes ;
-aucune route ne les modifie ni ne les supprime.
-"""
-
 from dataclasses import dataclass
 from datetime import date, time, timedelta
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
-
 from src.models.audit_log import AuditLog
 from src.models.user import User
 from src.services import campus_clock
 from src.services.common import ServiceError
-
 
 def record(
     db: Session,
@@ -36,8 +26,6 @@ def record(
     db.add(entry)
     return entry
 
-
-# Libellés de l'écran « Historique » (SC-60) ; une action absente garde son nom technique
 ACTION_LABELS = {
     "LOGIN_SUCCESS": "Connexion",
     "LOGIN_FAILED": "Échec de connexion",
@@ -81,12 +69,11 @@ ACTION_LABELS = {
 
 BAD_PERIOD = "La date de début de la période doit précéder sa date de fin."
 
-
 @dataclass
 class AuditFilters:
-    actor: str | None = None  # partie de l'e-mail ou du nom de l'acteur
+    actor: str | None = None  
     action: str | None = None
-    date_from: date | None = None  # jours du campus, bornes comprises
+    date_from: date | None = None  
     date_to: date | None = None
 
 
@@ -101,9 +88,6 @@ def label(action: str) -> str:
 
 
 def search(db: Session, filters: AuditFilters, page: int, page_size: int) -> AuditPage:
-    """Lignes d'AuditLog, de la plus récente à la plus ancienne, filtrées par acteur, action et période
-    (SC-60 : EF-ADMIN-02, ENF-14). Lecture seule : aucun service ne modifie ni ne supprime une ligne.
-    """
     if filters.date_from and filters.date_to and filters.date_from > filters.date_to:
         raise ServiceError(422, BAD_PERIOD)
     statement = (
@@ -126,6 +110,5 @@ def search(db: Session, filters: AuditFilters, page: int, page_size: int) -> Aud
 
 
 def actions(db: Session) -> list[str]:
-    """Types d'action du filtre : ceux de l'application et ceux déjà écrits, par libellé."""
     written = set(db.scalars(select(AuditLog.action).distinct()))
     return sorted(set(ACTION_LABELS) | written, key=lambda action: label(action).lower())
