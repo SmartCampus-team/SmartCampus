@@ -1,5 +1,4 @@
-// Décor des pages sans session (SC-18) : illustration et présentation à gauche, carte à droite.
-// Repris de la page de connexion (SC-11) pour le mot de passe oublié et la réinitialisation.
+
 
 import type { ReactNode } from 'react'
 import { CheckIcon } from './icons'
