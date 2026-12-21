@@ -1,5 +1,3 @@
-"""Rechercher une salle libre : chevauchements et bornes (SC-22 : EF-ROOM-02, RG-01, RG-03, RG-08, RG-10)."""
-
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
@@ -47,9 +45,6 @@ def test_free_room_is_found(client, db, headers):
     body = response.json()
     assert (body["date"], body["start"], body["end"]) == (day.isoformat(), "10:00:00", "12:00:00")
     assert codes(response) == ["A-101"]
-
-
-# Chevauchements (RG-01)
 
 
 @pytest.mark.parametrize(
@@ -111,23 +106,17 @@ def test_out_of_service_and_archived_rooms_are_never_proposed(client, db, header
     assert codes(search(client, headers, open_day(), "10:00", "12:00")) == []
 
 
-# Capacité et filtres (RG-08)
-
-
 def test_capacity_and_type_filters(client, db, headers):
     make_room(db, code="A-101", capacity=40)
     make_room(db, code="A-102", room_type=RoomType.SALLE_TD, capacity=30)
     make_room(db, code="C-001", building="Bâtiment C", room_type=RoomType.SALLE_TRAVAIL, capacity=8)
     day = open_day()
-    # La plus petite salle qui convient vient en premier
     assert codes(search(client, headers, day, "10:00", "12:00", min_capacity=8)) == ["C-001", "A-102", "A-101"]
     assert codes(search(client, headers, day, "10:00", "12:00", min_capacity=31)) == ["A-101"]
     assert codes(search(client, headers, day, "10:00", "12:00", min_capacity=41)) == []
     assert codes(search(client, headers, day, "10:00", "12:00", room_type="salle_td")) == ["A-102"]
     assert codes(search(client, headers, day, "10:00", "12:00", building="Bâtiment C")) == ["C-001"]
 
-
-# Bornes du créneau (RG-03)
 
 
 def next_sunday() -> date:
@@ -193,8 +182,6 @@ def test_missing_criteria_are_rejected(client, headers):
     assert client.get(URL, params={"date": "2026-11-02"}, headers=headers).status_code == 422
     assert client.get(URL, params={"date": "02/11/2026", "start": "10:00", "end": "12:00"}, headers=headers).status_code == 422
 
-
-# Modèles et heure du campus
 
 
 def test_booking_must_end_after_it_starts(db, teacher):
