@@ -27,7 +27,7 @@ export interface RoomOccupation {
   bookings: number
   booked_hours: number
   rate: number
-  weekly_rates: number[] // même ordre que weeks
+  weekly_rates: number[] 
 }
 
 export interface Occupation {
@@ -40,14 +40,14 @@ export interface Occupation {
   rate: number
   weeks: WeekOccupation[]
   buildings: BuildingOccupation[]
-  rooms: RoomOccupation[] // la plus demandée d'abord
+  rooms: RoomOccupation[] 
   building: string | null
   building_options: string[]
   no_show: { available: boolean; rate: number | null; message: string | null }
 }
 
 export interface OccupationFilters {
-  start: string // un jour de la première semaine ; vide : la semaine en cours et les précédentes
+  start: string 
   weeks: number
   building: string
 }
@@ -59,14 +59,14 @@ export function fetchOccupation(session: Session, filters: OccupationFilters): P
   )
 }
 
-// Tableau de bord de la scolarité (SC-63)
+
 
 export interface RequestStats {
   total: number
-  by_status: Array<{ status: RequestStatus; count: number }> // ordre du cycle de vie
-  by_type: Array<{ request_type: RequestType; count: number }> // du plus demandé au moins demandé
+  by_status: Array<{ status: RequestStatus; count: number }> 
+  by_type: Array<{ request_type: RequestType; count: number }> 
   decided: number
-  average_processing_days: number | null // du dépôt à la décision
+  average_processing_days: number | null 
   recent: RequestListItem[]
 }
 
