@@ -1,7 +1,4 @@
-// Historique des actions sensibles (SC-60, EF-ADMIN-02, ENF-14) : acteur, action, cible et date de chaque
-// ligne d'AuditLog, de la plus récente à la plus ancienne, 50 par page. Filtres par acteur (e-mail ou nom),
-// type d'action et période. Lecture seule : aucune ligne ne se modifie ni ne se supprime.
-// Réservé à l'administrateur. Adresse : #/admin/historique?acteur=…&action=…&du=…&au=…&page=2
+
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
