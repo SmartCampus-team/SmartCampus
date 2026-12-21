@@ -1,4 +1,4 @@
-// Catalogue d'équipements et affectation aux salles (SC-31, EF-ROOM-05).
+
 
 import type { Session } from '../auth/session'
 import { apiJson } from './client'
@@ -43,12 +43,12 @@ export function updateEquipment(session: Session, id: number, input: Partial<Equ
   return apiJson<Equipment>(session, `/api/equipment/${id}`, 'PATCH', input)
 }
 
-/** Remplace les équipements de la salle par ceux de la liste. */
+
 export function setRoomEquipment(session: Session, roomId: number, equipmentIds: number[]): Promise<Room> {
   return apiJson<Room>(session, `/api/rooms/${roomId}/equipment`, 'PUT', { equipment_ids: equipmentIds })
 }
 
-/** Par ordre alphabétique français (« Écran » avec les E), quel que soit le classement de la base. */
+
 export function sortByLabel<T extends Equipment>(items: T[]): T[] {
   return [...items].sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
