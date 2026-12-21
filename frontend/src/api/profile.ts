@@ -1,4 +1,4 @@
-// Profil de l'utilisateur connecté (SC-19, EF-AUTH-06).
+
 
 import type { Role, Session } from '../auth/session'
 import { apiJson, authFetch } from './client'
@@ -29,7 +29,7 @@ export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
-/** Événement envoyé quand la photo change : la barre du haut la recharge. */
+
 export const PHOTO_CHANGED_EVENT = 'smartcampus:photo-changed'
 
 export function fetchProfile(session: Session): Promise<Profile> {
@@ -53,7 +53,7 @@ export function deletePhoto(session: Session): Promise<void> {
   return apiJson<void>(session, '/api/me/photo', 'DELETE')
 }
 
-/** Photo de profil en adresse locale (blob:), ou null s'il n'y en a pas. */
+
 export async function fetchPhotoUrl(session: Session): Promise<string | null> {
   const response = await fetch('/api/me/photo', {
     headers: { Authorization: `Bearer ${session.accessToken}` },
