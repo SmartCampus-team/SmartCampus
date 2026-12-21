@@ -1,5 +1,3 @@
-"""Centre de notifications (SC-46 : EF-NOTIF-05) et service commun d'envoi."""
-
 import logging
 
 import pytest
@@ -34,7 +32,7 @@ def notify(db, email, title="Réservation confirmée", link="/reservations", com
 
 def test_notification_is_written_and_mailed_after_commit(db, me):
     notification = notify(db, "enseignant@usms.ac.ma", commit=False)
-    assert mail_service.OUTBOX == []  # rien ne part avant la validation de l'action
+    assert mail_service.OUTBOX == [] 
     db.commit()
     [mail] = mail_service.OUTBOX
     assert (mail.to, mail.subject) == ("enseignant@usms.ac.ma", "Réservation confirmée")
@@ -53,7 +51,7 @@ def test_rolled_back_action_sends_nothing(db, me):
 
 def test_smtp_failure_keeps_the_notification_and_is_logged(db, me, monkeypatch, caplog):
     monkeypatch.setattr(settings, "mail_backend", "smtp")
-    monkeypatch.setattr(settings, "smtp_port", 1)  # aucun serveur ne répond sur ce port
+    monkeypatch.setattr(settings, "smtp_port", 1)  
     with caplog.at_level(logging.ERROR, logger="smartcampus.notifications"):
         notification = notify(db, "enseignant@usms.ac.ma")
     assert db.get(Notification, notification.id) is not None
@@ -82,7 +80,7 @@ def test_opening_marks_read(client, db, me):
     first = client.post(f"/api/notifications/{notification.id}/read", headers=me).json()
     assert first["read_at"] is not None
     again = client.post(f"/api/notifications/{notification.id}/read", headers=me).json()
-    assert again["read_at"] == first["read_at"]  # la date de lecture ne change plus
+    assert again["read_at"] == first["read_at"] 
     assert client.get("/api/notifications/unread-count", headers=me).json() == {"unread": 0}
 
 
