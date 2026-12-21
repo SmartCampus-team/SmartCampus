@@ -1,19 +1,15 @@
 """Création de la table password_reset_tokens"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0006"
 down_revision: str | Sequence[str] | None = "0005"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "password_reset_tokens",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -32,8 +28,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_password_reset_tokens_user_id", "password_reset_tokens", ["user_id"])
 
-
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_password_reset_tokens_user_id", table_name="password_reset_tokens")
     op.drop_table("password_reset_tokens")
