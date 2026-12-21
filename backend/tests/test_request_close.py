@@ -1,5 +1,3 @@
-"""Marquer une demande comme terminée (SC-43 : EF-REQ-12, ENF-18)."""
-
 import pytest
 
 from src.models.admin_request import RequestType
@@ -25,7 +23,6 @@ def post(client, headers, request_id, action, body=None):
 
 
 def bring_to(client, headers, request_id, status):
-    """Fait passer la demande par les étapes du tableau 13 jusqu'au statut voulu."""
     steps = {
         "en_attente": [],
         "en_cours": [("take", None)],
