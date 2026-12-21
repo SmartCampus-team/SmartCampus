@@ -1,5 +1,3 @@
-"""Outils de test partagés des tickets des Sprints 2 et 3."""
-
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 
@@ -15,22 +13,19 @@ from src.services import campus_clock
 from tests.helpers import auth_header, login
 
 
-# Mêmes valeurs que la migration 0009 (horizon RG-04, quotas RG-07) ; les tests les lisent en base (SC-26)
 DEFAULT_SETTINGS = {
     "booking_horizon_days_student": "7",
     "booking_horizon_days_teacher": "30",
     "max_upcoming_bookings_student": "4",
     "max_weekly_hours_student": "8",
-    "cancellation_notice_hours": "2",  # migration 0010 (RG-05, SC-29)
-    # Migration 0020 (SC-52) : fin du semestre, ici dans environ quatre mois pour que les séries tiennent
+    "cancellation_notice_hours": "2",  
     "semester_end_date": (campus_clock.today() + timedelta(days=120)).isoformat(),
-    "checkin_delay_minutes": "15",  # migration 0022 (RG-06, SC-59)
-    "request_alert_working_days": "3",  # migration 0022 (RG-17, SC-59)
+    "checkin_delay_minutes": "15", 
+    "request_alert_working_days": "3",  
 }
 
 
 def set_setting(db: Session, key: str, value: int) -> None:
-    """Change une règle de gestion, comme le fera l'écran de SC-59."""
     setting = db.get(Setting, key)
     assert setting is not None
     setting.value = str(value)
@@ -40,7 +35,6 @@ def set_setting(db: Session, key: str, value: int) -> None:
 def headers_for(
     client: TestClient, make_user: Callable[..., User], role: Role = Role.ETUDIANT
 ) -> dict[str, str]:
-    """Crée un compte du rôle demandé, le connecte et renvoie l'en-tête Authorization (SC-17)."""
     email = f"{role.value}@usms.ac.ma"
     make_user(email=email, role=role)
     token = login(client, email=email).json()["access_token"]
@@ -56,7 +50,6 @@ def make_room(
     status: RoomStatus = RoomStatus.ACTIVE,
     description: str | None = None,
 ) -> Room:
-    """Salle enregistrée directement en base (SC-20)."""
     room = Room(
         code=code,
         building=building,
@@ -71,7 +64,6 @@ def make_room(
 
 
 def open_day(offset: int = 1) -> date:
-    """Un jour ouvré (lundi à samedi) situé au moins `offset` jours après aujourd'hui (SC-22)."""
     return campus_clock.next_open_day(campus_clock.today() + timedelta(days=offset))
 
 
@@ -86,7 +78,6 @@ def make_booking(
     purpose: str = "Cours",
     participants: int = 10,
 ) -> Booking:
-    """Réservation enregistrée directement en base : les routes arrivent avec SC-25 (SC-22)."""
     booking = Booking(
         room_id=room.id,
         holder_id=holder.id,
@@ -110,7 +101,6 @@ def make_booking_at(
     status: BookingStatus = BookingStatus.CONFIRMEE,
     purpose: str = "Cours",
 ) -> Booking:
-    """Réservation à une date et heure précises, par exemple déjà commencée (SC-28)."""
     booking = Booking(
         room_id=room.id,
         holder_id=holder.id,
@@ -126,7 +116,6 @@ def make_booking_at(
 
 
 def make_blocking(db: Session, room: Room, day: date, start: time, end: time, reason: str = "Examen") -> Blocking:
-    """Blocage enregistré directement en base : les routes arrivent avec SC-32 (SC-22)."""
     blocking = Blocking(
         room_id=room.id,
         start_at=campus_clock.at(day, start),
@@ -146,7 +135,6 @@ def booking_body(
     purpose: str = "Révision en groupe",
     participants: int = 4,
 ) -> dict:
-    """Corps de POST /api/bookings (SC-25)."""
     return {
         "room_id": room.id,
         "date": day.isoformat(),
