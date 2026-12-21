@@ -1,10 +1,4 @@
-"""Créer la table des salles (SC-20)
-
-Revision ID: 0004
-Revises: 0003
-Create Date: 2026-10-30
-
-"""
+"""Créer la table des salles"""
 
 from collections.abc import Sequence
 
@@ -22,7 +16,7 @@ ROOM_STATUSES = ("active", "hors_service", "archivee")
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
+    """Upgrade schema"""
     op.create_table(
         "rooms",
         sa.Column("id", sa.Integer(), primary_key=True),
