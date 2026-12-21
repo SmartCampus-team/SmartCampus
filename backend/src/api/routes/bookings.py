@@ -1,8 +1,3 @@
-"""Réservations des salles (SC-25 : EF-BOOK-01), « Mes réservations » (SC-28 : EF-BOOK-03),
-annulation (SC-29 : EF-BOOK-04, RG-05), modification (SC-30 : EF-BOOK-05) et validation des
-demandes d'amphithéâtre et hors quota par le gestionnaire (SC-50 : EF-BOOK-06, RG-07, RG-09),
-réservations récurrentes hebdomadaires des enseignants (SC-52 : EF-BOOK-07, RG-01, RG-04)."""
-
 from datetime import date as Date
 from datetime import datetime, time
 from typing import Annotated
@@ -23,10 +18,8 @@ from src.services.booking_service import BOOKING_ROLES, BookingChanges, CancelRu
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
 Booker = Annotated[User, Depends(require_roles(*BOOKING_ROLES))]
-# Le titulaire annule sa réservation ; le gestionnaire annule n'importe laquelle (SC-29)
 Canceller = Annotated[User, Depends(require_roles(*BOOKING_ROLES, Role.GESTIONNAIRE))]
 Manager = Annotated[User, Depends(require_roles(Role.GESTIONNAIRE))]
-# Récurrence (SC-52) : réservée à l'enseignant ; un étudiant reçoit 403
 Teacher = Annotated[User, Depends(require_roles(Role.ENSEIGNANT))]
 Db = Annotated[Session, Depends(get_db)]
 
@@ -43,8 +36,6 @@ class BookingCreate(BaseModel):
 
 
 class BookingUpdate(BaseModel):
-    """Seuls les champs envoyés changent (SC-30)."""
-
     room_id: int | None = None
     date: Date | None = None
     start: time | None = None
@@ -64,8 +55,6 @@ class BookingRoomOut(BaseModel):
 
 
 class BookingOut(BaseModel):
-    """Une réservation, avec ses horaires à l'heure du campus."""
-
     id: int
     room: BookingRoomOut
     date: Date
@@ -75,18 +64,14 @@ class BookingOut(BaseModel):
     participants: int
     status: BookingStatus
     created_at: datetime
-    # Annulation (SC-29) : bouton actif ou non, et pourquoi ; date et motif une fois annulée
     can_cancel: bool
     cancel_refusal: str | None
     cancelled_at: datetime | None
     cancel_reason: str | None
-    # Modification (SC-30) : réservation non commencée, par son titulaire
     can_edit: bool
-    # Validation (SC-50) : pourquoi la demande attend, puis le motif d'un refus et la date de décision
     approval_reason: str | None
     decision_reason: str | None
     decided_at: datetime | None
-    # Série hebdomadaire (SC-52) : identifiant partagé par ses séances
     series_id: str | None
 
 
@@ -120,8 +105,6 @@ def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
 
 
 class MyBookingsOut(BaseModel):
-    """Les trois onglets de « Mes réservations »."""
-
     upcoming: list[BookingOut]
     past: list[BookingOut]
     cancelled: list[BookingOut]
@@ -129,10 +112,6 @@ class MyBookingsOut(BaseModel):
 
 @router.get("/me", response_model=MyBookingsOut)
 def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
-    """Mes réservations à venir (la plus proche d'abord), passées et annulées (les plus récentes d'abord).
-
-    Seules les réservations de l'utilisateur connecté sont renvoyées (RG-12).
-    """
     rules = booking_service.cancel_rules(db, user)
     mine = booking_service.list_mine(db, user, rules.now)
     return MyBookingsOut(
@@ -144,14 +123,6 @@ def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
 
 @router.post("", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def create_booking(body: BookingCreate, request: Request, user: Booker, db: Db) -> BookingOut:
-    """Réserve une salle sur un créneau : la réservation est créée « Confirmée ».
-
-    Elle est créée « En attente » de validation (SC-50) pour un amphithéâtre demandé par un enseignant
-    ou pour un étudiant qui dépasse un quota ; approval_reason dit pourquoi.
-    400 : créneau hors grille ou déjà commencé, trop long pour le rôle (2 h étudiant, 4 h enseignant),
-    trop de participants pour la salle, amphithéâtre demandé par un étudiant ; 404 : salle inconnue ou
-    archivée ; 409 : salle hors service ou créneau pris ; 403 : rôle qui ne réserve pas.
-    """
     booking = booking_service.create_booking(
         db, user, body.room_id, body.date, body.start, body.end, body.purpose, body.participants, client_ip(request)
     )
@@ -162,11 +133,6 @@ def create_booking(body: BookingCreate, request: Request, user: Booker, db: Db) 
 def cancel_booking(
     booking_id: int, request: Request, user: Canceller, db: Db, body: BookingCancel | None = None
 ) -> BookingOut:
-    """Annule une réservation : elle passe « Annulée » et le créneau redevient libre ; jamais supprimée.
-
-    Le titulaire annule jusqu'à 2 h avant le début (RG-05) ; le gestionnaire à tout moment.
-    404 : réservation inconnue ou d'un autre utilisateur ; 409 : déjà annulée, terminée ou trop tard.
-    """
     reason = body.reason if body else None
     booking = booking_service.cancel_booking(db, user, booking_id, reason, client_ip(request))
     return booking_out(booking, booking_service.cancel_rules(db, user))
@@ -174,12 +140,6 @@ def cancel_booking(
 
 @router.patch("/{booking_id}", response_model=BookingOut)
 def update_booking(booking_id: int, body: BookingUpdate, request: Request, user: Booker, db: Db) -> BookingOut:
-    """Modifie une réservation non commencée : autre créneau, autre salle, motif ou participants.
-
-    Mêmes contrôles qu'à la création (grille, durée, horizon, quotas, capacité, chevauchements) ;
-    si l'un refuse, la réservation d'origine reste intacte. L'ancien et le nouveau créneau sont journalisés.
-    409 : réservation commencée, annulée ou créneau pris ; 404 : réservation d'un autre utilisateur.
-    """
     changes = BookingChanges(
         room_id=body.room_id,
         day=body.date,
@@ -214,26 +174,20 @@ def pending_out(booking: Booking, rules: CancelRules) -> PendingBookingOut:
 
 @router.get("/pending", response_model=list[PendingBookingOut])
 def pending_bookings(manager: Manager, db: Db) -> list[PendingBookingOut]:
-    """Demandes à valider (SC-50) : amphithéâtres et hors quota, la plus proche d'abord."""
     rules = booking_service.cancel_rules(db, manager)
     return [pending_out(booking, rules) for booking in approval_service.list_pending(db)]
 
 
 @router.post("/{booking_id}/approve", response_model=PendingBookingOut)
 def approve_booking(booking_id: int, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
-    """Valide la demande : « Confirmée ». 409 si elle n'attend plus de décision ou a commencé."""
     booking = approval_service.approve(db, manager, booking_id, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
 
 
 @router.post("/{booking_id}/reject", response_model=PendingBookingOut)
 def reject_booking(booking_id: int, body: RejectIn, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
-    """Refuse la demande avec un motif obligatoire : « Refusée », le créneau redevient libre."""
     booking = approval_service.reject(db, manager, booking_id, body.reason, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
-
-
-# Réservations récurrentes hebdomadaires (SC-52)
 
 
 class SeriesIn(BookingCreate):
@@ -249,14 +203,14 @@ class OccurrenceOut(BaseModel):
     start: time
     end: time
     available: bool
-    problem: str | None  # raison du conflit
+    problem: str | None
 
 
 class SeriesPreviewOut(BaseModel):
     occurrences: list[OccurrenceOut]
     free: int
     conflicts: int
-    approval_reason: str | None  # amphithéâtre : chaque séance attend la validation (SC-50)
+    approval_reason: str | None
 
 
 class SeriesCreatedOut(BaseModel):
@@ -286,17 +240,15 @@ def occurrence_out(occurrence: series_service.Occurrence) -> OccurrenceOut:
 
 @router.get("/series/semester", response_model=SemesterOut)
 def semester(teacher: Teacher, db: Db) -> SemesterOut:
-    """Fin du semestre : la dernière date possible d'une série (paramètre de SC-59)."""
     return SemesterOut(semester_end=series_service.semester_end(db))
 
 
 @router.post("/series/preview", response_model=SeriesPreviewOut)
 def preview_series(body: SeriesIn, teacher: Teacher, db: Db) -> SeriesPreviewOut:
-    """Les séances de la série, chaque semaine jusqu'à la date de fin, avec celles en conflit ; rien n'est créé."""
     plan = series_service.plan_series(
         db, teacher, body.room_id, body.date, body.start, body.end, body.until, body.participants
     )
-    db.rollback()  # libère le verrou de la salle : l'aperçu n'enregistre rien
+    db.rollback()
     return SeriesPreviewOut(
         occurrences=[occurrence_out(occurrence) for occurrence in plan.occurrences],
         free=len(plan.free),
@@ -307,11 +259,6 @@ def preview_series(body: SeriesIn, teacher: Teacher, db: Db) -> SeriesPreviewOut
 
 @router.post("/series", response_model=SeriesCreatedOut, status_code=status.HTTP_201_CREATED)
 def create_series(body: SeriesCreate, request: Request, teacher: Teacher, db: Db) -> SeriesCreatedOut:
-    """Crée une réservation par séance libre, toutes avec le même identifiant de série.
-
-    409 si des séances sont en conflit et que skip_conflicts est faux, ou si toutes le sont ;
-    400 si la date de fin dépasse la fin du semestre ou si la première séance dépasse l'horizon.
-    """
     created, skipped = series_service.create_series(
         db,
         teacher,
@@ -335,6 +282,5 @@ def create_series(body: SeriesCreate, request: Request, teacher: Teacher, db: Db
 
 @router.post("/series/{series_id}/cancel", response_model=SeriesCancelledOut)
 def cancel_series(series_id: str, request: Request, user: Booker, db: Db) -> SeriesCancelledOut:
-    """Annule toutes les séances à venir de ma série (celles encore annulables, RG-05) ; 404 si elle n'est pas à moi."""
     cancelled = series_service.cancel_series(db, user, series_id, client_ip(request))
     return SeriesCancelledOut(cancelled=len(cancelled))
