@@ -1,5 +1,3 @@
-"""Compléter sa demande (SC-42 : EF-REQ-06, RG-13, RG-16)."""
-
 import pytest
 from sqlalchemy import func, select
 
