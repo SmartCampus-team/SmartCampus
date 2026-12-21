@@ -1,6 +1,4 @@
-// Pièces justificatives d'une demande (SC-44, EF-REQ-03, RG-16, ENF-17) : la liste, téléchargée par l'API
-// (jamais par une adresse publique), et le choix des fichiers avant l'envoi.
-// SC-55 : le même choix sert à la photo d'un incident (formats, contrôle et règle passés en options).
+
 
 import { useId, useState, type ChangeEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -27,7 +25,7 @@ interface ListProps {
   attachments: Attachment[]
 }
 
-/** Les pièces de la demande ; un clic télécharge le fichier par l'API, avec le jeton de la session. */
+
 export function AttachmentList({ session, requestId, attachments }: ListProps) {
   const [error, setError] = useState<string | null>(null)
 
@@ -79,7 +77,7 @@ interface PickerProps {
   rules?: string // règle affichée sous le bouton
 }
 
-/** Choix des pièces avant l'envoi : chaque fichier refusé est écarté avec sa raison (RG-16). */
+
 export function AttachmentPicker({
   files,
   onChange,
