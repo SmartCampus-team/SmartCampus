@@ -1,5 +1,4 @@
-/* Incidents (SC-55) : une carte par signalement, statut à droite ; réutilisée par « Mes signalements » (SC-56).
-   SC-57 : responsable, commentaires et actions du gestionnaire sous chaque carte. */
+
 
 .incidents {
   display: grid;
@@ -40,7 +39,7 @@
   margin-bottom: 0;
 }
 
-/* Le code de la salle ouvre sa fiche et son planning */
+
 .incident-room {
   color: inherit;
   text-decoration: none;
@@ -101,7 +100,7 @@
   border-radius: var(--sc-radius-control);
 }
 
-/* Suivi d'un signalement (SC-56) : statut expliqué et commentaires du gestionnaire */
+
 .incident-status-hint {
   margin: 0.35rem 0 0;
   font-size: 0.9rem;
@@ -152,7 +151,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Prise en charge et résolution (SC-57) */
+
 .incident-progress {
   margin: 0.5rem 0 0;
   font-size: 0.9rem;
