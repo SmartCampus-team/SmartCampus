@@ -1,5 +1,4 @@
-// Fenêtre de dialogue modale, sur l'élément <dialog> natif (SC-17) :
-// le focus reste dans la fenêtre et Échap la ferme, sans bibliothèque de plus.
+
 
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react'
 import { CloseIcon } from './icons'
@@ -24,7 +23,7 @@ export default function Dialog({ open, title, description, onClose, onSubmit, fo
     if (!dialog) return
     if (open && !dialog.open) {
       dialog.showModal()
-      // Le premier champ marqué data-autofocus reçoit le focus, sinon le navigateur choisit
+   
       dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     }
     if (!open && dialog.open) dialog.close()
@@ -36,7 +35,7 @@ export default function Dialog({ open, title, description, onClose, onSubmit, fo
       className={size === 'small' ? 'dialog dialog-small' : 'dialog'}
       aria-labelledby={titleId}
       onCancel={(event) => {
-        // Échap : on passe par onClose pour garder l'état React à jour
+     
         event.preventDefault()
         onClose()
       }}
