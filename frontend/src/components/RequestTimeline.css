@@ -1,4 +1,4 @@
-/* Frise de l'historique (SC-39) : un trait vertical, un point de la couleur du nouveau statut */
+
 
 .timeline {
   position: relative;
@@ -16,7 +16,7 @@
   padding-bottom: 0;
 }
 
-/* Trait qui relie les points, sauf après le dernier (le dépôt) */
+
 .timeline-item:not(:last-child)::before {
   content: '';
   position: absolute;
