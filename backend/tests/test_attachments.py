@@ -1,5 +1,3 @@
-"""Joindre une pièce justificative (SC-44 : EF-REQ-03, RG-16, ENF-17)."""
-
 import threading
 
 import pytest
