@@ -1,17 +1,9 @@
-"""Créer les demandes administratives, leur historique et la séquence des numéros (SC-34)
-
-Revision ID: 0012
-Revises: 0011
-Create Date: 2026-11-24
-
-"""
+"""Créatio des demandes administratives, leur historique et la séquence des numéros"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "0012"
 down_revision: str | Sequence[str] | None = "0011"
 branch_labels: str | Sequence[str] | None = None
@@ -20,14 +12,10 @@ depends_on: str | Sequence[str] | None = None
 TYPES = ("attestation_scolarite", "releve_notes", "certificat_reussite", "demande_stage", "reclamation", "autre")
 STATUSES = ("en_attente", "en_cours", "infos_demandees", "acceptee", "refusee", "terminee")
 
-
 def status(name: str, nullable: bool) -> sa.Column:
     return sa.Column(name, sa.Enum(*STATUSES, name="request_status", native_enum=False, length=30), nullable=nullable)
 
-
 def upgrade() -> None:
-    """Upgrade schema."""
-    # NNNNN du numéro DA-AAAA-NNNNN : PostgreSQL ne donne jamais deux fois la même valeur
     op.execute("CREATE SEQUENCE request_number_seq")
     op.create_table(
         "admin_requests",
@@ -58,9 +46,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_request_history_request", "request_history", ["request_id", "created_at"])
 
-
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_table("request_history")
     op.drop_table("admin_requests")
     op.execute("DROP SEQUENCE request_number_seq")
