@@ -1,10 +1,4 @@
-"""Créer la table settings et les valeurs par défaut de l'horizon et des quotas (SC-26)
-
-Revision ID: 0009
-Revises: 0008
-Create Date: 2026-11-11
-
-"""
+"""Création de la table settings et les valeurs de l'horizon et des quotas"""
 
 from collections.abc import Sequence
 
@@ -27,7 +21,6 @@ DEFAULT_SETTINGS = [
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
     settings = op.create_table(
         "settings",
         sa.Column("key", sa.String(length=60), primary_key=True),
@@ -44,5 +37,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_table("settings")
