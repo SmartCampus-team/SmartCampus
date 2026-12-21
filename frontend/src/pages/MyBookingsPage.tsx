@@ -1,10 +1,4 @@
-// « Mes réservations » (SC-28, EF-BOOK-03) : à venir, passées et annulées, en trois onglets.
-// Chacun ne voit que ses propres réservations : l'API ne renvoie que celles de l'utilisateur connecté.
-// SC-29 : bouton « Annuler » (avec confirmation), désactivé moins de 2 h avant le début, raison affichée.
-// SC-30 : bouton « Modifier » tant que la réservation n'a pas commencé (autre créneau, autre salle).
-// SC-50 : motif d'une demande en attente de validation, motif d'un refus.
-// SC-52 : une séance de série hebdomadaire porte un badge ; « Annuler la série » annule ses séances à venir.
-// Adresse : #/reservations, #/reservations?onglet=passees
+
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import {
@@ -62,14 +56,14 @@ export function tabPath(tab: Tab): string {
   return withQuery('/reservations', { onglet: tab === 'upcoming' ? undefined : param })
 }
 
-/** « 11/11/2026 à 14:32 » : date et heure d'un instant renvoyé par l'API. */
+
 function formatDateTime(iso: string): string {
   const moment = new Date(iso)
   const time = moment.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return `${moment.toLocaleDateString('fr-FR')} à ${time}`
 }
 
-/** Une réservation : salle, date, horaires, motif et statut ; `children` reçoit les actions. */
+
 function BookingItem({ booking, back, children }: { booking: Booking; back: string; children?: ReactNode }) {
   const day = parseIsoDate(booking.date)
   return (
@@ -136,7 +130,7 @@ export default function MyBookingsPage({ session, location }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<Booking | null>(null)
   const [editing, setEditing] = useState<Booking | null>(null)
-  const [cancellingSeries, setCancellingSeries] = useState<Booking | null>(null) // SC-52
+  const [cancellingSeries, setCancellingSeries] = useState<Booking | null>(null) 
   const [seriesBusy, setSeriesBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
@@ -172,8 +166,7 @@ export default function MyBookingsPage({ session, location }: Props) {
     load()
   }
 
-  /** Boutons d'une réservation à venir : « Modifier » (SC-30) et « Annuler », désactivé avec la raison
-   * donnée par l'API (RG-05). */
+
   function upcomingActions(booking: Booking) {
     return (
       <>
@@ -225,7 +218,7 @@ export default function MyBookingsPage({ session, location }: Props) {
     )
   }
 
-  /** Annule toutes les séances à venir de la série (SC-52) ; celles déjà commencées restent. */
+
   async function confirmCancelSeries(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!cancellingSeries?.series_id) return
@@ -252,7 +245,7 @@ export default function MyBookingsPage({ session, location }: Props) {
     if (focus) tabRefs.current[next]?.focus()
   }
 
-  // Onglets au clavier : flèches gauche et droite, Début et Fin
+  
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = TABS.length - 1
     const target =
