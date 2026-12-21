@@ -12,36 +12,36 @@ import {
 } from 'recharts'
 import './Charts.css'
 
-// SC-62 : l'indicateur chiffré vit à part (l'accueil l'affiche sans charger Recharts)
+
 export { default as StatTile } from './StatTile'
 
-export const CHART_BLUE = '#1d5bd8' // --sc-blue
-const GRID = '#e3e9f3' // --sc-line-soft
-const AXIS = '#d5dde9' // --sc-line
-const TICK = { fill: '#5a6a82', fontSize: 12 } // --sc-muted
+export const CHART_BLUE = '#1d5bd8' 
+const GRID = '#e3e9f3' 
+const AXIS = '#d5dde9' 
+const TICK = { fill: '#5a6a82', fontSize: 12 } 
 const BAR_SIZE = 18
 const ROW_HEIGHT = 34
 
 export interface ChartDatum {
-  name: string // libellé de la catégorie (axe)
+  name: string 
   value: number
-  detail?: string // ligne secondaire de l'info-bulle
+  detail?: string 
 }
 
 const PERCENT = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 })
 const NUMBER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 
-/** 0,125 → « 12,5 % » */
+
 export function formatPercent(value: number): string {
   return PERCENT.format(value)
 }
 
-/** 18,5 → « 18,5 » */
+
 export function formatNumber(value: number): string {
   return NUMBER.format(value)
 }
 
-/** Info-bulle : la valeur d'abord, en gras ; la catégorie et le détail ensuite. */
+
 function ChartTooltip({
   active,
   payload,
@@ -60,13 +60,13 @@ function ChartTooltip({
 
 interface ChartProps {
   data: ChartDatum[]
-  format: (value: number) => string // valeur affichée (axe, info-bulle, étiquette)
-  label: string // titre du graphique pour les lecteurs d'écran (élément <title> du SVG)
-  max?: number // borne haute de l'axe des valeurs (sinon : la plus grande valeur)
-  integer?: boolean // des comptes : graduations entières (SC-63)
+  format: (value: number) => string 
+  label: string 
+  max?: number 
+  integer?: boolean 
 }
 
-// Borne haute « ronde » de l'axe et pas des graduations : 0,063 → 0 à 8 % par 2 % ; 29,5 → 0 à 30 par 5
+
 const NICE_SCALES: Array<[number, number]> = [
   [1, 0.2],
   [2, 0.5],
@@ -80,17 +80,17 @@ function axisTicks(data: ChartDatum[], max?: number, integer = false): number[] 
   if (top <= 0) return integer ? [0, 1] : [0, 0.25, 0.5, 0.75, 1]
   const scale = 10 ** Math.floor(Math.log10(top))
   const [bound, step] = NICE_SCALES.find(([candidate]) => candidate * scale >= top - 1e-9) ?? NICE_SCALES[4]
-  // Des comptes (SC-63) : graduations entières seulement
+ 
   const tick = integer ? Math.max(1, step * scale) : step * scale
   const count = Math.round((bound * scale) / tick)
   return Array.from({ length: count + 1 }, (_, index) => Number((index * tick).toPrecision(6)))
 }
 
-/** Barres horizontales classées, la plus grande en haut ; la valeur s'écrit au bout de chaque barre. */
+
 export function RankedBars({ data, format, label, max, integer }: ChartProps) {
   const height = data.length * ROW_HEIGHT + 36
   const ticks = axisTicks(data, max, integer)
-  // Largeur des libellés de l'axe : sur une ligne, sans être coupés
+  
   const labelWidth = Math.min(200, Math.max(48, ...data.map((item) => item.name.length * 7 + 16)))
   return (
     <div className="chart">
@@ -120,7 +120,7 @@ export function RankedBars({ data, format, label, max, integer }: ChartProps) {
   )
 }
 
-/** Colonnes dans l'ordre du temps (une par semaine) ; les valeurs se lisent sur l'axe et au survol. */
+
 export function TimeColumns({ data, format, label, max }: ChartProps) {
   const ticks = axisTicks(data, max)
   return (
@@ -149,7 +149,7 @@ export function TimeColumns({ data, format, label, max }: ChartProps) {
   )
 }
 
-/** Carte d'un graphique : titre (ce qu'il montre), sous-titre ou précaution, puis le graphique. */
+
 export function ChartCard({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="panel chart-card">
