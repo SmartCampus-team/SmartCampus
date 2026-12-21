@@ -1,5 +1,4 @@
-// Commentaires du gestionnaire sur un incident (SC-56, EF-INCID-02) : l'auteur du signalement les lit
-// dans « Mes signalements » ; le gestionnaire les retrouve sur sa liste.
+
 
 import type { IncidentComment } from '../api/incidents'
 import { formatDateTime } from '../api/requests'
