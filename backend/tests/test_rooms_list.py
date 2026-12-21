@@ -1,5 +1,3 @@
-"""Consulter la liste des salles (SC-21 : EF-ROOM-01)."""
-
 import pytest
 
 from src.models.room import RoomStatus, RoomType
@@ -30,9 +28,9 @@ def test_each_room_shows_building_type_capacity_and_status(client, db, headers):
         "room_type": "salle_cours",
         "capacity": 40,
         "status": "active",
-        "status_reason": None,  # motif d'une mise hors service (SC-53)
+        "status_reason": None,
         "description": "Près du hall",
-        "equipment": [],  # aucun équipement affecté (SC-31)
+        "equipment": [], 
     }
 
 
