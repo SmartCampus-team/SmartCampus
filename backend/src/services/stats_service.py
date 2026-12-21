@@ -21,9 +21,7 @@ UNKNOWN_BUILDING = "Bâtiment inconnu : « {building} »."
 
 
 def hours_per_room_week() -> int:
-    """72 h : 12 h ouvrables par jour × 6 jours."""
     return (settings.closing_hour - settings.opening_hour) * OPEN_DAYS_PER_WEEK
-
 
 def monday(day: date) -> date:
     return day - timedelta(days=day.weekday())
@@ -36,7 +34,7 @@ def rate(booked: float, available: float) -> float:
 @dataclass
 class RoomOccupation:
     room: Room
-    weeks: list[float] = field(default_factory=list)  # heures réservées, semaine par semaine
+    weeks: list[float] = field(default_factory=list)  
     bookings: int = 0
 
     @property
@@ -46,16 +44,14 @@ class RoomOccupation:
 
 @dataclass
 class Occupation:
-    weeks: list[date]  # lundis
-    rooms: list[RoomOccupation]  # la plus demandée d'abord
-    buildings: list[str]  # pour le filtre, tous bâtiments confondus
+    weeks: list[date]  
+    rooms: list[RoomOccupation] 
+    buildings: list[str]  
     building: str | None
 
 
 def occupation(db: Session, start: date | None = None, weeks: int = 4, building: str | None = None) -> Occupation:
-    """Heures réservées par salle et par semaine, sur `weeks` semaines à partir de la semaine de `start`
-    (par défaut : la semaine en cours et les précédentes).
-    """
+
     all_buildings = sorted(set(db.scalars(select(Room.building).where(Room.status != RoomStatus.ARCHIVEE))))
     if building and building not in all_buildings:
         raise ServiceError(422, UNKNOWN_BUILDING.format(building=building))
@@ -67,8 +63,8 @@ def occupation(db: Session, start: date | None = None, weeks: int = 4, building:
         rooms_query = rooms_query.where(Room.building == building)
     rooms = {room.id: RoomOccupation(room, [0.0] * weeks) for room in db.scalars(rooms_query)}
 
-    local_start = func.timezone(settings.campus_timezone, Booking.start_at)  # heure du campus, sans fuseau
-    week = func.date(func.date_trunc("week", local_start))  # lundi de la semaine
+    local_start = func.timezone(settings.campus_timezone, Booking.start_at) 
+    week = func.date(func.date_trunc("week", local_start)) 
     hours = func.sum(func.extract("epoch", Booking.end_at - Booking.start_at)) / 3600
     grouped = (
         select(Booking.room_id, week, hours, func.count())
@@ -90,7 +86,7 @@ def occupation(db: Session, start: date | None = None, weeks: int = 4, building:
 
 
 
-RECENT_COUNT = 8  # demandes récentes du tableau de bord de la scolarité
+RECENT_COUNT = 8 
 SECONDS_PER_DAY = 86400
 
 
@@ -99,13 +95,12 @@ class RequestStats:
     total: int
     by_status: dict[RequestStatus, int]
     by_type: dict[RequestType, int]
-    decided: int  # demandes décidées (acceptées ou refusées, terminées comprises)
-    average_days: float | None  # du dépôt à la décision ; None sans décision
+    decided: int 
+    average_days: float | None 
     recent: list[AdminRequest]
 
 
 def request_stats(db: Session, filters: RequestFilters, email: str | None = None) -> RequestStats:
-    """Indicateurs de la scolarité, calculés par PostgreSQL sur les demandes qui passent les filtres."""
     ids = apply_filters(select(AdminRequest.id), filters)
     if email and email.strip():
         ids = ids.join(User, User.id == AdminRequest.student_id).where(User.email.ilike(f"%{email.strip()}%"))
