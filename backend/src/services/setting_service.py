@@ -1,17 +1,8 @@
-"""Paramètres des règles de gestion, dans la table settings (SC-26, SC-59 : EF-ADMIN-01).
-
-Le code lit la valeur en base à chaque contrôle, jamais une constante : une valeur changée par
-l'administrateur s'applique à l'action suivante, sans redémarrer l'API (SC-59). Chaque modification
-écrit l'ancienne et la nouvelle valeur dans AuditLog.
-"""
-
 import enum
 from dataclasses import dataclass
 from datetime import date
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from src.models.setting import Setting
 from src.models.user import User
 from src.services import audit_service, campus_clock
@@ -27,19 +18,13 @@ PAST_DATE = "« {label} » ne peut pas être une date passée."
 
 
 class SettingKey(enum.StrEnum):
-    # Horizon de réservation, en jours (RG-04)
     HORIZON_DAYS_STUDENT = "booking_horizon_days_student"
     HORIZON_DAYS_TEACHER = "booking_horizon_days_teacher"
-    # Quotas d'un étudiant (RG-07)
     MAX_UPCOMING_BOOKINGS_STUDENT = "max_upcoming_bookings_student"
     MAX_WEEKLY_HOURS_STUDENT = "max_weekly_hours_student"
-    # Délai d'annulation, en heures avant le début (RG-05, SC-29)
     CANCELLATION_NOTICE_HOURS = "cancellation_notice_hours"
-    # Fin du semestre : dernière date d'une réservation récurrente (RG-04, SC-52)
     SEMESTER_END_DATE = "semester_end_date"
-    # Délai de check-in après le début, en minutes (RG-06) : lu par le check-in de SC-10
     CHECKIN_DELAY_MINUTES = "checkin_delay_minutes"
-    # Délai d'alerte d'une demande en attente, en jours ouvrés (RG-17) : lu par SC-66
     REQUEST_ALERT_WORKING_DAYS = "request_alert_working_days"
 
 
@@ -50,7 +35,6 @@ class SettingKind(enum.StrEnum):
 
 @dataclass(frozen=True)
 class Rule:
-    """Une règle affichée sur l'écran « Paramètres » : libellé, unité, règle du cahier des charges."""
 
     key: SettingKey
     label: str
@@ -58,13 +42,12 @@ class Rule:
     rule: str
     unit: str = ""
     kind: SettingKind = SettingKind.INTEGER
-    maximum: int | None = None  # garde-fou contre une faute de frappe (ex. 3000 jours)
+    maximum: int | None = None 
 
 
 BOOKINGS = "Réservations des salles"
 REQUESTS = "Demandes administratives"
 
-# Dans l'ordre de l'écran
 RULES = (
     Rule(
         SettingKey.HORIZON_DAYS_STUDENT,
@@ -128,7 +111,6 @@ RULES_BY_KEY = {rule.key.value: rule for rule in RULES}
 
 
 def get_value(db: Session, key: SettingKey) -> str:
-    """Valeur d'un paramètre, en texte ; erreur 500 explicite s'il manque (base pas à jour)."""
     value = db.scalar(select(Setting.value).where(Setting.key == key))
     if value is None:
         raise RuntimeError(MISSING.format(key=key))
@@ -146,7 +128,6 @@ def get_date(db: Session, key: SettingKey) -> date:
 
 
 def list_settings(db: Session) -> list[tuple[Rule, Setting]]:
-    """Chaque règle de l'écran avec sa ligne en base (SC-59) ; erreur 500 explicite si l'une manque."""
     stored = {setting.key: setting for setting in db.scalars(select(Setting))}
     missing = [rule.key.value for rule in RULES if rule.key.value not in stored]
     if missing:
@@ -155,7 +136,6 @@ def list_settings(db: Session) -> list[tuple[Rule, Setting]]:
 
 
 def normalize(rule: Rule, raw: str) -> str:
-    """Valeur contrôlée et écrite comme en base (« 07 » → « 7 ») ; 422 avec la raison sinon."""
     text = raw.strip()
     if rule.kind == SettingKind.DATE:
         try:
@@ -177,7 +157,6 @@ def normalize(rule: Rule, raw: str) -> str:
 
 
 def update(db: Session, admin: User, values: dict[str, str], ip: str | None = None) -> list[tuple[Rule, Setting]]:
-    """Enregistre les nouvelles valeurs, toutes ou aucune ; une ligne AuditLog par valeur changée."""
     checked: dict[str, str] = {}
     for key, raw in values.items():
         rule = RULES_BY_KEY.get(key)
