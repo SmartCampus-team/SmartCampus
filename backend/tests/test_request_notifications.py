@@ -1,5 +1,3 @@
-"""Informer l'étudiant de chaque étape de sa demande (SC-49 : EF-NOTIF-07, RG-15)."""
-
 import pytest
 from sqlalchemy import select
 
