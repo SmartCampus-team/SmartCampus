@@ -1,22 +1,8 @@
-"""Réservations récurrentes hebdomadaires (SC-52 : EF-BOOK-07, RG-01, RG-04).
-
-Un enseignant réserve la même salle, le même jour de la semaine et aux mêmes heures, chaque semaine
-jusqu'à une date de fin qui ne dépasse pas la fin du semestre (paramètre semester_end_date).
-La première séance respecte l'horizon de 30 jours ; les suivantes peuvent le dépasser jusqu'à la fin
-du semestre (RG-04).
-
-Avant la création, les séances en conflit (réservation ou blocage sur le créneau) sont listées :
-l'enseignant crée la série sans elles, ou abandonne. Les séances partagent un identifiant de série :
-on annule une séance seule (route habituelle) ou toute la série.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from src.models.booking import Booking, BookingStatus
 from src.models.room import Room
 from src.models.user import User
@@ -44,15 +30,14 @@ class Occurrence:
     day: date
     start_at: datetime
     end_at: datetime
-    problem: str | None  # raison du conflit ; None : la séance est libre
+    problem: str | None  
 
 
 @dataclass
 class SeriesPlan:
     room: Room
     occurrences: list[Occurrence]
-    approval_reason: str | None  # amphithéâtre : chaque séance attend la validation (SC-50)
-
+    approval_reason: str | None  
     @property
     def conflicts(self) -> list[Occurrence]:
         return [occurrence for occurrence in self.occurrences if occurrence.problem]
@@ -69,16 +54,15 @@ def semester_end(db: Session) -> date:
 def plan_series(
     db: Session, user: User, room_id: int, day: date, start: time, end: time, until: date, participants: int
 ) -> SeriesPlan:
-    """Les séances de la série, chacune libre ou en conflit ; 400, 404 ou 409 si la série est impossible."""
-    booking_service.check_slot(user, day, start, end)  # grille, jour ouvré, à venir, durée (RG-03)
-    quota_service.check_horizon(db, user, campus_clock.at(day, start))  # la première séance (RG-04)
+    booking_service.check_slot(user, day, start, end) 
+    quota_service.check_horizon(db, user, campus_clock.at(day, start)) 
     last = semester_end(db)
     if until > last:
         raise ServiceError(400, BEYOND_SEMESTER.format(end=last))
     if until < day + timedelta(days=7):
         raise ServiceError(400, TOO_SHORT)
-    room = booking_service.lock_room(db, room_id)  # 404 si inconnue ou archivée
-    approval_reason = booking_service.check_room(room, participants, user)  # hors service, capacité
+    room = booking_service.lock_room(db, room_id)  
+    approval_reason = booking_service.check_room(room, participants, user) 
     occurrences = []
     current = day
     while current <= until:
@@ -106,7 +90,6 @@ def create_series(
     skip_conflicts: bool,
     ip: str | None,
 ) -> tuple[list[Booking], list[Occurrence]]:
-    """Crée une réservation par séance libre ; renvoie les réservations créées et les séances écartées."""
     plan = plan_series(db, user, room_id, day, start, end, until, participants)
     conflicts = plan.conflicts
     if not plan.free:
@@ -146,7 +129,6 @@ def create_series(
 
 
 def cancel_series(db: Session, user: User, series_id: str, ip: str | None) -> list[Booking]:
-    """Annule toutes les séances à venir de la série qui peuvent encore l'être (RG-05) ; 404 si elle n'est pas à lui."""
     bookings = list(
         db.scalars(
             select(Booking)
