@@ -1,6 +1,4 @@
-// « Mes signalements » (SC-56, EF-INCID-02) : les incidents signalés par l'utilisateur connecté, avec la
-// salle, la catégorie, la date et le statut (Ouvert, En cours ou Résolu), et les commentaires du
-// gestionnaire. L'API ne renvoie que ses propres signalements. Adresse : #/incidents
+
 
 import { useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
@@ -22,7 +20,7 @@ import './IncidentsPage.css'
 
 export const MY_INCIDENTS_PATH = '/incidents'
 
-/** Ce que le statut veut dire pour l'auteur du signalement */
+
 const STATUS_HINTS: Record<Incident['status'], string> = {
   ouvert: "Signalé : le gestionnaire des salles ne l'a pas encore pris en charge.",
   en_cours: 'Pris en charge : la réparation est en cours.',
