@@ -1,7 +1,4 @@
-// Bloquer une salle sur une période (SC-32, EF-ROOM-06) : examen, maintenance, événement.
-// Les réservations de la période qui ne sont pas terminées passent « Annulée » avec le motif ;
-// le planning et la recherche en tiennent compte aussitôt. Le gestionnaire peut aussi lever
-// un blocage en cours ou à venir.
+
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { createBlocking, fetchBlockings, removeBlocking, type Blocking, type BlockingCreated } from '../api/blockings'
