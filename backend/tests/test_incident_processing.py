@@ -1,5 +1,3 @@
-"""Prendre en charge, commenter et clôturer un incident (SC-57 : EF-INCID-03)."""
-
 import pytest
 from sqlalchemy import select
 
