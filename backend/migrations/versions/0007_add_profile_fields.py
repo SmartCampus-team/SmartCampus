@@ -1,10 +1,4 @@
-"""Ajouter le téléphone, la photo et le canal de notification aux comptes (SC-19)
-
-Revision ID: 0007
-Revises: 0006
-Create Date: 2026-10-30
-
-"""
+"""L'Ajout de num téléphone, la photo et le canal de notification aux comptes"""
 
 from collections.abc import Sequence
 
