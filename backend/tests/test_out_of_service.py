@@ -1,5 +1,3 @@
-"""Mettre une salle hors service et la remettre en service (SC-53 : EF-ROOM-07, RG-10)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -68,7 +66,7 @@ def test_out_of_service_cancels_future_bookings_with_the_reason(client, db, mana
         stored = db.get(Booking, booking.id)
         assert (stored.status, stored.cancel_reason) == (BookingStatus.ANNULEE, f"Salle hors service : {REASON}")
         assert stored.cancelled_at is not None
-    assert db.get(Booking, past.id).status == BookingStatus.CONFIRMEE  # terminée : inchangée
+    assert db.get(Booking, past.id).status == BookingStatus.CONFIRMEE 
     assert db.get(Booking, elsewhere.id).status == BookingStatus.CONFIRMEE
 
 
