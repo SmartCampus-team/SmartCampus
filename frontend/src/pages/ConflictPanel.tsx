@@ -1,0 +1,87 @@
+import type { BookingConflict, BookingRoom, OccupiedSlot } from '../api/bookings'
+import { shortTime } from '../dates'
+
+interface Props {
+  conflict: BookingConflict
+  onChooseRoom: (room: BookingRoom) => void
+  onChooseSlot: (date: string, start: string, end: string) => void
+}
+
+function Occupation({ slot }: { slot: OccupiedSlot }) {
+  const hours = `${shortTime(slot.start)} – ${shortTime(slot.end)}`
+  if (slot.kind === 'blocage') {
+    return (
+      <li>
+        <strong>{hours}</strong> : salle bloquée ({slot.reason})
+      </li>
+    )
+  }
+  const pending = slot.status === 'en_attente' ? ', en attente de validation' : ''
+  if (slot.mine) {
+    return (
+      <li>
+        <strong>{hours}</strong> : votre propre réservation{pending}
+      </li>
+    )
+  }
+  return (
+    <li>
+      <strong>{hours}</strong> : réservée
+      {slot.holder && (
+        <>
+          {' '}
+          par {slot.holder.full_name} (<a href={`mailto:${slot.holder.email}`}>{slot.holder.email}</a>)
+        </>
+      )}
+      {pending}
+    </li>
+  )
+}
+
+export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot }: Props) {
+  return (
+    <section className="conflict" aria-label="Résoudre le conflit">
+      <div>
+        <h3>Déjà occupée sur ce créneau</h3>
+        <ul>
+          {conflict.occupied.map((slot) => (
+            <Occupation key={`${slot.kind}-${slot.date}-${slot.start}`} slot={slot} />
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3>Autres salles libres au même horaire</h3>
+        {conflict.rooms.length === 0 ? (
+          <p>Aucune salle assez grande n'est libre à cet horaire.</p>
+        ) : (
+          <div className="conflict-choices">
+            {conflict.rooms.map((room) => (
+              <button key={room.id} type="button" className="button-secondary" onClick={() => onChooseRoom(room)}>
+                {room.code} · {room.capacity} places
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <h3>Autres créneaux dans la même salle</h3>
+        {conflict.slots.length === 0 ? (
+          <p>Aucun autre créneau de cette durée ce jour-là.</p>
+        ) : (
+          <div className="conflict-choices">
+            {conflict.slots.map((slot) => (
+              <button
+                key={slot.start}
+                type="button"
+                className="button-secondary"
+                onClick={() => onChooseSlot(slot.date, slot.start, slot.end)}
+              >
+                {shortTime(slot.start)} – {shortTime(slot.end)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -4,15 +4,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import {
   createBooking,
   createSeries,
+  fetchConflict,
   fetchSemesterEnd,
   MAX_BOOKING_MINUTES,
   previewSeries,
   updateBooking,
   type Booking,
+  type BookingConflict,
+  type BookingRoom,
   type SeriesPreview,
   type SeriesSummary,
 } from '../api/bookings'
-import { errorMessage } from '../api/client'
+import { ApiError, errorMessage } from '../api/client'
 import { fetchRooms, ROOM_TYPE_LABELS, type Room } from '../api/rooms'
 import type { Session } from '../auth/session'
 import Dialog from '../components/Dialog'
@@ -28,6 +31,7 @@ import {
   timeOptions,
   toMinutes,
 } from '../dates'
+import ConflictPanel from './ConflictPanel'
 import './BookingDialog.css'
 
 export interface BookingDraft {
@@ -126,7 +130,14 @@ export default function BookingDialog({ session, room, booking, initial, onClose
       .catch(() => setRooms([]))
   }, [session, booking])
 
-  const chosen = room ?? rooms.find((item) => item.id === roomId) ?? booking?.room
+  const [otherRoom, setOtherRoom] = useState<BookingRoom | null>(null)
+  const [conflict, setConflict] = useState<BookingConflict | null>(null)
+
+  const chosen =
+    (otherRoom?.id === roomId ? otherRoom : null) ??
+    (room?.id === roomId ? room : null) ??
+    rooms.find((item) => item.id === roomId) ??
+    booking?.room
   const capacity = chosen?.capacity ?? 0
   const [errors, setErrors] = useState<Errors>({})
   const [serverError, setServerError] = useState<string | null>(null)
@@ -147,6 +158,31 @@ export default function BookingDialog({ session, room, booking, initial, onClose
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }))
+    if (key !== 'purpose') setConflict(null)
+  }
+
+  function chooseRoom(next: BookingRoom) {
+    setOtherRoom(next)
+    setRoomId(next.id)
+    setConflict(null)
+    setServerError(null)
+  }
+
+  function chooseSlot(date: string, start: string, end: string) {
+    setForm((current) => ({ ...current, date, start: shortTime(start), end: shortTime(end) }))
+    setConflict(null)
+    setServerError(null)
+  }
+
+  async function explain(error: unknown) {
+    setServerError(errorMessage(error))
+    if (!(error instanceof ApiError) || error.status !== 409) return
+    try {
+      const found = await fetchConflict(session, input(), booking?.id)
+      if (found.conflict) setConflict(found)
+    } catch {
+      setConflict(null)
+    }
   }
 
   function input() {
@@ -177,6 +213,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
     }
     setErrors(found)
     setServerError(null)
+    setConflict(null)
     if (Object.keys(found).length > 0) return
 
     setBusy(true)
@@ -184,7 +221,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
       if (repeat) setPreview(await previewSeries(session, { ...input(), until }))
       else onBooked(booking ? await updateBooking(session, booking.id, input()) : await createBooking(session, input()))
     } catch (error) {
-      setServerError(errorMessage(error))
+      await explain(error)
     } finally {
       setBusy(false)
     }
@@ -260,11 +297,11 @@ export default function BookingDialog({ session, room, booking, initial, onClose
   return (
     <Dialog
       open
-      title={booking ? 'Modifier la réservation' : `Réserver la salle ${room?.code ?? ''}`}
+      title={booking ? 'Modifier la réservation' : `Réserver la salle ${chosen?.code ?? ''}`}
       description={
         booking
           ? `Changez le créneau ou la salle. Si la modification est refusée, la réservation d'origine reste inchangée. Durée maximale : ${formatDuration(maxMinutes)}.`
-          : `${room ? `${ROOM_TYPE_LABELS[room.room_type]} · ${room.building} · ${room.capacity} places. ` : ''}Durée maximale : ${formatDuration(maxMinutes)}.`
+          : `${chosen ? `${ROOM_TYPE_LABELS[chosen.room_type]} · ${chosen.building} · ${chosen.capacity} places. ` : ''}Durée maximale : ${formatDuration(maxMinutes)}.`
       }
       onClose={onClose}
       onSubmit={handleSubmit}
@@ -297,13 +334,21 @@ export default function BookingDialog({ session, room, booking, initial, onClose
               id="booking-room"
               className="select"
               value={roomId}
-              onChange={(event) => setRoomId(Number(event.target.value))}
+              onChange={(event) => {
+                setRoomId(Number(event.target.value))
+                setConflict(null)
+              }}
               data-autofocus
             >
             
               {!rooms.some((item) => item.id === booking.room.id) && (
                 <option value={booking.room.id}>
                   {booking.room.code} · {booking.room.capacity} places
+                </option>
+              )}
+              {otherRoom && !rooms.some((item) => item.id === otherRoom.id) && (
+                <option value={otherRoom.id}>
+                  {otherRoom.code} · {otherRoom.capacity} places
                 </option>
               )}
               {rooms.map((item) => (
@@ -447,6 +492,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
           {serverError}
         </p>
       )}
+      {conflict && <ConflictPanel conflict={conflict} onChooseRoom={chooseRoom} onChooseSlot={chooseSlot} />}
     </Dialog>
   )
 }
