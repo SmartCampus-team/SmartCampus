@@ -18,6 +18,7 @@ OUTBOX: list[SentMail] = []
 
 
 class MailError(Exception):
+    """Le serveur d'e-mail est injoignable ou a refusé le message."""
 
 def send_mail(to: str, subject: str, body: str) -> None:
     if settings.mail_backend == "memory":
