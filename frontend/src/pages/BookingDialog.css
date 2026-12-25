@@ -16,6 +16,42 @@
 }
 
 
+.conflict {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--sc-line-soft);
+  border-radius: var(--sc-radius-control);
+  background: var(--sc-hover);
+}
+
+.conflict h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  color: var(--sc-ink);
+}
+
+.conflict p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.conflict ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.conflict .conflict-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .booking-repeat .check {
   margin-bottom: 0.25rem;
 }

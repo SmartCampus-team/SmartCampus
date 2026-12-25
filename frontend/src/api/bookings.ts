@@ -106,6 +106,39 @@ export function bookingCreatedTitle(booking: Booking): string {
 
 
 
+export interface Slot {
+  date: string
+  start: string
+  end: string
+}
+
+export interface OccupiedSlot extends Slot {
+  kind: 'reservation' | 'blocage'
+  status: BookingStatus | null
+  reason: string | null
+  holder: { full_name: string; email: string; role: Role } | null
+  mine: boolean
+}
+
+export interface BookingConflict {
+  conflict: boolean
+  occupied: OccupiedSlot[]
+  rooms: BookingRoom[]
+  slots: Slot[]
+}
+
+export function fetchConflict(
+  session: Session,
+  input: Omit<BookingInput, 'purpose'>,
+  exclude?: number,
+): Promise<BookingConflict> {
+  const { room_id, date, start, end, participants } = input
+  return apiJson<BookingConflict>(
+    session,
+    withQuery('/api/bookings/conflict', { room_id, date, start, end, participants, exclude }),
+  )
+}
+
 export interface PendingBooking extends Booking {
   holder: { full_name: string; email: string; role: Role }
 }

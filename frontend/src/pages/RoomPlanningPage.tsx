@@ -304,7 +304,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
       {confirmation && (
         <p className="notice notice-success planning-status" role="status">
           <span>
-            {bookingCreatedTitle(confirmation)} : {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
+            {bookingCreatedTitle(confirmation)} : salle {confirmation.room.code}, {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
             {shortTime(confirmation.end)}, « {confirmation.purpose} ».{' '}
             {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
             {series && seriesText(series)}
