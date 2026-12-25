@@ -15,6 +15,7 @@ import type { Session } from '../auth/session'
 import Dialog from '../components/Dialog'
 import {
   ArchiveIcon,
+  CalendarCheckIcon,
   CalendarIcon,
   ChartIcon,
   LockIcon,
@@ -25,6 +26,7 @@ import {
 } from '../components/icons'
 import { defaultSlot } from '../dates'
 import { Link } from '../router'
+import { ALL_BOOKINGS_PATH } from './AllBookingsPage'
 import BlockingDialog, { formatMoment } from './BlockingDialog'
 import { planningPath } from './RoomPlanningPage'
 import RoomFormDialog from './RoomFormDialog'
@@ -135,7 +137,10 @@ export default function ManageRoomsPage({ session }: Props) {
           <p>Créez, modifiez et archivez les salles du campus. Une salle archivée n'est jamais supprimée.</p>
         </div>
         <div className="manage-actions">
-          {/* SC-61 : tableau de bord d'occupation des salles */}
+          <Link to={ALL_BOOKINGS_PATH} className="button-secondary">
+            <CalendarCheckIcon />
+            Salles réservées
+          </Link>
           <Link to="/gestion/occupation" className="button-secondary">
             <ChartIcon />
             Occupation

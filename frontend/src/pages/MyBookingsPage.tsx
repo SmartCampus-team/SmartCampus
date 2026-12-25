@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import {
+  BOOKING_STATUS_BADGES,
   BOOKING_STATUS_LABELS,
   cancelSeries,
   fetchMyBookings,
   type Booking,
-  type BookingStatus,
   type MyBookings,
 } from '../api/bookings'
 import { errorMessage } from '../api/client'
@@ -42,15 +42,6 @@ const TABS: { id: Tab; param: string; label: string; empty: string }[] = [
   { id: 'cancelled', param: 'annulees', label: 'Annulées', empty: 'Aucune réservation annulée.' },
 ]
 
-const STATUS_BADGE: Record<BookingStatus, string> = {
-  confirmee: 'badge badge-success',
-  en_attente: 'badge badge-warning',
-  terminee: 'badge badge-info',
-  non_honoree: 'badge badge-danger',
-  annulee: 'badge badge-neutral',
-  refusee: 'badge badge-danger',
-}
-
 export function tabPath(tab: Tab): string {
   const param = TABS.find((item) => item.id === tab)?.param
   return withQuery('/reservations', { onglet: tab === 'upcoming' ? undefined : param })
@@ -79,7 +70,7 @@ function BookingItem({ booking, back, children }: { booking: Booking; back: stri
           </h3>
           <span className="booking-badges">
             {booking.series_id && <span className="badge badge-info">Série hebdomadaire</span>}
-            <span className={STATUS_BADGE[booking.status]}>{BOOKING_STATUS_LABELS[booking.status]}</span>
+            <span className={BOOKING_STATUS_BADGES[booking.status]}>{BOOKING_STATUS_LABELS[booking.status]}</span>
           </span>
         </div>
         <ul className="booking-meta">
