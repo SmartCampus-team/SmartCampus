@@ -1,0 +1,65 @@
+.all-bookings-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.all-bookings-filters .field {
+  margin: 0;
+}
+
+.all-bookings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.all-bookings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.all-bookings-head h2 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sc-muted);
+}
+
+.all-bookings-table a {
+  color: var(--sc-blue);
+  text-decoration: none;
+}
+
+.all-bookings-table a:hover {
+  text-decoration: underline;
+}
+
+.all-bookings-sub {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.all-bookings-slot {
+  white-space: nowrap;
+}
+
+.all-bookings-purpose {
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.all-bookings-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  color: var(--sc-muted);
+}

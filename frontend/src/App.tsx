@@ -7,6 +7,7 @@ import AllRequestsPage, { ALL_REQUESTS_PATH, PENDING_REQUESTS_PATH } from './pag
 import ApprovalsPage, { APPROVALS_PATH } from './pages/ApprovalsPage'
 import AuditPage, { AUDIT_PATH } from './pages/AuditPage'
 import EquipmentPage from './pages/EquipmentPage'
+import AllBookingsPage, { ALL_BOOKINGS_PATH } from './pages/AllBookingsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import IncidentsPage, { INCIDENTS_PATH } from './pages/IncidentsPage'
@@ -84,6 +85,10 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
   if (path === '/gestion/salles') {
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ManageRoomsPage session={session} />
+  }
+  if (path === ALL_BOOKINGS_PATH) {
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <AllBookingsPage session={session} location={location} />
   }
   if (path === APPROVALS_PATH) {
     

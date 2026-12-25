@@ -108,7 +108,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const view: PlanningView = location.query.get('vue') === 'semaine' ? 'week' : 'day'
   const back = location.query.get('retour')
   const backTo =
-    back && ['/salles', '/gestion/salles', '/reservations'].some((prefix) => back.startsWith(prefix)) ? back : '/salles'
+    back && ['/salles', '/gestion/salles', '/gestion/reservations', '/reservations'].some((prefix) => back.startsWith(prefix)) ? back : '/salles'
 
   const [planning, setPlanning] = useState<Planning | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -217,7 +217,9 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     <>
       <Link to={backTo} className="back-link">
         <ChevronLeftIcon />
-        {backTo.startsWith('/gestion')
+        {backTo.startsWith('/gestion/reservations')
+          ? 'Retour aux salles réservées'
+          : backTo.startsWith('/gestion')
           ? 'Retour à la gestion des salles'
           : backTo.startsWith('/reservations')
             ? 'Retour à mes réservations'
