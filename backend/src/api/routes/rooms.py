@@ -134,6 +134,11 @@ def archive_room(room_id: int, request: Request, manager: Manager, db: Db) -> Ro
     return room_admin_service.archive_room(db, room_id, manager, client_ip(request))
 
 
+@router.post("/{room_id}/unarchive", response_model=RoomOut)
+def unarchive_room(room_id: int, request: Request, manager: Manager, db: Db) -> Room:
+    return room_admin_service.unarchive_room(db, room_id, manager, client_ip(request))
+
+
 class OutOfServiceIn(BaseModel):
     reason: str = Field(min_length=3, max_length=200, examples=["Panne du vidéoprojecteur"])
 
