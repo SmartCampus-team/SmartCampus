@@ -12,6 +12,7 @@ from src.services.room_service import get_room
 CODE_TAKEN = "Une salle porte déjà le code {code}."
 ROOM_ARCHIVED = "Cette salle est archivée : elle ne peut plus être modifiée."
 ALREADY_ARCHIVED = "Cette salle est déjà archivée."
+NOT_ARCHIVED = "La salle {code} n'est pas archivée."
 ALREADY_OUT = "La salle {code} est déjà hors service."
 ALREADY_IN = "La salle {code} est déjà en service."
 
@@ -91,6 +92,16 @@ def archive_room(db: Session, room_id: int, actor: User, ip: str | None) -> Room
         raise ServiceError(409, ALREADY_ARCHIVED)
     room.status = RoomStatus.ARCHIVEE
     audit_service.record(db, "ROOM_ARCHIVED", actor=actor, target=room.code, ip=ip)
+    db.commit()
+    return room
+
+
+def unarchive_room(db: Session, room_id: int, actor: User, ip: str | None) -> Room:
+    room = get_room(db, room_id, include_archived=True)
+    if room.status != RoomStatus.ARCHIVEE:
+        raise ServiceError(409, NOT_ARCHIVED.format(code=room.code))
+    room.status = RoomStatus.HORS_SERVICE if room.status_reason else RoomStatus.ACTIVE
+    audit_service.record(db, "ROOM_UNARCHIVED", actor=actor, target=room.code, ip=ip)
     db.commit()
     return room
 

@@ -45,7 +45,7 @@ export const ROOM_STATUS_LABELS: Record<RoomStatus, string> = {
 export const ROOM_TYPES = Object.keys(ROOM_TYPE_LABELS) as RoomType[]
 
 export interface RoomFilters {
-  q?: string // code ou bâtiment
+  q?: string 
   building?: string
   room_type?: RoomType | ''
   min_capacity?: number | null
@@ -70,6 +70,10 @@ export function updateRoom(session: Session, id: number, input: Partial<RoomInpu
 
 export function archiveRoom(session: Session, id: number): Promise<Room> {
   return apiJson<Room>(session, `/api/rooms/${id}/archive`, 'POST')
+}
+
+export function unarchiveRoom(session: Session, id: number): Promise<Room> {
+  return apiJson<Room>(session, `/api/rooms/${id}/unarchive`, 'POST')
 }
 
 export interface SlotSearch extends RoomFilters {

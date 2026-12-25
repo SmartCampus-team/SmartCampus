@@ -44,6 +44,7 @@ ACTION_LABELS = {
     "ROOM_CREATED": "Salle créée",
     "ROOM_UPDATED": "Salle modifiée",
     "ROOM_ARCHIVED": "Salle archivée",
+    "ROOM_UNARCHIVED": "Salle désarchivée",
     "ROOM_EQUIPMENT_UPDATED": "Équipements d'une salle modifiés",
     "ROOM_OUT_OF_SERVICE": "Salle mise hors service",
     "ROOM_BACK_IN_SERVICE": "Salle remise en service",

@@ -238,6 +238,17 @@ export function ArchiveIcon(props: IconProps) {
   )
 }
 
+export function UnarchiveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="4.5" rx="1.2" />
+      <path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5" />
+      <path d="M12 17.5v-6" />
+      <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
+    </Icon>
+  )
+}
+
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
