@@ -1,6 +1,6 @@
 from datetime import date as Date
 from datetime import datetime, time
-from typing import Annotated
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
@@ -10,7 +10,14 @@ from src.database import get_db
 from src.models.booking import Booking, BookingStatus
 from src.models.room import RoomType
 from src.models.user import Role, User
-from src.services import approval_service, booking_list_service, booking_service, campus_clock, series_service
+from src.services import (
+    approval_service,
+    booking_list_service,
+    booking_service,
+    campus_clock,
+    conflict_service,
+    series_service,
+)
 from src.services.booking_list_service import BookingFilters
 from src.services.booking_service import BOOKING_ROLES, BookingChanges, CancelRules
 
@@ -202,6 +209,76 @@ def approve_booking(booking_id: int, request: Request, manager: Manager, db: Db)
 def reject_booking(booking_id: int, body: RejectIn, request: Request, manager: Manager, db: Db) -> PendingBookingOut:
     booking = approval_service.reject(db, manager, booking_id, body.reason, client_ip(request))
     return pending_out(booking, booking_service.cancel_rules(db, manager))
+
+class SlotOut(BaseModel):
+    date: Date
+    start: time
+    end: time
+
+
+class OccupiedSlotOut(SlotOut):
+    kind: Literal["reservation", "blocage"]
+    status: BookingStatus | None
+    reason: str | None
+    holder: HolderOut | None
+    mine: bool
+
+
+class ConflictOut(BaseModel):
+    conflict: bool
+    occupied: list[OccupiedSlotOut]
+    rooms: list[BookingRoomOut]
+    slots: list[SlotOut]
+
+
+def slot_fields(start_at: datetime, end_at: datetime) -> dict:
+    start, end = campus_clock.local(start_at), campus_clock.local(end_at)
+    return {"date": start.date(), "start": start.time(), "end": end.time()}
+
+
+@router.get("/conflict", response_model=ConflictOut)
+def booking_conflict(
+    user: Booker,
+    db: Db,
+    room_id: int,
+    date: Annotated[Date, Query(description="Jour, AAAA-MM-JJ")],
+    start: Annotated[time, Query(description="Début, HH:MM")],
+    end: Annotated[time, Query(description="Fin, HH:MM")],
+    participants: Annotated[int, Query(ge=1, le=1000)] = 1,
+    exclude: Annotated[int | None, Query(description="Réservation en cours de modification")] = None,
+) -> ConflictOut:
+    result = conflict_service.analyse(db, user, room_id, date, start, end, participants, exclude)
+    occupied = [
+        OccupiedSlotOut(
+            **slot_fields(booking.start_at, booking.end_at),
+            kind="reservation",
+            status=booking.status,
+            reason=None,
+            holder=HolderOut.model_validate(booking.holder)
+            if conflict_service.can_see_holder(user, booking)
+            else None,
+            mine=booking.holder_id == user.id,
+        )
+        for booking in result.bookings
+    ]
+    occupied += [
+        OccupiedSlotOut(
+            **slot_fields(blocking.start_at, blocking.end_at),
+            kind="blocage",
+            status=None,
+            reason=blocking.reason,
+            holder=None,
+            mine=False,
+        )
+        for blocking in result.blockings
+    ]
+    return ConflictOut(
+        conflict=result.exists,
+        occupied=occupied,
+        rooms=[BookingRoomOut.model_validate(room) for room in result.rooms],
+        slots=[SlotOut(**slot_fields(*slot)) for slot in result.slots],
+    )
+
 
 class SeriesIn(BookingCreate):
     until: Date = Field(description="Dernière date possible d'une séance, au plus la fin du semestre")
