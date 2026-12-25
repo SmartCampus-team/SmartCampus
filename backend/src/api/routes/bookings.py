@@ -1,7 +1,7 @@
 from datetime import date as Date
 from datetime import datetime, time
 from typing import Annotated
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 from src.api.deps import require_roles
@@ -10,7 +10,8 @@ from src.database import get_db
 from src.models.booking import Booking, BookingStatus
 from src.models.room import RoomType
 from src.models.user import Role, User
-from src.services import approval_service, booking_service, campus_clock, series_service
+from src.services import approval_service, booking_list_service, booking_service, campus_clock, series_service
+from src.services.booking_list_service import BookingFilters
 from src.services.booking_service import BOOKING_ROLES, BookingChanges, CancelRules
 
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
@@ -153,6 +154,39 @@ class RejectIn(BaseModel):
 
 def pending_out(booking: Booking, rules: CancelRules) -> PendingBookingOut:
     return PendingBookingOut(**booking_out(booking, rules).model_dump(), holder=HolderOut.model_validate(booking.holder))
+
+class BookingPageOut(BaseModel):
+    items: list[PendingBookingOut]
+    total: int
+    page: int
+    page_size: int
+
+
+def booking_filters(
+    date_from: Annotated[Date | None, Query(description="Réservations de ce jour ou après")] = None,
+    date_to: Annotated[Date | None, Query(description="Réservations de ce jour ou avant")] = None,
+    room_id: int | None = None,
+    holder: Annotated[str | None, Query(max_length=120, description="Nom ou e-mail du titulaire")] = None,
+    booking_status: Annotated[list[BookingStatus] | None, Query(alias="status")] = None,
+) -> BookingFilters:
+    return BookingFilters(
+        date_from=date_from, date_to=date_to, room_id=room_id, holder=holder, statuses=booking_status or []
+    )
+
+
+@router.get("", response_model=BookingPageOut)
+def all_bookings(
+    manager: Manager,
+    db: Db,
+    filters: Annotated[BookingFilters, Depends(booking_filters)],
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> BookingPageOut:
+    result = booking_list_service.search(db, filters, page, page_size)
+    rules = booking_service.cancel_rules(db, manager)
+    items = [pending_out(booking, rules) for booking in result.items]
+    return BookingPageOut(items=items, total=result.total, page=page, page_size=page_size)
+
 
 @router.get("/pending", response_model=list[PendingBookingOut])
 def pending_bookings(manager: Manager, db: Db) -> list[PendingBookingOut]:
