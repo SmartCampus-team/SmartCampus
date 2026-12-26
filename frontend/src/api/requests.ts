@@ -161,6 +161,19 @@ export function takeRequest(session: Session, id: number): Promise<RequestDetail
 }
 
 
+export function fetchRequestAgents(session: Session): Promise<RequestStudent[]> {
+  return apiJson<RequestStudent[]>(session, '/api/requests/agents')
+}
+
+export function reassignRequest(
+  session: Session,
+  id: number,
+  agentId: number,
+  comment: string,
+): Promise<RequestDetail> {
+  return apiJson<RequestDetail>(session, `/api/requests/${id}/reassign`, 'POST', { agent_id: agentId, comment })
+}
+
 export function acceptRequest(session: Session, id: number, comment: string): Promise<RequestDetail> {
   return apiJson<RequestDetail>(session, `/api/requests/${id}/accept`, 'POST', { comment })
 }

@@ -65,6 +65,7 @@ ACTION_LABELS = {
     "BOOKING_SERIES_CANCELLED": "Série hebdomadaire annulée",
     "REQUEST_ACCEPTED": "Demande administrative acceptée",
     "REQUEST_REFUSED": "Demande administrative refusée",
+    "REQUEST_REASSIGNED": "Demande administrative réassignée",
     "INCIDENT_REPORTED": "Incident signalé",
     "INCIDENT_TAKEN": "Incident pris en charge",
     "INCIDENT_ROOM_CLOSED": "Salle mise hors service depuis un incident",

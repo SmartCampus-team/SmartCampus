@@ -19,6 +19,7 @@ DEMO_ACCOUNTS = [
     ("enseignant", "Enseignant Démo", Role.ENSEIGNANT, True),
     ("gestionnaire", "Gestionnaire Démo", Role.GESTIONNAIRE, True),
     ("scolarite", "Agent Scolarité Démo", Role.SCOLARITE, True),
+    ("scolarite2", "Agente Scolarité Démo 2", Role.SCOLARITE, True),
     ("admin", "Administrateur Démo", Role.ADMINISTRATEUR, True),
     ("desactive", "Compte Désactivé Démo", Role.ETUDIANT, False),
     ("etudiant2", "Étudiante Démo 2", Role.ETUDIANT, True),  

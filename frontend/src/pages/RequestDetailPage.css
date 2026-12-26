@@ -163,3 +163,11 @@
   font-size: 0.9rem;
   color: var(--sc-muted);
 }
+
+.reassign-comment {
+  margin-top: 1rem;
+}
+
+.request-reassign {
+  margin-top: 0.75rem;
+}
