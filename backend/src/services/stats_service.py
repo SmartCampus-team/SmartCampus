@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import date, time, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from src.config import settings
@@ -16,7 +16,7 @@ from src.services.common import ServiceError
 OCCUPIED = (BookingStatus.CONFIRMEE, BookingStatus.TERMINEE)
 OPEN_DAYS_PER_WEEK = 6
 MAX_WEEKS = 26
-NO_SHOW_UNAVAILABLE = "Le check-in (SC-10) n'est pas encore livré : l'indicateur s'affichera ensuite."
+NO_SHOW_EMPTY = "Aucune réservation commencée sur la période."
 UNKNOWN_BUILDING = "Bâtiment inconnu : « {building} »."
 
 
@@ -48,6 +48,8 @@ class Occupation:
     rooms: list[RoomOccupation] 
     buildings: list[str]  
     building: str | None
+    started: int
+    no_shows: int
 
 
 def occupation(db: Session, start: date | None = None, weeks: int = 4, building: str | None = None) -> Occupation:
@@ -81,8 +83,24 @@ def occupation(db: Session, start: date | None = None, weeks: int = 4, building:
         item.weeks[week_list.index(monday_of_week)] = round(float(booked), 2)
         item.bookings += count
 
+    presence = select(func.count(), func.count().filter(Booking.status == BookingStatus.NON_HONOREE)).where(
+        Booking.status.in_((*OCCUPIED, BookingStatus.NON_HONOREE)),
+        Booking.room_id.in_(list(rooms)),
+        Booking.start_at >= campus_clock.at(first, time(0)),
+        Booking.start_at < campus_clock.at(first + timedelta(weeks=weeks), time(0)),
+        or_(Booking.status != BookingStatus.CONFIRMEE, Booking.checked_in_at.is_not(None)),
+    )
+    started, no_shows = db.execute(presence).one()
+
     ranked = sorted(rooms.values(), key=lambda item: (-item.booked_hours, item.room.building, item.room.code))
-    return Occupation(weeks=week_list, rooms=ranked, buildings=all_buildings, building=building)
+    return Occupation(
+        weeks=week_list,
+        rooms=ranked,
+        buildings=all_buildings,
+        building=building,
+        started=started,
+        no_shows=no_shows,
+    )
 
 
 

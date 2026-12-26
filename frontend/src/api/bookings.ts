@@ -40,6 +40,9 @@ export interface Booking {
   cancel_reason: string | null
  
   can_edit: boolean
+  can_check_in: boolean
+  check_in_until: string | null
+  checked_in_at: string | null
  
   approval_reason: string | null
   decision_reason: string | null
@@ -94,6 +97,10 @@ export function cancelBooking(session: Session, id: number, reason?: string): Pr
   return apiJson<Booking>(session, `/api/bookings/${id}/cancel`, 'POST', reason ? { reason } : undefined)
 }
 
+
+export function checkInBooking(session: Session, id: number): Promise<Booking> {
+  return apiJson<Booking>(session, `/api/bookings/${id}/check-in`, 'POST')
+}
 
 export function updateBooking(session: Session, id: number, changes: Partial<BookingInput>): Promise<Booking> {
   return apiJson<Booking>(session, `/api/bookings/${id}`, 'PATCH', changes)

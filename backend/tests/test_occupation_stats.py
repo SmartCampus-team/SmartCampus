@@ -64,11 +64,13 @@ def test_rate_is_booked_hours_over_72_hours_per_room_and_week(client, db, manage
     assert body["buildings"][0]["rate"] == round(18 / (72 * 4 * 2), 4)
 
 
-def test_no_show_rate_waits_for_the_check_in(client, manager):
+def test_no_show_rate_without_any_started_booking(client, manager):
     assert client.get(URL, headers=manager).json()["no_show"] == {
         "available": False,
         "rate": None,
-        "message": "Le check-in (SC-10) n'est pas encore livré : l'indicateur s'affichera ensuite.",
+        "message": "Aucune réservation commencée sur la période.",
+        "no_shows": 0,
+        "started": 0,
     }
 
 

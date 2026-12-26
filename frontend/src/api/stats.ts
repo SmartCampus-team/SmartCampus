@@ -43,7 +43,13 @@ export interface Occupation {
   rooms: RoomOccupation[] 
   building: string | null
   building_options: string[]
-  no_show: { available: boolean; rate: number | null; message: string | null }
+  no_show: {
+    available: boolean
+    rate: number | null
+    message: string | null
+    no_shows: number
+    started: number
+  }
 }
 
 export interface OccupationFilters {

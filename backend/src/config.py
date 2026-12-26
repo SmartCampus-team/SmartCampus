@@ -40,5 +40,9 @@ class Settings(BaseSettings):
     reminder_minutes: int = 60
     approval_deadline_hours: int = 24
 
+    no_show_limit: int = 3
+    no_show_window_days: int = 30
+    suspension_days: int = 7
+
 
 settings = Settings()

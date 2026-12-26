@@ -192,7 +192,11 @@ export default function OccupationPage({ session, location }: { session: Session
                   ? formatPercent(data.no_show.rate)
                   : 'Non disponible'
               }
-              hint={data.no_show.available ? undefined : (data.no_show.message ?? undefined)}
+              hint={
+                data.no_show.available
+                  ? `${data.no_show.no_shows} non honorée${data.no_show.no_shows > 1 ? 's' : ''} sur ${data.no_show.started} réservation${data.no_show.started > 1 ? 's' : ''} commencée${data.no_show.started > 1 ? 's' : ''}`
+                  : (data.no_show.message ?? undefined)
+              }
               muted={!data.no_show.available}
             />
           </div>

@@ -202,6 +202,7 @@
   margin: 0 0 1.25rem;
 }
 
+.booking-check-in,
 .booking-edit,
 .booking-cancel {
   min-height: 2.25rem;
@@ -213,6 +214,7 @@
   color: #b42318;
 }
 
+.booking-check-in svg,
 .booking-edit svg,
 .booking-cancel svg {
   width: 16px;

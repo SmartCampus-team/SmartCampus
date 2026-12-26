@@ -144,7 +144,11 @@ def test_undecided_request_is_refused_24_h_before(db, room, make_user):
     late = make_booking_at(db, room, holder, now + timedelta(hours=20), now + timedelta(hours=21), BookingStatus.EN_ATTENTE)
     early = make_booking_at(db, room, holder, now + timedelta(hours=30), now + timedelta(hours=31), BookingStatus.EN_ATTENTE)
     confirmed = make_booking_at(db, room, holder, now + timedelta(hours=10), now + timedelta(hours=11))
-    assert jobs.run(db) == {"demandes refusées sans décision": 1, "rappels envoyés": 0}
+    assert jobs.run(db) == {
+        "demandes refusées sans décision": 1,
+        "salles libérées sans présence": 0,
+        "rappels envoyés": 0,
+    }
     db.expire_all()
     stored = db.get(Booking, late.id)
     assert (stored.status, stored.decision_reason) == (BookingStatus.REFUSEE, AUTO_REFUSAL.format(hours=24))
