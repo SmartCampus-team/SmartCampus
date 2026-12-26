@@ -45,7 +45,7 @@ export const ROOM_STATUS_LABELS: Record<RoomStatus, string> = {
 export const ROOM_TYPES = Object.keys(ROOM_TYPE_LABELS) as RoomType[]
 
 export interface RoomFilters {
-  q?: string 
+  q?: string // code ou bâtiment
   building?: string
   room_type?: RoomType | ''
   min_capacity?: number | null
@@ -58,6 +58,18 @@ export function fetchRooms(
 ): Promise<Room[]> {
   const { includeArchived, ...filters } = options
   return apiJson<Room[]>(session, withQuery('/api/rooms', { ...filters, include_archived: includeArchived }))
+}
+
+export interface RoomQr {
+  room_id: number
+  code: string
+  building: string
+  url: string
+  svg: string
+}
+
+export function fetchRoomQrCodes(session: Session): Promise<RoomQr[]> {
+  return apiJson<RoomQr[]>(session, '/api/rooms/qr-codes')
 }
 
 export function createRoom(session: Session, input: RoomInput): Promise<Room> {

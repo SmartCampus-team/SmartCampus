@@ -22,6 +22,7 @@ import ProfilePage from './pages/ProfilePage'
 import ReportIncidentPage, { REPORT_INCIDENT_PATH } from './pages/ReportIncidentPage'
 import RequestDetailPage from './pages/RequestDetailPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import RoomQrCodesPage, { QR_CODES_PATH } from './pages/RoomQrCodesPage'
 import RoomPlanningPage from './pages/RoomPlanningPage'
 import RoomsPage from './pages/RoomsPage'
 import SettingsPage, { SETTINGS_PATH } from './pages/SettingsPage'
@@ -85,6 +86,10 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
   if (path === '/gestion/salles') {
     if (session.user.role !== 'gestionnaire') return <Forbidden />
     return <ManageRoomsPage session={session} />
+  }
+  if (path === QR_CODES_PATH) {
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <RoomQrCodesPage session={session} location={location} />
   }
   if (path === ALL_BOOKINGS_PATH) {
     if (session.user.role !== 'gestionnaire') return <Forbidden />
