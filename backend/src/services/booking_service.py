@@ -42,6 +42,8 @@ TOO_LATE = "Annulation impossible moins de {hours} h avant le début : contactez
 NOT_EDITABLE = "Seule une réservation en attente ou confirmée peut être modifiée."
 EDIT_STARTED = "Cette réservation a déjà commencé : elle ne peut plus être modifiée."
 
+SUSPENDED = "Droit de réserver suspendu jusqu'au {until:%d/%m/%Y à %H:%M} : trop de réservations non honorées."
+
 EXCLUSION_VIOLATION = "23P01"
 
 WHO = {Role.ETUDIANT: "un étudiant", Role.ENSEIGNANT: "un enseignant"}
@@ -63,6 +65,12 @@ def max_minutes(role: Role) -> int:
 def describe(booking: Booking) -> str:
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     return f"{booking.room.code} {start:%d/%m/%Y %H:%M}–{end:%H:%M}"
+
+
+def check_not_suspended(user: User, now: datetime | None = None) -> None:
+    until = user.booking_suspended_until
+    if until is not None and until > (now or campus_clock.now()):
+        raise ServiceError(403, SUSPENDED.format(until=campus_clock.local(until)))
 
 
 def check_slot(user: User, day: date, start: time, end: time, now: datetime | None = None) -> tuple[datetime, datetime]:
@@ -169,6 +177,7 @@ def create_booking(
     participants: int,
     ip: str | None,
 ) -> Booking:
+    check_not_suspended(user)
     start_at, end_at = check_slot(user, day, start, end)
     quota_service.check_horizon(db, user, start_at)
     exceeded = quota_service.quota_exceeded(db, user, start_at, end_at)
@@ -202,7 +211,8 @@ def create_booking(
 class CancelRules:
 
     user: User
-    notice: timedelta  
+    notice: timedelta
+    checkin_delay: timedelta
     now: datetime
 
     def refusal(self, booking: Booking) -> ServiceError | None:
@@ -223,7 +233,13 @@ class CancelRules:
 
 def cancel_rules(db: Session, user: User, now: datetime | None = None) -> CancelRules:
     hours = setting_service.get_int(db, SettingKey.CANCELLATION_NOTICE_HOURS)
-    return CancelRules(user=user, notice=timedelta(hours=hours), now=now or campus_clock.now())
+    minutes = setting_service.get_int(db, SettingKey.CHECKIN_DELAY_MINUTES)
+    return CancelRules(
+        user=user,
+        notice=timedelta(hours=hours),
+        checkin_delay=timedelta(minutes=minutes),
+        now=now or campus_clock.now(),
+    )
 
 
 def get_booking(db: Session, user: User, booking_id: int) -> Booking:

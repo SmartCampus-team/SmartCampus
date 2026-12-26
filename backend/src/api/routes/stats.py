@@ -48,6 +48,8 @@ class NoShowOut(BaseModel):
     available: bool
     rate: float | None
     message: str | None
+    no_shows: int
+    started: int
 
 class OccupationOut(BaseModel):
     period_start: Date  
@@ -116,7 +118,13 @@ def occupation_out(result: Occupation) -> OccupationOut:
         rooms=rooms,
         building=result.building,
         building_options=result.buildings,
-        no_show=NoShowOut(available=False, rate=None, message=stats_service.NO_SHOW_UNAVAILABLE),
+        no_show=NoShowOut(
+            available=result.started > 0,
+            rate=rate(result.no_shows, result.started) if result.started else None,
+            message=None if result.started else stats_service.NO_SHOW_EMPTY,
+            no_shows=result.no_shows,
+            started=result.started,
+        ),
     )
 
 @router.get("/occupation", response_model=OccupationOut)

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from src.config import settings
 from src.database import SessionLocal
 from src.models.booking import Booking, BookingStatus
-from src.services import approval_service, booking_notices, campus_clock
+from src.services import approval_service, booking_notices, campus_clock, checkin_service
 
 
 def send_reminders(db: Session, now: datetime | None = None) -> int:
@@ -33,6 +33,7 @@ def send_reminders(db: Session, now: datetime | None = None) -> int:
 def run(db: Session, now: datetime | None = None) -> dict[str, int]:
     return {
         "demandes refusées sans décision": approval_service.refuse_undecided(db, now),
+        "salles libérées sans présence": checkin_service.release_no_shows(db, now),
         "rappels envoyés": send_reminders(db, now),
     }
 

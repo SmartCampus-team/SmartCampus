@@ -1,5 +1,7 @@
+from datetime import datetime
 from sqlalchemy.orm import Session
 from urllib.parse import urlencode
+from src.config import settings
 from src.models.booking import Booking, BookingStatus
 from src.services import campus_clock, notification_service
 
@@ -15,6 +17,7 @@ STATUS_LABELS = {
 }
 
 MY_BOOKINGS = "/reservations"
+MY_PAST_BOOKINGS = "/reservations?onglet=passees"
 MY_CANCELLED_BOOKINGS = "/reservations?onglet=annulees"
 
 
@@ -58,8 +61,27 @@ def reminder(db: Session, booking: Booking, minutes: int) -> None:
     title = f"Rappel : votre réservation en salle {booking.room.code} commence dans {minutes} min"
     if minutes == 60:
         title = f"Rappel : votre réservation en salle {booking.room.code} commence dans 1 h"
-    body = f"Votre réservation commence bientôt.\n\n{details(booking)}"
+    body = (
+        f"Votre réservation commence bientôt.\n\n{details(booking)}\n\n"
+        "Dès le début, confirmez votre présence dans « Mes réservations » ou en scannant le QR code de la salle ; "
+        "sinon la salle est libérée."
+    )
     notification_service.notify(db, booking.holder, "booking_reminder", title, body, MY_BOOKINGS)
+
+
+def no_show(db: Session, booking: Booking, count: int, suspended_until: datetime | None) -> None:
+    title = f"Réservation non honorée : salle {booking.room.code}"
+    body = (
+        "Votre présence n'a pas été confirmée à temps : la salle est libérée pour les autres.\n\n"
+        f"{details(booking)}\n\nNon-présentations sur les {settings.no_show_window_days} derniers jours : {count}."
+    )
+    if suspended_until is not None:
+        title = f"Droit de réserver suspendu jusqu'au {campus_clock.local(suspended_until):%d/%m/%Y}"
+        body += (
+            f"\nVotre droit de réserver est suspendu jusqu'au "
+            f"{campus_clock.local(suspended_until):%d/%m/%Y à %H:%M}. Vos réservations déjà faites restent valables."
+        )
+    notification_service.notify(db, booking.holder, "booking_no_show", title, body, MY_PAST_BOOKINGS)
 
 
 def search_link(booking: Booking) -> str:

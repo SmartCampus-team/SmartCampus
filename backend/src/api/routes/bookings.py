@@ -15,6 +15,7 @@ from src.services import (
     booking_list_service,
     booking_service,
     campus_clock,
+    checkin_service,
     conflict_service,
     series_service,
 )
@@ -71,6 +72,9 @@ class BookingOut(BaseModel):
     cancelled_at: datetime | None
     cancel_reason: str | None
     can_edit: bool
+    can_check_in: bool
+    check_in_until: time | None
+    checked_in_at: datetime | None
     approval_reason: str | None
     decision_reason: str | None
     decided_at: datetime | None
@@ -82,6 +86,9 @@ class BookingCancel(BaseModel):
 def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     refusal = rules.refusal(booking)
+    mine = booking.holder_id == rules.user.id
+    expected = mine and booking.status == BookingStatus.CONFIRMEE and booking.checked_in_at is None
+    until = campus_clock.local(checkin_service.deadline(booking, rules.checkin_delay)).time() if expected else None
     return BookingOut(
         id=booking.id,
         room=BookingRoomOut.model_validate(booking.room),
@@ -97,6 +104,9 @@ def booking_out(booking: Booking, rules: CancelRules) -> BookingOut:
         cancelled_at=booking.cancelled_at,
         cancel_reason=booking.cancel_reason,
         can_edit=booking_service.can_edit(booking, rules.user, rules.now),
+        can_check_in=mine and checkin_service.refusal(booking, rules.checkin_delay, rules.now) is None,
+        check_in_until=until,
+        checked_in_at=booking.checked_in_at,
         approval_reason=booking.approval_reason,
         decision_reason=booking.decision_reason,
         decided_at=booking.decided_at,
@@ -131,6 +141,11 @@ def cancel_booking(
 ) -> BookingOut:
     reason = body.reason if body else None
     booking = booking_service.cancel_booking(db, user, booking_id, reason, client_ip(request))
+    return booking_out(booking, booking_service.cancel_rules(db, user))
+
+@router.post("/{booking_id}/check-in", response_model=BookingOut)
+def check_in(booking_id: int, request: Request, user: Booker, db: Db) -> BookingOut:
+    booking = checkin_service.check_in(db, user, booking_id, client_ip(request))
     return booking_out(booking, booking_service.cancel_rules(db, user))
 
 @router.patch("/{booking_id}", response_model=BookingOut)
