@@ -112,7 +112,7 @@ class OutOfService:
     cancelled: list[Booking]  
 
 
-def set_out_of_service(
+def close_room(
     db: Session, room_id: int, reason: str, actor: User, ip: str | None, now: datetime | None = None
 ) -> OutOfService:
     now = now or campus_clock.now()
@@ -139,8 +139,15 @@ def set_out_of_service(
     plural = "s" if len(cancelled) > 1 else ""
     target = f"{room.code} : {reason} ; {len(cancelled)} réservation{plural} annulée{plural}"
     audit_service.record(db, "ROOM_OUT_OF_SERVICE", actor=actor, target=target[:255], ip=ip)
-    db.commit()
     return OutOfService(room=room, cancelled=cancelled)
+
+
+def set_out_of_service(
+    db: Session, room_id: int, reason: str, actor: User, ip: str | None, now: datetime | None = None
+) -> OutOfService:
+    result = close_room(db, room_id, reason, actor, ip, now)
+    db.commit()
+    return result
 
 
 def set_back_in_service(db: Session, room_id: int, actor: User, ip: str | None) -> Room:
