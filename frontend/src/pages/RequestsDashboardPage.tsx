@@ -14,11 +14,13 @@ import {
 import { fetchRequestStats, type RequestStats, type RequestStatsFilters } from '../api/stats'
 import type { Session } from '../auth/session'
 import { ChartCard, formatNumber, RankedBars } from '../components/Charts'
+import LateBadge from '../components/LateBadge'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import StatTile from '../components/StatTile'
 import { SearchIcon } from '../components/icons'
 import { isValidIsoDate } from '../dates'
 import { Link, navigate, withQuery, type Location } from '../router'
+import { LATE_REQUESTS_PATH } from './AllRequestsPage'
 import { requestPath } from './RequestDetailPage'
 import './RequestsDashboardPage.css'
 
@@ -219,6 +221,11 @@ export default function RequestsDashboardPage({ session, location }: { session: 
             />
             <StatTile label="En attente" value={formatCount(count('en_attente'))} hint="pas encore prises en charge" />
             <StatTile
+              label="En retard"
+              value={formatCount(stats.late)}
+              hint={`en attente depuis plus de ${stats.late_days} jour${stats.late_days > 1 ? 's' : ''} ouvré${stats.late_days > 1 ? 's' : ''}`}
+            />
+            <StatTile
               label="En cours"
               value={formatCount(count('en_cours') + count('infos_demandees'))}
               hint={`dont ${count('infos_demandees')} en attente de compléments`}
@@ -238,6 +245,13 @@ export default function RequestsDashboardPage({ session, location }: { session: 
               muted={stats.average_processing_days === null}
             />
           </div>
+
+          {stats.late > 0 && (
+            <p className="notice notice-error dashboard-late">
+              {stats.late} demande{stats.late > 1 ? 's' : ''} en retard.{' '}
+              <Link to={LATE_REQUESTS_PATH}>Traiter les demandes en retard</Link>
+            </p>
+          )}
 
           <div className="chart-grid">
             <ChartCard title="Demandes par statut" note="Dans l'ordre du traitement.">
@@ -282,7 +296,7 @@ export default function RequestsDashboardPage({ session, location }: { session: 
                           <span className="cell-muted dashboard-email">{request.student.email}</span>
                         </td>
                         <td>
-                          <RequestStatusBadge status={request.status} />
+                          <RequestStatusBadge status={request.status} /> {request.late && <LateBadge />}
                         </td>
                         <td className="col-optional">{formatDateTime(request.created_at)}</td>
                       </tr>

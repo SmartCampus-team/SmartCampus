@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from src.api.deps import require_roles
-from src.api.routes.requests import RequestListItemOut
+from src.api.routes.requests import RequestListItemOut, list_item
 from src.database import get_db
 from src.models.admin_request import RequestStatus, RequestType
 from src.models.room import RoomType
@@ -151,7 +151,9 @@ class RequestStatsOut(BaseModel):
     by_type: list[TypeCountOut] 
     decided: int 
     average_processing_days: float | None  
-    recent: list[RequestListItemOut]  
+    recent: list[RequestListItemOut]
+    late: int
+    late_days: int
 
 @router.get("/requests", response_model=RequestStatsOut)
 def request_stats(
@@ -172,5 +174,7 @@ def request_stats(
         by_type=[TypeCountOut(request_type=request_type, count=count) for request_type, count in by_type],
         decided=result.decided,
         average_processing_days=result.average_days,
-        recent=[RequestListItemOut.model_validate(item) for item in result.recent],
+        recent=[list_item(item, result.late_before) for item in result.recent],
+        late=result.late,
+        late_days=result.late_days,
     )

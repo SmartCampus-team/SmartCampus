@@ -13,7 +13,7 @@ from src.api.deps import require_roles
 from src.database import get_db
 from src.models.admin_request import AdminRequest, RequestStatus, RequestType
 from src.models.user import Role, User
-from src.services import attachment_service, request_service, request_workflow
+from src.services import attachment_service, late_request_service, request_service, request_workflow
 from src.services.request_service import RequestFilters
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
@@ -69,6 +69,15 @@ class RequestSummaryOut(BaseModel):
 
 class RequestListItemOut(RequestSummaryOut):
     student: RequestStudentOut
+    late: bool
+
+
+def list_item(request: AdminRequest, late_before: datetime) -> RequestListItemOut:
+    return RequestListItemOut(
+        **RequestSummaryOut.model_validate(request).model_dump(),
+        student=RequestStudentOut.model_validate(request.student),
+        late=late_request_service.is_late(request, late_before),
+    )
 
 
 class RequestPageOut(BaseModel):
@@ -87,15 +96,22 @@ def all_requests(
     request_type: Annotated[RequestType | None, Query(alias="type")] = None,
     date_from: Annotated[Date | None, Query(description="Déposée ce jour ou après")] = None,
     date_to: Annotated[Date | None, Query(description="Déposée ce jour ou avant")] = None,
+    late: Annotated[bool, Query(description="Seulement les demandes en retard")] = False,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> RequestPageOut:
    
+    late_before = late_request_service.late_before(db)
     filters = RequestFilters(
-        query=q, status=request_status, request_type=request_type, date_from=date_from, date_to=date_to
+        query=q,
+        status=request_status,
+        request_type=request_type,
+        date_from=date_from,
+        date_to=date_to,
+        late_before=late_before if late else None,
     )
     result = request_service.list_all(db, filters, page, page_size)
-    items = [RequestListItemOut.model_validate(item) for item in result.items]
+    items = [list_item(item, late_before) for item in result.items]
     return RequestPageOut(items=items, total=result.total, page=page, page_size=page_size)
 
 

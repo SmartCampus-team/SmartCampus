@@ -74,6 +74,8 @@ export interface RequestStats {
   decided: number
   average_processing_days: number | null 
   recent: RequestListItem[]
+  late: number
+  late_days: number
 }
 
 export interface RequestStatsFilters {

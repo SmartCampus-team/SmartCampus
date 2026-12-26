@@ -131,6 +131,7 @@ export function fetchRequest(session: Session, id: number): Promise<RequestDetai
 
 export interface RequestListItem extends RequestSummary {
   student: RequestStudent
+  late: boolean
 }
 
 export interface RequestPage {
@@ -143,6 +144,7 @@ export interface RequestPage {
 export interface AllRequestsFilters extends RequestFilters {
   date_from?: string 
   date_to?: string
+  late?: boolean
   page?: number
 }
 

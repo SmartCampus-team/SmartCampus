@@ -16,6 +16,7 @@ import {
   type RequestType,
 } from '../api/requests'
 import type { Session } from '../auth/session'
+import LateBadge from '../components/LateBadge'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import { ChevronLeftIcon, ChevronRightIcon, FileIcon, SearchIcon } from '../components/icons'
 import { isValidIsoDate } from '../dates'
@@ -35,10 +36,12 @@ interface Filters {
   type: RequestType | ''
   from: string
   to: string
+  late: boolean
 }
 
 export const ALL_REQUESTS_PATH = '/scolarite/demandes'
 export const PENDING_REQUESTS_PATH = '/scolarite/demandes/en-attente'
+export const LATE_REQUESTS_PATH = `${PENDING_REQUESTS_PATH}?retard=oui`
 
 function filtersFromQuery(query: URLSearchParams): Filters {
   const status = query.get('statut')
@@ -51,6 +54,7 @@ function filtersFromQuery(query: URLSearchParams): Filters {
     type: REQUEST_TYPES.includes(type as RequestType) ? (type as RequestType) : '',
     from: isValidIsoDate(from) ? from : '',
     to: isValidIsoDate(to) ? to : '',
+    late: query.get('retard') === 'oui',
   }
 }
 
@@ -61,6 +65,7 @@ function listPath(base: string, filters: Filters, page = 1): string {
     type: filters.type,
     du: filters.from,
     au: filters.to,
+    retard: filters.late ? 'oui' : undefined,
     page: page > 1 ? page : undefined,
   })
 }
@@ -83,6 +88,7 @@ export default function AllRequestsPage({ session, location, pending }: Props) {
       type: applied.type,
       date_from: applied.from,
       date_to: applied.to,
+      late: applied.late,
       page,
     })
       .then((data) => {
@@ -102,7 +108,7 @@ export default function AllRequestsPage({ session, location, pending }: Props) {
   }
 
   const pages = result ? Math.max(1, Math.ceil(result.total / REQUESTS_PAGE_SIZE)) : 1
-  const filtered = Object.values(applied).some((value) => value !== '')
+  const filtered = Object.values(applied).some((value) => value !== '' && value !== false)
   const here = listPath(base, applied, page)
 
   return (
@@ -193,6 +199,14 @@ export default function AllRequestsPage({ session, location, pending }: Props) {
             onChange={(event) => setForm({ ...form, to: event.target.value })}
           />
         </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.late}
+            onChange={(event) => setForm({ ...form, late: event.target.checked })}
+          />
+          En retard seulement
+        </label>
         <div className="requests-filters-actions">
           <button type="submit" className="button-primary">
             <SearchIcon />
@@ -256,7 +270,7 @@ export default function AllRequestsPage({ session, location, pending }: Props) {
                     </td>
                     <td>{REQUEST_TYPE_LABELS[item.request_type]}</td>
                     <td>
-                      <RequestStatusBadge status={item.status} />
+                      <RequestStatusBadge status={item.status} /> {item.late && <LateBadge />}
                     </td>
                     <td>{formatDate(item.created_at)}</td>
                     <td>{formatDateTime(item.updated_at)}</td>
