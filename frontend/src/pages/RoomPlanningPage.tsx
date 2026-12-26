@@ -36,6 +36,7 @@ import BlockingDialog, { formatMoment } from './BlockingDialog'
 import BookingDialog, { type BookingDraft } from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
 import { REPORT_INCIDENT_PATH } from './ReportIncidentPage'
+import JoinWaitlistDialog from './JoinWaitlistDialog'
 import RoomServiceDialog from './RoomServiceDialog'
 import StatusPage from './StatusPage'
 import './RoomPlanningPage.css'
@@ -125,6 +126,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const isManager = session.user.role === 'gestionnaire'
   const [blockingOpen, setBlockingOpen] = useState(false)
   const [serviceOpen, setServiceOpen] = useState(false) // mise hors service (SC-53)
+  const [waitingFor, setWaitingFor] = useState<PlanningEntry | null>(null)
 
   useEffect(() => {
     let active = true
@@ -172,6 +174,17 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     return (
       isManager &&
       entry.kind === 'reservation' &&
+      (entry.status === 'confirmee' || entry.status === 'en_attente') &&
+      `${entry.day}T${shortTime(entry.end)}` > now
+    )
+  }
+
+  function canWait(entry: PlanningEntry, now: string): boolean {
+    return (
+      bookable &&
+      (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') &&
+      entry.kind === 'reservation' &&
+      !entry.mine &&
       (entry.status === 'confirmee' || entry.status === 'en_attente') &&
       `${entry.day}T${shortTime(entry.end)}` > now
     )
@@ -412,6 +425,10 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           <p className="planning-hint">Cliquez sur une réservation pour l'annuler.</p>
         )}
 
+        {planning && planning.entries.some((entry) => canWait(entry, nowKey())) && (
+          <p className="planning-hint">Cliquez sur un créneau réservé pour vous inscrire en liste d'attente.</p>
+        )}
+
         {view === 'day' && !isOpenDay(date) && (
           <p className="notice notice-info" role="status">
             Le campus est fermé le dimanche.
@@ -492,6 +509,24 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
                     </button>
                   )
                 }
+                if (canWait(entry, nowKey())) {
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`${entryClass(entry)} planning-entry-button`}
+                      style={style}
+                      title={`${entryText(entry)} — cliquer pour s'inscrire en liste d'attente`}
+                      onClick={() => {
+                        setCancelMessage(null)
+                        setWaitingFor(entry)
+                      }}
+                    >
+                      {content}
+                      <span className="visually-hidden"> (s'inscrire en liste d'attente)</span>
+                    </button>
+                  )
+                }
                 return (
                   <div key={key} className={entryClass(entry)} style={style} title={entryText(entry)}>
                     {content}
@@ -536,6 +571,19 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           askReason
           onClose={() => setCancelling(null)}
           onCancelled={handleCancelled}
+        />
+      )}
+
+      {waitingFor && room && (
+        <JoinWaitlistDialog
+          session={session}
+          room={room}
+          entry={waitingFor}
+          onClose={() => setWaitingFor(null)}
+          onJoined={(message) => {
+            setWaitingFor(null)
+            setCancelMessage(message)
+          }}
         />
       )}
 

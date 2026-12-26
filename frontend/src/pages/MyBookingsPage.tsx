@@ -27,6 +27,7 @@ import Dialog from '../components/Dialog'
 import BookingDialog from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
 import { planningPath } from './RoomPlanningPage'
+import WaitlistPanel from './WaitlistPanel'
 import './MyBookingsPage.css'
 
 interface Props {
@@ -326,6 +327,8 @@ export default function MyBookingsPage({ session, location }: Props) {
           </ul>
         )}
       </section>
+
+      {tab === 'upcoming' && <WaitlistPanel session={session} />}
 
       {editing && (
         <BookingDialog session={session} booking={editing} onClose={() => setEditing(null)} onBooked={handleEdited} />

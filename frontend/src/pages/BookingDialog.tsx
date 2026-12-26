@@ -17,6 +17,7 @@ import {
 } from '../api/bookings'
 import { ApiError, errorMessage } from '../api/client'
 import { fetchRooms, ROOM_TYPE_LABELS, type Room } from '../api/rooms'
+import { joinWaitlist } from '../api/waitlist'
 import type { Session } from '../auth/session'
 import Dialog from '../components/Dialog'
 import {
@@ -132,6 +133,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
 
   const [otherRoom, setOtherRoom] = useState<BookingRoom | null>(null)
   const [conflict, setConflict] = useState<BookingConflict | null>(null)
+  const [waiting, setWaiting] = useState<'idle' | 'busy' | 'done'>('idle')
 
   const chosen =
     (otherRoom?.id === roomId ? otherRoom : null) ??
@@ -179,9 +181,22 @@ export default function BookingDialog({ session, room, booking, initial, onClose
     if (!(error instanceof ApiError) || error.status !== 409) return
     try {
       const found = await fetchConflict(session, input(), booking?.id)
+      setWaiting('idle')
       if (found.conflict) setConflict(found)
     } catch {
       setConflict(null)
+    }
+  }
+
+  async function wait() {
+    setWaiting('busy')
+    setServerError(null)
+    try {
+      await joinWaitlist(session, { room_id: roomId, date: form.date, start: form.start, end: form.end })
+      setWaiting('done')
+    } catch (error) {
+      setServerError(errorMessage(error))
+      setWaiting('idle')
     }
   }
 
@@ -492,7 +507,15 @@ export default function BookingDialog({ session, room, booking, initial, onClose
           {serverError}
         </p>
       )}
-      {conflict && <ConflictPanel conflict={conflict} onChooseRoom={chooseRoom} onChooseSlot={chooseSlot} />}
+      {conflict && (
+        <ConflictPanel
+          conflict={conflict}
+          onChooseRoom={chooseRoom}
+          onChooseSlot={chooseSlot}
+          onWait={conflict.occupied.some((slot) => slot.mine) ? undefined : wait}
+          waiting={waiting}
+        />
+      )}
     </Dialog>
   )
 }
