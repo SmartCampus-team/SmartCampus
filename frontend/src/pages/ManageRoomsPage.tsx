@@ -21,6 +21,7 @@ import {
   LockIcon,
   PencilIcon,
   PlusIcon,
+  QrCodeIcon,
   SettingsIcon,
   UnarchiveIcon,
 } from '../components/icons'
@@ -30,6 +31,7 @@ import { ALL_BOOKINGS_PATH } from './AllBookingsPage'
 import BlockingDialog, { formatMoment } from './BlockingDialog'
 import { planningPath } from './RoomPlanningPage'
 import RoomFormDialog from './RoomFormDialog'
+import { qrCodesPath } from './RoomQrCodesPage'
 import './ManageRoomsPage.css'
 
 interface Props {
@@ -145,6 +147,10 @@ export default function ManageRoomsPage({ session }: Props) {
             <ChartIcon />
             Occupation
           </Link>
+          <Link to={qrCodesPath()} className="button-secondary">
+            <QrCodeIcon />
+            QR codes
+          </Link>
           <Link to="/gestion/equipements" className="button-secondary">
             <SettingsIcon />
             Catalogue d'équipements
@@ -252,6 +258,16 @@ export default function ManageRoomsPage({ session }: Props) {
                         >
                           <CalendarIcon />
                         </Link>
+                        {!archived && (
+                          <Link
+                            to={qrCodesPath(room.id)}
+                            className="icon-button"
+                            aria-label={`QR code de la salle ${room.code}`}
+                            title="QR code"
+                          >
+                            <QrCodeIcon />
+                          </Link>
+                        )}
                         {archived && (
                           <button
                             type="button"
