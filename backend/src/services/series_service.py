@@ -13,6 +13,7 @@ from src.services import (
     campus_clock,
     quota_service,
     setting_service,
+    waitlist_service,
 )
 from src.services.common import ServiceError
 from src.services.setting_service import SettingKey
@@ -149,5 +150,7 @@ def cancel_series(db: Session, user: User, series_id: str, ip: str | None) -> li
         target = f"série {series_id[:8]} : {booking_service.describe(cancelled[0])}… ; {len(cancelled)} annulée(s)"
         audit_service.record(db, "BOOKING_SERIES_CANCELLED", actor=user, target=target[:255], ip=ip)
         booking_notices.series_cancelled(db, cancelled)
+        for booking in cancelled:
+            waitlist_service.slot_freed(db, booking.room, booking.start_at, booking.end_at, rules.now)
     db.commit()
     return cancelled

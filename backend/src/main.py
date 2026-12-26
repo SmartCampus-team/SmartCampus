@@ -18,6 +18,7 @@ from src.api.routes import (
     settings,
     stats,
     users,
+    waitlist,
 )
 from src.services.common import AuthError
 
@@ -39,6 +40,7 @@ ROUTERS = (
     settings.router,
     audit.router,
     stats.router,
+    waitlist.router,
 )
 for router in ROUTERS:
     app.include_router(router)

@@ -8,7 +8,15 @@ from src.models.blocking import Blocking
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import Role, User
-from src.services import audit_service, booking_notices, campus_clock, quota_service, room_service, setting_service
+from src.services import (
+    audit_service,
+    booking_notices,
+    campus_clock,
+    quota_service,
+    room_service,
+    setting_service,
+    waitlist_service,
+)
 from src.services.common import ServiceError
 from src.services.setting_service import SettingKey
 
@@ -184,6 +192,7 @@ def create_booking(
     pending = " (en attente de validation)" if reasons else ""
     target = f"réservation {booking.id} : {describe(booking)}{pending}"
     audit_service.record(db, "BOOKING_CREATED", actor=user, target=target, ip=ip)
+    waitlist_service.forget(db, user, room, start_at, end_at)
     booking_notices.created(db, booking)
     db.commit()
     return booking
@@ -238,6 +247,7 @@ def cancel_booking(db: Session, user: User, booking_id: int, reason: str | None,
     target = f"réservation {booking.id} : {describe(booking)}{by_manager}"
     audit_service.record(db, "BOOKING_CANCELLED", actor=user, target=target[:255], ip=ip)
     booking_notices.cancelled(db, booking, by_manager=booking.holder_id != user.id)
+    waitlist_service.slot_freed(db, booking.room, booking.start_at, booking.end_at, rules.now)
     db.commit()
     return booking
 
@@ -282,6 +292,7 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
         booking.status, booking.approval_reason = BookingStatus.CONFIRMEE, None
 
     before = describe(booking)
+    freed = booking.room, booking.start_at, booking.end_at
     booking.room = room
     booking.start_at, booking.end_at = start_at, end_at
     booking.participants = participants
@@ -291,5 +302,7 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     target = f"réservation {booking.id} : {before} → {describe(booking)}"
     audit_service.record(db, "BOOKING_UPDATED", actor=user, target=target, ip=ip)
     booking_notices.updated(db, booking, before)
+    waitlist_service.forget(db, user, room, start_at, end_at)
+    waitlist_service.slot_freed(db, *freed, now)
     db.commit()
     return booking
