@@ -3,6 +3,7 @@
 import type { Session } from '../auth/session'
 import { apiJson, authFetch } from './client'
 import { ATTACHMENT_MAX_BYTES } from './requests'
+import type { RoomStatus } from './rooms'
 
 export type IncidentCategory =
   'audiovisuel' | 'informatique' | 'electricite' | 'climatisation' | 'mobilier' | 'proprete' | 'autre'
@@ -64,6 +65,7 @@ export interface Incident {
   room_id: number
   room_code: string
   room_building: string
+  room_status: RoomStatus
   category: IncidentCategory
   description: string
   status: IncidentStatus
@@ -138,6 +140,10 @@ export function commentIncident(session: Session, id: number, body: string): Pro
   return apiJson<Incident>(session, `/api/incidents/${id}/comments`, 'POST', { body })
 }
 
+
+export function closeIncidentRoom(session: Session, id: number, reason: string): Promise<Incident> {
+  return apiJson<Incident>(session, `/api/incidents/${id}/out-of-service`, 'POST', { reason })
+}
 
 export function resolveIncident(session: Session, id: number, comment: string): Promise<Incident> {
   return apiJson<Incident>(session, `/api/incidents/${id}/resolve`, 'POST', { comment: comment || null })

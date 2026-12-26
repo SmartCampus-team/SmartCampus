@@ -2,7 +2,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from src.models.incident import Incident, IncidentCategory, IncidentComment, IncidentStatus
 from src.models.user import Role, User
-from src.services import attachment_service, audit_service, campus_clock, notification_service, room_service
+from src.services import (
+    attachment_service,
+    audit_service,
+    campus_clock,
+    notification_service,
+    room_admin_service,
+    room_service,
+)
 from src.services.common import ServiceError
 
 CATEGORY_LABELS = {
@@ -28,6 +35,8 @@ NOT_OPEN = "Seul un incident « Ouvert » se prend en charge : celui-ci est « {
 NOT_TAKEN = "Prenez d'abord l'incident en charge : il est encore « Ouvert »."
 ALREADY_RESOLVED = "L'incident est déjà « Résolu »."
 CLOSED = "L'incident est « Résolu » : il ne se commente plus."
+ROOM_CLOSED = "Salle {code} mise hors service : {reason}. {count} réservation{plural} annulée{plural}."
+RESOLVED_ROOM = "L'incident est « Résolu » : il ne justifie plus de mettre la salle hors service."
 MY_INCIDENTS = "/incidents"  
 
 
@@ -149,6 +158,23 @@ def add_comment(db: Session, manager: User, incident_id: int, body: str) -> Inci
         f"Incident n°{incident.id} : nouveau commentaire",
         f"{manager.full_name} a commenté votre signalement sur la salle {incident.room.code} :\n« {body} »",
     )
+    db.commit()
+    return incident
+
+
+def close_room(db: Session, manager: User, incident_id: int, reason: str, ip: str | None = None) -> Incident:
+    incident = lock(db, incident_id)
+    if incident.status == IncidentStatus.RESOLU:
+        raise ServiceError(409, RESOLVED_ROOM)
+    result = room_admin_service.close_room(db, incident.room_id, reason, manager, ip)
+    count = len(result.cancelled)
+    body = ROOM_CLOSED.format(
+        code=result.room.code, reason=result.room.status_reason, count=count, plural="s" if count > 1 else ""
+    )
+    incident.comments.append(IncidentComment(author=manager, body=body))
+    touch(incident)
+    audit_service.record(db, "INCIDENT_ROOM_CLOSED", actor=manager, target=label(incident), ip=ip)
+    notify_reporter(db, incident, f"Incident n°{incident.id} : salle {incident.room.code} hors service", body)
     db.commit()
     return incident
 

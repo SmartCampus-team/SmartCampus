@@ -7,6 +7,7 @@ from src.api.deps import require_roles
 from src.api.routes.requests import client_ip, content_disposition
 from src.database import get_db
 from src.models.incident import Incident, IncidentCategory, IncidentComment, IncidentStatus
+from src.models.room import RoomStatus
 from src.models.user import Role, User
 from src.services import attachment_service, incident_service
 
@@ -37,11 +38,15 @@ class CommentIn(BaseModel):
 class ResolveIn(BaseModel):
     comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
 
+class CloseRoomIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
 class IncidentOut(BaseModel):
     id: int
     room_id: int
     room_code: str
     room_building: str
+    room_status: RoomStatus
     category: IncidentCategory
     description: str
     status: IncidentStatus
@@ -60,6 +65,7 @@ def incident_out(incident: Incident) -> IncidentOut:
         room_id=incident.room_id,
         room_code=incident.room.code,
         room_building=incident.room.building,
+        room_status=incident.room.status,
         category=incident.category,
         description=incident.description,
         status=incident.status,
@@ -120,6 +126,12 @@ def take_incident(incident_id: int, manager: Manager, db: Db, http: Request) -> 
 @router.post("/{incident_id}/comments", response_model=IncidentOut, status_code=status.HTTP_201_CREATED)
 def comment_incident(incident_id: int, body: CommentIn, manager: Manager, db: Db) -> IncidentOut:
     return incident_out(incident_service.add_comment(db, manager, incident_id, body.body))
+
+@router.post("/{incident_id}/out-of-service", response_model=IncidentOut)
+def close_incident_room(
+    incident_id: int, body: CloseRoomIn, manager: Manager, db: Db, http: Request
+) -> IncidentOut:
+    return incident_out(incident_service.close_room(db, manager, incident_id, body.reason, ip=client_ip(http)))
 
 @router.post("/{incident_id}/resolve", response_model=IncidentOut)
 def resolve_incident(incident_id: int, body: ResolveIn, manager: Manager, db: Db, http: Request) -> IncidentOut:

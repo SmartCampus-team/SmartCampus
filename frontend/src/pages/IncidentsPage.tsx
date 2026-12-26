@@ -15,9 +15,10 @@ import { formatDateTime } from '../api/requests'
 import type { Session } from '../auth/session'
 import IncidentComments from '../components/IncidentComments'
 import IncidentPhoto from '../components/IncidentPhoto'
-import { AlertIcon, CheckIcon, ClockIcon, MapPinIcon, PencilIcon, UserIcon } from '../components/icons'
+import { AlertIcon, CheckIcon, ClockIcon, MapPinIcon, PencilIcon, SettingsIcon, UserIcon } from '../components/icons'
 import { Link } from '../router'
 import IncidentActionDialog, { type IncidentAction } from './IncidentActionDialog'
+import { planningPath } from './RoomPlanningPage'
 import './IncidentsPage.css'
 
 export const INCIDENTS_PATH = '/gestion/incidents'
@@ -67,10 +68,13 @@ export default function IncidentsPage({ session }: { session: Session }) {
   }
 
   async function handleDone(updated: Incident) {
+    const closed = dialog?.action === 'close-room'
     setMessage(
-      updated.status === 'resolu'
-        ? `Incident n°${updated.id} clôturé : il passe « Résolu ». Son auteur est prévenu.`
-        : `Commentaire ajouté à l'incident n°${updated.id} : son auteur le voit dans « Mes signalements ».`,
+      closed
+        ? `${updated.comments[updated.comments.length - 1].body} L'incident n°${updated.id} en garde la trace.`
+        : updated.status === 'resolu'
+          ? `Incident n°${updated.id} clôturé : il passe « Résolu ». Son auteur est prévenu.`
+          : `Commentaire ajouté à l'incident n°${updated.id} : son auteur le voit dans « Mes signalements ».`,
     )
     setDialog(null)
     await load()
@@ -153,6 +157,11 @@ export default function IncidentsPage({ session }: { session: Session }) {
                   <MapPinIcon />
                   {incident.room_building}
                 </li>
+                {incident.room_status === 'hors_service' && (
+                  <li>
+                    <span className="badge badge-warning">Salle hors service</span>
+                  </li>
+                )}
                 <li>
                   <UserIcon />
                   {incident.reporter_name}
@@ -211,6 +220,25 @@ export default function IncidentsPage({ session }: { session: Session }) {
                     <PencilIcon />
                     Commenter
                   </button>
+                )}
+                {incident.status !== 'resolu' && incident.room_status === 'active' && (
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    onClick={() => {
+                      setMessage(null)
+                      setDialog({ incident, action: 'close-room' })
+                    }}
+                  >
+                    <SettingsIcon />
+                    Mettre la salle hors service
+                  </button>
+                )}
+                {incident.room_status === 'hors_service' && (
+                  <Link to={planningPath(incident.room_id)} className="button-secondary">
+                    <SettingsIcon />
+                    Ouvrir la salle
+                  </Link>
                 )}
                 {incident.has_photo && <IncidentPhoto session={session} incident={incident} />}
               </div>
