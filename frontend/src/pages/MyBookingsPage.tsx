@@ -5,6 +5,7 @@ import {
   BOOKING_STATUS_BADGES,
   BOOKING_STATUS_LABELS,
   cancelSeries,
+  checkInBooking,
   fetchMyBookings,
   type Booking,
   type MyBookings,
@@ -14,6 +15,7 @@ import type { Session } from '../auth/session'
 import {
   CalendarCheckIcon,
   CalendarIcon,
+  CheckIcon,
   ClockIcon,
   CloseIcon,
   MapPinIcon,
@@ -36,6 +38,8 @@ interface Props {
 }
 
 type Tab = keyof MyBookings
+
+const REFRESH_MS = 60_000
 
 const TABS: { id: Tab; param: string; label: string; empty: string }[] = [
   { id: 'upcoming', param: 'a-venir', label: 'À venir', empty: "Vous n'avez aucune réservation à venir." },
@@ -104,6 +108,15 @@ function BookingItem({ booking, back, children }: { booking: Booking; back: stri
             {booking.decision_reason ? ` · Motif : ${booking.decision_reason}` : ''}
           </p>
         )}
+        {booking.check_in_until && (
+          <p className="booking-approval">
+            Présence à confirmer entre {shortTime(booking.start)} et {shortTime(booking.check_in_until)}, sinon la salle
+            est libérée.
+          </p>
+        )}
+        {booking.checked_in_at && (
+          <p className="booking-cancelled">Présence confirmée le {formatDateTime(booking.checked_in_at)}</p>
+        )}
         {booking.cancelled_at && (
           <p className="booking-cancelled">
             Annulée le {formatDateTime(booking.cancelled_at)}
@@ -124,6 +137,7 @@ export default function MyBookingsPage({ session, location }: Props) {
   const [editing, setEditing] = useState<Booking | null>(null)
   const [cancellingSeries, setCancellingSeries] = useState<Booking | null>(null) 
   const [seriesBusy, setSeriesBusy] = useState(false)
+  const [checkingIn, setCheckingIn] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
@@ -138,7 +152,23 @@ export default function MyBookingsPage({ session, location }: Props) {
 
   useEffect(() => {
     load()
+    const timer = window.setInterval(load, REFRESH_MS)
+    return () => window.clearInterval(timer)
   }, [load])
+
+  async function handleCheckIn(booking: Booking) {
+    setCheckingIn(booking.id)
+    setMessage(null)
+    try {
+      await checkInBooking(session, booking.id)
+      setMessage(`Présence confirmée : la salle ${booking.room.code} est à vous jusqu'à ${shortTime(booking.end)}.`)
+      await load()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setCheckingIn(null)
+    }
+  }
 
   function handleCancelled(booking: Booking) {
     setCancelling(null)
@@ -162,6 +192,17 @@ export default function MyBookingsPage({ session, location }: Props) {
   function upcomingActions(booking: Booking) {
     return (
       <>
+        {booking.can_check_in && (
+          <button
+            type="button"
+            className="button-primary booking-check-in"
+            onClick={() => handleCheckIn(booking)}
+            disabled={checkingIn === booking.id}
+          >
+            <CheckIcon />
+            {checkingIn === booking.id ? 'Confirmation…' : 'Confirmer ma présence'}
+          </button>
+        )}
         {booking.can_edit && (
           <button
             type="button"

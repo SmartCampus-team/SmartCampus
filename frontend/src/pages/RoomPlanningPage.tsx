@@ -36,6 +36,7 @@ import BlockingDialog, { formatMoment } from './BlockingDialog'
 import BookingDialog, { type BookingDraft } from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
 import { REPORT_INCIDENT_PATH } from './ReportIncidentPage'
+import CheckInBanner from './CheckInBanner'
 import JoinWaitlistDialog from './JoinWaitlistDialog'
 import RoomServiceDialog from './RoomServiceDialog'
 import StatusPage from './StatusPage'
@@ -313,6 +314,10 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           </p>
         )}
       </header>
+
+      {canBook(session.user.role) && (
+        <CheckInBanner session={session} roomId={roomId} onCheckedIn={() => setReloadKey((key) => key + 1)} />
+      )}
 
       {confirmation && (
         <p className="notice notice-success planning-status" role="status">
