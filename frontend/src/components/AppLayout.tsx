@@ -78,7 +78,7 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['gestionnaire'],
    
     isActive: (path) =>
-      path.startsWith('/gestion/') && path !== '/gestion/validations' && path !== '/gestion/incidents',
+      path.startsWith('/gestion/') && path !== '/gestion/validations' && !path.startsWith('/gestion/incidents'),
   },
   {
     to: '/gestion/validations',
@@ -92,7 +92,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Incidents',
     Icon: AlertIcon,
     roles: ['gestionnaire'],
-    isActive: (path) => path === '/gestion/incidents',
+    isActive: (path) => path.startsWith('/gestion/incidents'),
   },
   {
     to: '/admin/comptes',

@@ -10,6 +10,7 @@ import EquipmentPage from './pages/EquipmentPage'
 import AllBookingsPage, { ALL_BOOKINGS_PATH } from './pages/AllBookingsPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
+import IncidentHistoryPage, { INCIDENT_HISTORY_PATH } from './pages/IncidentHistoryPage'
 import IncidentsPage, { INCIDENTS_PATH } from './pages/IncidentsPage'
 import LoginPage from './pages/LoginPage'
 import ManageRoomsPage from './pages/ManageRoomsPage'
@@ -109,6 +110,10 @@ function renderPage(session: Session, location: Location, onUserUpdated: (user: 
     
     if (!canBook(session.user.role)) return <Forbidden />
     return <ReportIncidentPage session={session} location={location} />
+  }
+  if (path === INCIDENT_HISTORY_PATH) {
+    if (session.user.role !== 'gestionnaire') return <Forbidden />
+    return <IncidentHistoryPage session={session} location={location} />
   }
   if (path === INCIDENTS_PATH) {
     

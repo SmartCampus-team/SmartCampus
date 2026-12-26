@@ -1,5 +1,3 @@
-
-
 import { useCallback, useEffect, useState } from 'react'
 import { errorMessage } from '../api/client'
 import {
@@ -18,6 +16,7 @@ import IncidentPhoto from '../components/IncidentPhoto'
 import { AlertIcon, CheckIcon, ClockIcon, MapPinIcon, PencilIcon, SettingsIcon, UserIcon } from '../components/icons'
 import { Link } from '../router'
 import IncidentActionDialog, { type IncidentAction } from './IncidentActionDialog'
+import { INCIDENT_HISTORY_PATH } from './IncidentHistoryPage'
 import { planningPath } from './RoomPlanningPage'
 import './IncidentsPage.css'
 
@@ -89,6 +88,10 @@ export default function IncidentsPage({ session }: { session: Session }) {
             Pannes et problèmes signalés dans les salles par les étudiants et les enseignants, le plus récent d'abord.
           </p>
         </div>
+        <Link to={INCIDENT_HISTORY_PATH} className="button-secondary">
+          <ClockIcon />
+          Historique
+        </Link>
       </header>
 
       <div className="toolbar">
