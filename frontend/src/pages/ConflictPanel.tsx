@@ -1,10 +1,13 @@
 import type { BookingConflict, BookingRoom, OccupiedSlot } from '../api/bookings'
+import { BellIcon } from '../components/icons'
 import { shortTime } from '../dates'
 
 interface Props {
   conflict: BookingConflict
   onChooseRoom: (room: BookingRoom) => void
   onChooseSlot: (date: string, start: string, end: string) => void
+  onWait?: () => void
+  waiting: 'idle' | 'busy' | 'done'
 }
 
 function Occupation({ slot }: { slot: OccupiedSlot }) {
@@ -38,7 +41,7 @@ function Occupation({ slot }: { slot: OccupiedSlot }) {
   )
 }
 
-export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot }: Props) {
+export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot, onWait, waiting }: Props) {
   return (
     <section className="conflict" aria-label="Résoudre le conflit">
       <div>
@@ -82,6 +85,22 @@ export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot }: 
           </div>
         )}
       </div>
+      {onWait && conflict.occupied.some((slot) => slot.kind === 'reservation') && (
+        <div>
+          <h3>Vous tenez à ce créneau ?</h3>
+          {waiting === 'done' ? (
+            <p role="status">
+              Vous êtes en liste d'attente : vous serez prévenu si le créneau se libère. Votre inscription est dans «
+              Mes réservations ».
+            </p>
+          ) : (
+            <button type="button" className="button-secondary" onClick={onWait} disabled={waiting === 'busy'}>
+              <BellIcon />
+              {waiting === 'busy' ? 'Inscription…' : "S'inscrire en liste d'attente"}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   )
 }

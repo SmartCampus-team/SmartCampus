@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 from src.config import settings
 from src.models.booking import Booking, BookingStatus
 from src.models.user import User
-from src.services import audit_service, booking_notices, booking_service, campus_clock
+from src.services import audit_service, booking_notices, booking_service, campus_clock, waitlist_service
 from src.services.common import ServiceError
 
 NOT_PENDING = "Cette demande n'attend plus de décision : elle est « {status} »."
@@ -55,6 +55,7 @@ def reject(db: Session, manager: User, booking_id: int, reason: str, ip: str | N
     target = f"réservation {booking.id} : {booking_service.describe(booking)} ; motif : {booking.decision_reason}"
     audit_service.record(db, "BOOKING_REJECTED", actor=manager, target=target[:255], ip=ip)
     booking_notices.decided(db, booking)
+    waitlist_service.slot_freed(db, booking.room, booking.start_at, booking.end_at)
     db.commit()
     return booking
 
@@ -74,5 +75,6 @@ def refuse_undecided(db: Session, now: datetime | None = None) -> int:
         target = f"réservation {booking.id} : {booking_service.describe(booking)}"
         audit_service.record(db, "BOOKING_AUTO_REJECTED", actor_email=SYSTEM, target=target)
         booking_notices.decided(db, booking)
+        waitlist_service.slot_freed(db, booking.room, booking.start_at, booking.end_at, now)
     db.commit()
     return len(late)
