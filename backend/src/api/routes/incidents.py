@@ -1,3 +1,4 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile, status
@@ -9,7 +10,8 @@ from src.database import get_db
 from src.models.incident import Incident, IncidentCategory, IncidentComment, IncidentStatus
 from src.models.room import RoomStatus
 from src.models.user import Role, User
-from src.services import attachment_service, incident_service
+from src.services import attachment_service, incident_history_service, incident_service
+from src.services.incident_history_service import IncidentFilters
 
 router = APIRouter(prefix="/api/incidents", tags=["incidents"])
 
@@ -100,6 +102,53 @@ def report_incident(
 @router.get("", response_model=list[IncidentOut])
 def list_incidents(manager: Manager, db: Db, status: IncidentStatus | None = Query(default=None)) -> list[IncidentOut]:
     return [incident_out(incident) for incident in incident_service.list_all(db, status)]
+
+class RoomIncidentsOut(BaseModel):
+    room_id: int
+    code: str
+    building: str
+    total: int
+    unresolved: int
+
+class IncidentHistoryOut(BaseModel):
+    items: list[IncidentOut]
+    total: int
+    page: int
+    page_size: int
+    rooms: list[RoomIncidentsOut]
+
+@router.get("/search", response_model=IncidentHistoryOut)
+def incident_history(
+    _: Manager,
+    db: Db,
+    room_id: int | None = None,
+    category: IncidentCategory | None = None,
+    incident_status: Annotated[IncidentStatus | None, Query(alias="status")] = None,
+    date_from: Annotated[Date | None, Query(description="Signalés ce jour ou après")] = None,
+    date_to: Annotated[Date | None, Query(description="Signalés ce jour ou avant")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> IncidentHistoryOut:
+    filters = IncidentFilters(
+        room_id=room_id, category=category, status=incident_status, date_from=date_from, date_to=date_to
+    )
+    result = incident_history_service.search(db, filters, page, page_size)
+    return IncidentHistoryOut(
+        items=[incident_out(incident) for incident in result.items],
+        total=result.total,
+        page=page,
+        page_size=page_size,
+        rooms=[
+            RoomIncidentsOut(
+                room_id=item.room.id,
+                code=item.room.code,
+                building=item.room.building,
+                total=item.total,
+                unresolved=item.unresolved,
+            )
+            for item in result.rooms
+        ],
+    )
 
 @router.get("/me", response_model=list[IncidentOut])
 def my_incidents(reporter: Reporter, db: Db) -> list[IncidentOut]:

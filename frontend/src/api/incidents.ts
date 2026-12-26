@@ -1,6 +1,7 @@
 
 
 import type { Session } from '../auth/session'
+import { withQuery } from '../router'
 import { apiJson, authFetch } from './client'
 import { ATTACHMENT_MAX_BYTES } from './requests'
 import type { RoomStatus } from './rooms'
@@ -119,6 +120,43 @@ export function fetchIncidents(session: Session, status?: IncidentStatus): Promi
   return apiJson<Incident[]>(session, status ? `/api/incidents?status=${status}` : '/api/incidents')
 }
 
+
+export interface IncidentHistoryFilters {
+  room_id: string
+  category: IncidentCategory | ''
+  status: IncidentStatus | ''
+  date_from: string
+  date_to: string
+}
+
+export interface RoomIncidents {
+  room_id: number
+  code: string
+  building: string
+  total: number
+  unresolved: number
+}
+
+export interface IncidentHistory {
+  items: Incident[]
+  total: number
+  page: number
+  page_size: number
+  rooms: RoomIncidents[]
+}
+
+export const HISTORY_PAGE_SIZE = 20
+
+export function fetchIncidentHistory(
+  session: Session,
+  filters: IncidentHistoryFilters,
+  page: number,
+): Promise<IncidentHistory> {
+  return apiJson<IncidentHistory>(
+    session,
+    withQuery('/api/incidents/search', { ...filters, page, page_size: HISTORY_PAGE_SIZE }),
+  )
+}
 
 export function fetchMyIncidents(session: Session): Promise<Incident[]> {
   return apiJson<Incident[]>(session, '/api/incidents/me')
