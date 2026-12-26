@@ -6,6 +6,7 @@ import './RequestTimeline.css'
 
 function title(line: HistoryLine): string {
   if (line.from_status === null) return 'Dépôt de la demande'
+  if (line.from_status === line.to_status) return 'Demande réassignée'
   return `${REQUEST_STATUS_LABELS[line.from_status]} → ${REQUEST_STATUS_LABELS[line.to_status]}`
 }
 

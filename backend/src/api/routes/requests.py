@@ -194,6 +194,10 @@ def detail_out(db: Session, request: AdminRequest) -> RequestDetailOut:
     attachments = [AttachmentOut.model_validate(item) for item in attachment_service.list_for(db, request)]
     return RequestDetailOut(**RequestOut.model_validate(request).model_dump(), history=history, attachments=attachments)
 
+@router.get("/agents", response_model=list[RequestStudentOut])
+def request_agents(_: Registrar, db: Db) -> list[User]:
+    return request_workflow.list_agents(db)
+
 @router.get("/{request_id}", response_model=RequestDetailOut)
 def get_request(request_id: int, user: Viewer, db: Db) -> RequestDetailOut:
 
@@ -210,6 +214,15 @@ def client_ip(http: Request) -> str | None:
 
 class DecisionIn(BaseModel):
     comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+class ReassignIn(BaseModel):
+    agent_id: int
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+@router.post("/{request_id}/reassign", response_model=RequestDetailOut)
+def reassign_request(request_id: int, body: ReassignIn, agent: Registrar, db: Db, http: Request) -> RequestDetailOut:
+    request = request_workflow.reassign(db, agent, request_id, body.agent_id, body.comment, ip=client_ip(http))
+    return detail_out(db, request)
 
 @router.post("/{request_id}/accept", response_model=RequestDetailOut)
 def accept_request(

@@ -18,10 +18,11 @@ import type { Session } from '../auth/session'
 import { AttachmentList, AttachmentPicker } from '../components/Attachments'
 import RequestStatusBadge from '../components/RequestStatusBadge'
 import RequestTimeline from '../components/RequestTimeline'
-import { CheckIcon, ChevronLeftIcon, CloseIcon, InfoIcon } from '../components/icons'
+import { CheckIcon, ChevronLeftIcon, CloseIcon, InfoIcon, UsersIcon } from '../components/icons'
 import { Link, withQuery } from '../router'
 import CloseRequestDialog from './CloseRequestDialog'
 import CompleteRequestForm from './CompleteRequestForm'
+import ReassignRequestDialog from './ReassignRequestDialog'
 import RequestActionDialog, { type RequestAction } from './RequestActionDialog'
 import StatusPage from './StatusPage'
 import './RequestDetailPage.css'
@@ -41,7 +42,7 @@ export function requestPath(id: number, back?: string): string {
 function Answer({ request }: { request: RequestDetail }) {
   const asked =
     request.status === 'infos_demandees'
-      ? request.history.find((line) => line.to_status === 'infos_demandees') 
+      ? request.history.find((line) => line.to_status === 'infos_demandees' && line.from_status !== line.to_status)
       : undefined
   if (asked) {
     return (
@@ -94,7 +95,8 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
   const [fileMessage, setFileMessage] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [completed, setCompleted] = useState(false) 
-  const [closing, setClosing] = useState(false) 
+  const [closing, setClosing] = useState(false)
+  const [reassigning, setReassigning] = useState(false)
 
 
   async function act(action: () => Promise<RequestDetail>, success: string) {
@@ -376,6 +378,20 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                       </button>
                     </>
                   )}
+                  {['en_cours', 'infos_demandees', 'acceptee'].includes(request.status) && (
+                    <button
+                      type="button"
+                      className="button-secondary request-reassign"
+                      onClick={() => {
+                        setMessage(null)
+                        setActionError(null)
+                        setReassigning(true)
+                      }}
+                    >
+                      <UsersIcon />
+                      Réassigner à un autre agent
+                    </button>
+                  )}
                   {['infos_demandees', 'refusee', 'terminee'].includes(request.status) && (
                     <p className="request-empty">
                       {request.status === 'infos_demandees'
@@ -443,6 +459,18 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
       )}
 
       {dialog && <RequestActionDialog action={dialog} onClose={() => setDialog(null)} onDone={handleDone} />}
+      {reassigning && request && (
+        <ReassignRequestDialog
+          session={session}
+          request={request}
+          onClose={() => setReassigning(false)}
+          onReassigned={(updated) => {
+            setRequest(updated)
+            setReassigning(false)
+            setMessage(`Demande réassignée à ${updated.agent?.full_name} : le statut ne change pas.`)
+          }}
+        />
+      )}
       {closing && request && (
         <CloseRequestDialog
           session={session}

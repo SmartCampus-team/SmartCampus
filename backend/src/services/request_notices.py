@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 from src.models.admin_request import AdminRequest, RequestType
+from src.models.user import User
 from src.services import notification_service
 
 TYPE_LABELS = {
@@ -23,6 +24,17 @@ def deposited(db: Session, request: AdminRequest) -> None:
         "Statut : En attente. Ce numéro identifie votre demande auprès de la scolarité."
     )
     notification_service.notify(db, request.student, "request_deposited", title, body, detail_link(request))
+
+
+def reassigned(db: Session, request: AdminRequest, agent: User, actor: User, note: str | None) -> None:
+    title = f"Demande {request.number} : vous en êtes l'agent responsable"
+    body = (
+        f"{actor.full_name} vous a confié la demande « {TYPE_LABELS[request.request_type]} » "
+        f"de {request.student.full_name}."
+    )
+    if note:
+        body += f"\n\nMessage : {note}"
+    notification_service.notify(db, agent, "request_reassigned", title, body, detail_link(request))
 
 
 def status_changed(db: Session, request: AdminRequest, status_label: str, comment: str | None) -> None:
