@@ -53,5 +53,6 @@ class User(Base):
         default=NotificationChannel.LES_DEUX,
         server_default=NotificationChannel.LES_DEUX.value,
     )
+    booking_suspended_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     photo_type: Mapped[str | None] = mapped_column(String(20))
