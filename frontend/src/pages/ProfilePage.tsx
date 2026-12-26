@@ -252,7 +252,7 @@ export default function ProfilePage({ session, onUserUpdated }: Props) {
                   {CHANNEL_LABELS[value]}
                 </label>
               ))}
-              <p className="field-hint">Enregistrées dès maintenant ; les notifications elles-mêmes arrivent au Sprint 5.</p>
+              <p className="field-hint">S'applique dès la prochaine notification. Le lien de réinitialisation du mot de passe arrive toujours par e-mail.</p>
             </fieldset>
 
             {formError && (
