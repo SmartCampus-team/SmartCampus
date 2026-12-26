@@ -6,6 +6,7 @@ from src.api.routes import (
     blockings,
     bookings,
     equipment,
+    exports,
     incidents,
     login,
     me,
@@ -41,6 +42,7 @@ ROUTERS = (
     audit.router,
     stats.router,
     waitlist.router,
+    exports.router,
 )
 for router in ROUTERS:
     app.include_router(router)
