@@ -1,11 +1,11 @@
-
-
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
+import { exportOccupation } from '../api/exports'
 import { ROOM_TYPE_LABELS } from '../api/rooms'
 import { fetchOccupation, WEEK_CHOICES, type Occupation, type OccupationFilters } from '../api/stats'
 import type { Session } from '../auth/session'
 import { ChartCard, formatNumber, formatPercent, RankedBars, StatTile, TimeColumns } from '../components/Charts'
+import ExportButton from '../components/ExportButton'
 import { ChevronLeftIcon, SearchIcon } from '../components/icons'
 import { formatLongDate, isValidIsoDate } from '../dates'
 import { Link, navigate, withQuery, type Location } from '../router'
@@ -99,6 +99,7 @@ export default function OccupationPage({ session, location }: { session: Session
             {data?.hours_per_room_week ?? 72} h par salle et par semaine (08:00-20:00, du lundi au samedi).
           </p>
         </div>
+        <ExportButton onExport={() => exportOccupation(session, applied)} onError={setError} />
       </header>
 
       <form className="panel occupation-filters" onSubmit={handleSubmit} aria-label="Période et bâtiment">

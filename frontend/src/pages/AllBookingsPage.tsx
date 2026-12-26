@@ -9,8 +9,10 @@ import {
   type BookingStatus,
 } from '../api/bookings'
 import { errorMessage } from '../api/client'
+import { exportBookings } from '../api/exports'
 import { fetchRooms, type Room } from '../api/rooms'
 import { ROLE_LABELS, type Session } from '../auth/session'
+import ExportButton from '../components/ExportButton'
 import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon } from '../components/icons'
 import { formatShortDay, isoDate, isValidIsoDate, shortTime } from '../dates'
 import { Link, navigate, withQuery, type Location } from '../router'
@@ -227,6 +229,7 @@ export default function AllBookingsPage({ session, location }: { session: Sessio
               {result.total} réservation{result.total > 1 ? 's' : ''}
               {pages > 1 && ` · page ${page} sur ${pages}`}
             </h2>
+            <ExportButton onExport={() => exportBookings(session, toFilters(applied))} onError={setError} />
           </div>
           <div className="table-wrap">
             <table className="data-table all-bookings-table">
