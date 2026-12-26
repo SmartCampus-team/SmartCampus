@@ -1,5 +1,5 @@
 from dataclasses import dataclass, replace
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from src.models.admin_request import REQUEST_NUMBER_SEQ, AdminRequest, RequestStatus, RequestType
@@ -40,7 +40,8 @@ class RequestFilters:
     status: RequestStatus | None = None
     request_type: RequestType | None = None
     date_from: date | None = None  
-    date_to: date | None = None 
+    date_to: date | None = None
+    late_before: datetime | None = None
 
 
 def apply_filters(statement: Select, filters: RequestFilters) -> Select:
@@ -55,6 +56,10 @@ def apply_filters(statement: Select, filters: RequestFilters) -> Select:
     if filters.date_to:
         day_after = filters.date_to + timedelta(days=1)
         statement = statement.where(AdminRequest.created_at < campus_clock.at(day_after, time(0)))
+    if filters.late_before:
+        statement = statement.where(
+            AdminRequest.status == RequestStatus.EN_ATTENTE, AdminRequest.created_at < filters.late_before
+        )
     return statement
 
 

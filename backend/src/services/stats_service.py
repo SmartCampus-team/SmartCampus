@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -9,7 +9,7 @@ from src.models.admin_request import AdminRequest, RequestStatus, RequestType
 from src.models.booking import Booking, BookingStatus
 from src.models.room import Room, RoomStatus
 from src.models.user import User
-from src.services import campus_clock
+from src.services import campus_clock, late_request_service
 from src.services.request_service import RequestFilters, apply_filters
 from src.services.common import ServiceError
 
@@ -116,6 +116,9 @@ class RequestStats:
     decided: int 
     average_days: float | None 
     recent: list[AdminRequest]
+    late: int
+    late_days: int
+    late_before: datetime
 
 
 def request_stats(db: Session, filters: RequestFilters, email: str | None = None) -> RequestStats:
@@ -145,6 +148,12 @@ def request_stats(db: Session, filters: RequestFilters, email: str | None = None
         .order_by(AdminRequest.created_at.desc(), AdminRequest.id.desc())
         .limit(RECENT_COUNT)
     )
+    late_before = late_request_service.late_before(db)
+    late = db.scalar(
+        select(func.count())
+        .select_from(AdminRequest)
+        .where(chosen, AdminRequest.status == RequestStatus.EN_ATTENTE, AdminRequest.created_at < late_before)
+    )
     return RequestStats(
         total=sum(by_status.values()),
         by_status=by_status,
@@ -152,4 +161,7 @@ def request_stats(db: Session, filters: RequestFilters, email: str | None = None
         decided=decided,
         average_days=round(float(average) / SECONDS_PER_DAY, 1) if average is not None else None,
         recent=list(recent),
+        late=late or 0,
+        late_days=late_request_service.alert_days(db),
+        late_before=late_before,
     )

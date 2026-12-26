@@ -40,3 +40,12 @@
   display: block;
   font-size: 0.8rem;
 }
+
+.dashboard-late {
+  margin: 0 0 1.5rem;
+}
+
+.dashboard-late a {
+  color: inherit;
+  font-weight: 600;
+}
