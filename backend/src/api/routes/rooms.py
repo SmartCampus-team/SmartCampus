@@ -11,7 +11,7 @@ from src.database import get_db
 from src.models.equipment import EquipmentCategory
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import Role, User
-from src.services import room_admin_service, room_service
+from src.services import qr_service, room_admin_service, room_service
 from src.services.common import ServiceError
 from src.services.room_admin_service import RoomChanges
 from src.services.room_service import RoomFilters
@@ -113,6 +113,28 @@ def available_rooms(
 ) -> AvailabilityOut:
     rooms = room_service.find_available(db, date, start, end, filters)
     return AvailabilityOut(date=date, start=start, end=end, rooms=[RoomOut.model_validate(r) for r in rooms])
+
+
+class RoomQrOut(BaseModel):
+    room_id: int
+    code: str
+    building: str
+    url: str
+    svg: str
+
+
+@router.get("/qr-codes", response_model=list[RoomQrOut])
+def room_qr_codes(_: Manager, db: Db) -> list[RoomQrOut]:
+    return [
+        RoomQrOut(
+            room_id=room.id,
+            code=room.code,
+            building=room.building,
+            url=qr_service.room_url(room),
+            svg=qr_service.room_svg(room),
+        )
+        for room in room_service.list_rooms(db)
+    ]
 
 
 @router.post("", response_model=RoomOut, status_code=status.HTTP_201_CREATED)
