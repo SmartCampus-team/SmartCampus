@@ -211,6 +211,28 @@ export default function BookingDialog({ session, room, booking, initial, onClose
     }
   }
 
+  function save(priority = false) {
+    return booking
+      ? updateBooking(session, booking.id, input(), priority)
+      : createBooking(session, input(), priority)
+  }
+
+  async function takeRoom() {
+    const found = validate(form, capacity, maxMinutes)
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+    setServerError(null)
+    setBusy(true)
+    try {
+      onBooked(await save(true))
+    } catch (error) {
+      setConflict(null)
+      await explain(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (preview) {
@@ -234,7 +256,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
     setBusy(true)
     try {
       if (repeat) setPreview(await previewSeries(session, { ...input(), until }))
-      else onBooked(booking ? await updateBooking(session, booking.id, input()) : await createBooking(session, input()))
+      else onBooked(await save())
     } catch (error) {
       await explain(error)
     } finally {
@@ -264,7 +286,7 @@ export default function BookingDialog({ session, room, booking, initial, onClose
         title="Vérifier les séances de la série"
         description={
           preview.conflicts === 0
-            ? `Les ${preview.free} séances sont libres.`
+            ? `Les ${preview.free} séances peuvent être réservées.`
             : `${preview.free} séance${preview.free > 1 ? 's' : ''} libre${preview.free > 1 ? 's' : ''}, ${preview.conflicts} en conflit : la série sera créée sans ${preview.conflicts > 1 ? 'elles' : 'elle'}.`
         }
         onClose={onClose}
@@ -292,11 +314,17 @@ export default function BookingDialog({ session, room, booking, initial, onClose
         )}
         <ol className="series-preview">
           {preview.occurrences.map((occurrence) => (
-            <li key={occurrence.date} className={occurrence.available ? 'is-free' : 'is-conflict'}>
+            <li key={occurrence.date} className={occurrence.priority ? 'is-priority' : occurrence.available ? 'is-free' : 'is-conflict'}>
               <span className="series-preview-date">
                 {formatLongDate(occurrence.date)}, {shortTime(occurrence.start)} – {shortTime(occurrence.end)}
               </span>
-              <span className="series-preview-state">{occurrence.available ? 'Libre' : occurrence.problem}</span>
+              <span className="series-preview-state">
+                {occurrence.priority
+                  ? 'Réservée par un étudiant : vous êtes prioritaire, il sera prévenu'
+                  : occurrence.available
+                    ? 'Libre'
+                    : occurrence.problem}
+              </span>
             </li>
           ))}
         </ol>
@@ -514,6 +542,8 @@ export default function BookingDialog({ session, room, booking, initial, onClose
           onChooseSlot={chooseSlot}
           onWait={conflict.occupied.some((slot) => slot.mine) ? undefined : wait}
           waiting={waiting}
+          onTake={takeRoom}
+          taking={busy}
         />
       )}
     </Dialog>

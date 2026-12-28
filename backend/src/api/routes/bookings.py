@@ -17,6 +17,7 @@ from src.services import (
     campus_clock,
     checkin_service,
     conflict_service,
+    priority_service,
     series_service,
 )
 from src.services.booking_list_service import BookingFilters
@@ -32,13 +33,18 @@ Db = Annotated[Session, Depends(get_db)]
 
 Purpose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 
-class BookingCreate(BaseModel):
+class BookingIn(BaseModel):
     room_id: int
     date: Date = Field(description="Jour, AAAA-MM-JJ")
     start: time = Field(description="Début, HH:MM")
     end: time = Field(description="Fin, HH:MM")
     purpose: Purpose = Field(examples=["Révision en groupe"])
     participants: int = Field(ge=1, le=1000)
+
+PRIORITY = Field(default=False, description="Enseignant : prendre la salle réservée par un étudiant")
+
+class BookingCreate(BookingIn):
+    priority: bool = PRIORITY
 
 class BookingUpdate(BaseModel):
     room_id: int | None = None
@@ -47,6 +53,7 @@ class BookingUpdate(BaseModel):
     end: time | None = None
     purpose: Purpose | None = None
     participants: int | None = Field(default=None, ge=1, le=1000)
+    priority: bool = PRIORITY
 
 class BookingRoomOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -131,7 +138,16 @@ def my_bookings(user: Booker, db: Db) -> MyBookingsOut:
 @router.post("", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def create_booking(body: BookingCreate, request: Request, user: Booker, db: Db) -> BookingOut:
     booking = booking_service.create_booking(
-        db, user, body.room_id, body.date, body.start, body.end, body.purpose, body.participants, client_ip(request)
+        db,
+        user,
+        body.room_id,
+        body.date,
+        body.start,
+        body.end,
+        body.purpose,
+        body.participants,
+        client_ip(request),
+        body.priority,
     )
     return booking_out(booking, booking_service.cancel_rules(db, user))
 
@@ -158,7 +174,7 @@ def update_booking(booking_id: int, body: BookingUpdate, request: Request, user:
         purpose=body.purpose,
         participants=body.participants,
     )
-    booking = booking_service.update_booking(db, user, booking_id, changes, client_ip(request))
+    booking = booking_service.update_booking(db, user, booking_id, changes, client_ip(request), body.priority)
     return booking_out(booking, booking_service.cancel_rules(db, user))
 
 class HolderOut(BaseModel):
@@ -237,6 +253,7 @@ class OccupiedSlotOut(SlotOut):
     reason: str | None
     holder: HolderOut | None
     mine: bool
+    can_take: bool
 
 
 class ConflictOut(BaseModel):
@@ -263,6 +280,7 @@ def booking_conflict(
     exclude: Annotated[int | None, Query(description="Réservation en cours de modification")] = None,
 ) -> ConflictOut:
     result = conflict_service.analyse(db, user, room_id, date, start, end, participants, exclude)
+    now = campus_clock.now()
     occupied = [
         OccupiedSlotOut(
             **slot_fields(booking.start_at, booking.end_at),
@@ -273,6 +291,7 @@ def booking_conflict(
             if conflict_service.can_see_holder(user, booking)
             else None,
             mine=booking.holder_id == user.id,
+            can_take=priority_service.can_take(user, booking, now),
         )
         for booking in result.bookings
     ]
@@ -284,6 +303,7 @@ def booking_conflict(
             reason=blocking.reason,
             holder=None,
             mine=False,
+            can_take=False,
         )
         for blocking in result.blockings
     ]
@@ -295,7 +315,7 @@ def booking_conflict(
     )
 
 
-class SeriesIn(BookingCreate):
+class SeriesIn(BookingIn):
     until: Date = Field(description="Dernière date possible d'une séance, au plus la fin du semestre")
 
 class SeriesCreate(SeriesIn):
@@ -307,6 +327,7 @@ class OccurrenceOut(BaseModel):
     end: time
     available: bool
     problem: str | None
+    priority: bool
 
 class SeriesPreviewOut(BaseModel):
     occurrences: list[OccurrenceOut]
@@ -337,6 +358,7 @@ def occurrence_out(occurrence: series_service.Occurrence) -> OccurrenceOut:
         end=end.time(),
         available=occurrence.problem is None,
         problem=occurrence.problem,
+        priority=occurrence.priority,
     )
 
 

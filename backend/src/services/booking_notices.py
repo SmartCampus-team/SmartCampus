@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from urllib.parse import urlencode
 from src.config import settings
 from src.models.booking import Booking, BookingStatus
+from src.models.room import Room
 from src.services import campus_clock, notification_service
 
 DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
@@ -99,6 +100,27 @@ def cancelled_by_room(db: Session, booking: Booking, cause: str, reason: str) ->
         "Le lien ci-dessous ouvre la recherche d'une autre salle libre sur le même créneau."
     )
     notification_service.notify(db, booking.holder, "booking_cancelled_room", title, body, search_link(booking))
+
+
+def displaced_by_teacher(db: Session, booking: Booking, rooms: list[Room]) -> None:
+    title = f"Réservation annulée : salle {booking.room.code} attribuée à un enseignant"
+    if rooms:
+        lines = "\n".join(f"- {room.code} ({room.building}), {room.capacity} places" for room in rooms)
+        advice = (
+            f"Salles libres sur le même créneau :\n{lines}\n\n"
+            "Le lien ci-dessous ouvre la recherche sur ce créneau : le premier qui réserve obtient la salle."
+        )
+    else:
+        advice = (
+            "Aucune autre salle assez grande n'est libre sur ce créneau pour le moment. "
+            "Le lien ci-dessous ouvre la recherche : essayez un autre horaire."
+        )
+    body = (
+        f"Un enseignant a réservé la salle {booking.room.code} sur votre créneau. "
+        "Les enseignants étant prioritaires, votre réservation est annulée.\n\n"
+        f"{details(booking)}\n\n{advice}"
+    )
+    notification_service.notify(db, booking.holder, "booking_displaced", title, body, search_link(booking))
 
 
 def decided(db: Session, booking: Booking) -> None:

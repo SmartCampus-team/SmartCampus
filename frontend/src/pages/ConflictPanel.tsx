@@ -7,6 +7,8 @@ interface Props {
   onChooseRoom: (room: BookingRoom) => void
   onChooseSlot: (date: string, start: string, end: string) => void
   onWait?: () => void
+  onTake: () => void
+  taking: boolean
   waiting: 'idle' | 'busy' | 'done'
 }
 
@@ -29,7 +31,7 @@ function Occupation({ slot }: { slot: OccupiedSlot }) {
   }
   return (
     <li>
-      <strong>{hours}</strong> : réservée
+      <strong>{hours}</strong> : réservée{slot.can_take && ' par un étudiant'}
       {slot.holder && (
         <>
           {' '}
@@ -41,7 +43,8 @@ function Occupation({ slot }: { slot: OccupiedSlot }) {
   )
 }
 
-export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot, onWait, waiting }: Props) {
+export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot, onWait, waiting, onTake, taking }: Props) {
+  const canTake = conflict.occupied.length > 0 && conflict.occupied.every((slot) => slot.can_take)
   return (
     <section className="conflict" aria-label="Résoudre le conflit">
       <div>
@@ -52,6 +55,20 @@ export default function ConflictPanel({ conflict, onChooseRoom, onChooseSlot, on
           ))}
         </ul>
       </div>
+      {canTake && (
+        <div>
+          <h3>Vous êtes prioritaire</h3>
+          <p>
+            Si vous prenez la salle, la réservation de l'étudiant est annulée. Il est prévenu et reçoit la liste des
+            autres salles libres.
+          </p>
+          <div className="conflict-choices conflict-take">
+            <button type="button" className="button-primary" onClick={onTake} disabled={taking}>
+              {taking ? 'Réservation…' : 'Prendre la salle'}
+            </button>
+          </div>
+        </div>
+      )}
       <div>
         <h3>Autres salles libres au même horaire</h3>
         {conflict.rooms.length === 0 ? (

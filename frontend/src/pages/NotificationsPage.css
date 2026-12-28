@@ -28,7 +28,7 @@
   cursor: pointer;
 }
 
-.notification:hover {
+.notification:hover:not(:disabled) {
   background: var(--sc-hover);
 }
 
