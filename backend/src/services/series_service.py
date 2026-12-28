@@ -11,6 +11,7 @@ from src.services import (
     booking_notices,
     booking_service,
     campus_clock,
+    priority_service,
     quota_service,
     setting_service,
     waitlist_service,
@@ -32,6 +33,7 @@ class Occurrence:
     start_at: datetime
     end_at: datetime
     problem: str | None  
+    priority: bool = False  # séance prise à un étudiant
 
 
 @dataclass
@@ -65,15 +67,20 @@ def plan_series(
     room = booking_service.lock_room(db, room_id)  
     approval_reason = booking_service.check_room(room, participants, user) 
     occurrences = []
+    now = campus_clock.now()
     current = day
     while current <= until:
         start_at, end_at = campus_clock.at(current, start), campus_clock.at(current, end)
-        try:
-            booking_service.check_free(db, room, start_at, end_at)
-            problem = None
-        except ServiceError as error:
-            problem = error.message
-        occurrences.append(Occurrence(day=current, start_at=start_at, end_at=end_at, problem=problem))
+        problem = None
+        priority = bool(priority_service.displaceable(db, user, room, start_at, end_at, now))
+        if not priority:
+            try:
+                booking_service.check_free(db, room, start_at, end_at)
+            except ServiceError as error:
+                problem = error.message
+        occurrences.append(
+            Occurrence(day=current, start_at=start_at, end_at=end_at, problem=problem, priority=priority)
+        )
         current += timedelta(days=7)
     return SeriesPlan(room=room, occurrences=occurrences, approval_reason=approval_reason)
 
@@ -101,8 +108,11 @@ def create_series(
 
     series_id = str(uuid.uuid4())
     status = BookingStatus.EN_ATTENTE if plan.approval_reason else BookingStatus.CONFIRMEE
-    created = []
+    now = campus_clock.now()
+    created, displaced = [], []
     for occurrence in plan.free:
+        if occurrence.priority:
+            displaced += priority_service.take(db, user, plan.room, occurrence.start_at, occurrence.end_at, ip, now)
         booking = Booking(
             room=plan.room,
             holder=user,
@@ -125,6 +135,7 @@ def create_series(
     )
     audit_service.record(db, "BOOKING_SERIES_CREATED", actor=user, target=target[:255], ip=ip)
     booking_notices.series_created(db, created, len(conflicts))
+    priority_service.announce(db, displaced, now)
     db.commit()
     return created, conflicts
 

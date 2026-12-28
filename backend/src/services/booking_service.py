@@ -12,6 +12,7 @@ from src.services import (
     audit_service,
     booking_notices,
     campus_clock,
+    priority_service,
     quota_service,
     room_service,
     setting_service,
@@ -176,13 +177,16 @@ def create_booking(
     purpose: str,
     participants: int,
     ip: str | None,
+    priority: bool = False,
 ) -> Booking:
     check_not_suspended(user)
-    start_at, end_at = check_slot(user, day, start, end)
+    now = campus_clock.now()
+    start_at, end_at = check_slot(user, day, start, end, now)
     quota_service.check_horizon(db, user, start_at)
     exceeded = quota_service.quota_exceeded(db, user, start_at, end_at)
     room = lock_room(db, room_id)  
     amphitheatre = check_room(room, participants, user)
+    displaced = priority_service.take(db, user, room, start_at, end_at, ip, now) if priority else []
     check_free(db, room, start_at, end_at)
     reasons = [reason for reason in (amphitheatre, exceeded.reason if exceeded else None) if reason]
 
@@ -203,6 +207,7 @@ def create_booking(
     audit_service.record(db, "BOOKING_CREATED", actor=user, target=target, ip=ip)
     waitlist_service.forget(db, user, room, start_at, end_at)
     booking_notices.created(db, booking)
+    priority_service.announce(db, displaced, now)
     db.commit()
     return booking
 
@@ -283,7 +288,9 @@ def can_edit(booking: Booking, user: User, now: datetime) -> bool:
     return booking.holder_id == user.id and booking.status in OCCUPYING_STATUSES and booking.start_at > now
 
 
-def update_booking(db: Session, user: User, booking_id: int, changes: BookingChanges, ip: str | None) -> Booking:
+def update_booking(
+    db: Session, user: User, booking_id: int, changes: BookingChanges, ip: str | None, priority: bool = False
+) -> Booking:
     booking = get_booking(db, user, booking_id)
     if booking.holder_id != user.id:
         raise ServiceError(404, BOOKING_NOT_FOUND)
@@ -301,6 +308,7 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     quota_service.check_quotas(db, user, start_at, end_at, now, exclude_id=booking.id)
     room = lock_room(db, changes.room_id or booking.room_id)
     amphitheatre = check_room(room, participants, user)
+    displaced = priority_service.take(db, user, room, start_at, end_at, ip, now, booking.id) if priority else []
     check_free(db, room, start_at, end_at, exclude_id=booking.id)
     if amphitheatre:  
         booking.status, booking.approval_reason = BookingStatus.EN_ATTENTE, amphitheatre
@@ -318,6 +326,7 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     target = f"réservation {booking.id} : {before} → {describe(booking)}"
     audit_service.record(db, "BOOKING_UPDATED", actor=user, target=target, ip=ip)
     booking_notices.updated(db, booking, before)
+    priority_service.announce(db, displaced, now)
     waitlist_service.forget(db, user, room, start_at, end_at)
     waitlist_service.slot_freed(db, *freed, now)
     db.commit()
