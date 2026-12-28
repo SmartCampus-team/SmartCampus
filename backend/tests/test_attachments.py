@@ -149,12 +149,32 @@ def test_attachment_of_another_request_is_not_served(client, db, owner, request_
     assert download(client, owner, request_.id, 9999).status_code == 404
 
 
-def test_only_while_pending(client, owner, registrar, request_):
+def test_student_can_attach_while_in_progress(client, owner, registrar, request_):
     client.post(f"/api/requests/{request_.id}/take", headers=registrar)
+    response = upload(client, owner, request_.id)
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["status"], [a["filename"] for a in body["attachments"]]) == ("en_cours", ["convention.pdf"])
+    detail = client.get(f"/api/requests/{request_.id}", headers=registrar).json()
+    assert [a["filename"] for a in detail["attachments"]] == ["convention.pdf"]
+
+
+@pytest.mark.parametrize(
+    ("action", "label"),
+    [
+        ("ask-info", "Informations complémentaires demandées"),
+        ("accept", "Acceptée"),
+        ("refuse", "Refusée"),
+    ],
+)
+def test_not_once_answered(client, owner, registrar, request_, action, label):
+    client.post(f"/api/requests/{request_.id}/take", headers=registrar)
+    answer = client.post(f"/api/requests/{request_.id}/{action}", headers=registrar, json={"comment": "Réponse"})
+    assert answer.status_code == 200
     response = upload(client, owner, request_.id)
     assert (response.status_code, response.json()["detail"]) == (
         409,
-        "Vous ne pouvez plus joindre de pièce : la demande est « En cours de traitement ».",
+        f"Vous ne pouvez plus joindre de pièce : la demande est « {label} ».",
     )
 
 

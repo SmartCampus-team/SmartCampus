@@ -9,6 +9,8 @@ from src.services.common import ServiceError
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PER_REQUEST = 3
+# « Informations demandées » passe par « Compléter ma demande », qui relance aussi le traitement.
+OPEN_STATUSES = frozenset({RequestStatus.EN_ATTENTE, RequestStatus.EN_COURS})
 SIGNATURES = (
     ("application/pdf", b"%PDF-"),
     ("image/png", b"\x89PNG\r\n\x1a\n"),
@@ -61,7 +63,7 @@ def add(db: Session, request: AdminRequest, user: User, filename: str | None, co
 
 def attach(db: Session, student: User, request_id: int, filename: str | None, content: bytes) -> AdminRequest:
     request = request_workflow.lock(db, student, request_id)
-    if request.status != RequestStatus.EN_ATTENTE:
+    if request.status not in OPEN_STATUSES:
         raise ServiceError(409, LOCKED.format(status=request_workflow.LABELS[request.status]))
     add(db, request, student, filename, content)
     db.commit()
