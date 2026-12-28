@@ -76,8 +76,9 @@ export function canBook(role: Role): boolean {
   return MAX_BOOKING_MINUTES[role] !== undefined
 }
 
-export function createBooking(session: Session, input: BookingInput): Promise<Booking> {
-  return apiJson<Booking>(session, '/api/bookings', 'POST', input)
+/** priority : l'enseignant prend la salle réservée par un étudiant (SCRUM-227). */
+export function createBooking(session: Session, input: BookingInput, priority = false): Promise<Booking> {
+  return apiJson<Booking>(session, '/api/bookings', 'POST', { ...input, priority })
 }
 
 
@@ -102,8 +103,13 @@ export function checkInBooking(session: Session, id: number): Promise<Booking> {
   return apiJson<Booking>(session, `/api/bookings/${id}/check-in`, 'POST')
 }
 
-export function updateBooking(session: Session, id: number, changes: Partial<BookingInput>): Promise<Booking> {
-  return apiJson<Booking>(session, `/api/bookings/${id}`, 'PATCH', changes)
+export function updateBooking(
+  session: Session,
+  id: number,
+  changes: Partial<BookingInput>,
+  priority = false,
+): Promise<Booking> {
+  return apiJson<Booking>(session, `/api/bookings/${id}`, 'PATCH', { ...changes, priority })
 }
 
 /** Message après la création : confirmée, ou partie en validation (SC-50). */
@@ -125,6 +131,7 @@ export interface OccupiedSlot extends Slot {
   reason: string | null
   holder: { full_name: string; email: string; role: Role } | null
   mine: boolean
+  can_take: boolean // réservation d'un étudiant que l'enseignant peut prendre
 }
 
 export interface BookingConflict {
@@ -208,6 +215,7 @@ export interface Occurrence {
   end: string
   available: boolean
   problem: string | null 
+  priority: boolean // séance prise à un étudiant
 }
 
 export interface SeriesPreview {

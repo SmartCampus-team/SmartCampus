@@ -52,6 +52,10 @@
   gap: 0.5rem;
 }
 
+.conflict .conflict-take {
+  margin-top: 0.6rem;
+}
+
 .booking-repeat .check {
   margin-bottom: 0.25rem;
 }
@@ -75,6 +79,10 @@
   border-left: 3px solid var(--sc-success);
   border-radius: 0 var(--sc-radius-control) var(--sc-radius-control) 0;
   background: var(--sc-hover);
+}
+
+.series-preview li.is-priority {
+  border-left-color: var(--sc-warning);
 }
 
 .series-preview li.is-conflict {
