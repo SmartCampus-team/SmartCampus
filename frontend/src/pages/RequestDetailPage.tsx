@@ -441,7 +441,7 @@ export default function RequestDetailPage({ session, requestId, back }: Props) {
                   </p>
                 )}
                 {!isRegistrar &&
-                  request.status === 'en_attente' &&
+                  ['en_attente', 'en_cours'].includes(request.status) &&
                   request.attachments.length < ATTACHMENT_MAX_COUNT &&
                   !busy && (
                     <AttachmentPicker
