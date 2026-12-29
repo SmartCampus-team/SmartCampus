@@ -1,7 +1,26 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.api.routes import bookings, equipment, login, me, passwords, planning, rooms, sessions, users
+from src.api.routes import (
+    audit,
+    blockings,
+    bookings,
+    equipment,
+    exports,
+    incidents,
+    login,
+    me,
+    notifications,
+    passwords,
+    planning,
+    requests,
+    rooms,
+    sessions,
+    settings,
+    stats,
+    users,
+    waitlist,
+)
 from src.services.common import AuthError
 
 app = FastAPI(title="SmartCampus API")
@@ -12,9 +31,18 @@ ROUTERS = (
     users.router,
     rooms.router,
     equipment.router,
+    blockings.router,
     planning.router,
     bookings.router,
+    requests.router,
     me.router,
+    notifications.router,
+    incidents.router,
+    settings.router,
+    audit.router,
+    stats.router,
+    waitlist.router,
+    exports.router,
 )
 for router in ROUTERS:
     app.include_router(router)

@@ -1,5 +1,4 @@
-/* Pages sans session : connexion, mot de passe oublié, réinitialisation (SC-18).
-   Les sélecteurs commencent par .login-card pour passer devant ceux de styles.css. */
+
 
 .login-card .login-label-row {
   display: flex;
@@ -53,7 +52,7 @@
   color: var(--sc-danger);
 }
 
-/* Lien affiché comme le bouton principal de la carte */
+
 .login-card a.login-submit {
   height: auto;
   min-height: 3rem;

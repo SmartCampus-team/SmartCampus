@@ -1,5 +1,4 @@
-// Création ou modification d'un compte par l'administrateur (SC-17, EF-AUTH-07, RG-11).
-// Pas de mot de passe ici : le titulaire choisit le sien avec le lien de réinitialisation (SC-18).
+
 
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'

@@ -1,8 +1,3 @@
-"""Catalogue des équipements et affectation aux salles par le gestionnaire (SC-31 : EF-ROOM-05).
-
-Chaque création, modification et affectation écrit une ligne dans AuditLog.
-"""
-
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
@@ -19,12 +14,10 @@ UNKNOWN_EQUIPMENT = "Équipement introuvable : {ids}."
 
 
 def normalize_label(label: str) -> str:
-    """Espaces superflus retirés : «  Tableau   blanc » → « Tableau blanc »."""
     return " ".join(label.split())
 
 
 def list_equipment(db: Session) -> list[tuple[Equipment, int]]:
-    """Le catalogue, par catégorie puis libellé, avec le nombre de salles non archivées équipées."""
     statement = (
         select(Equipment, func.count(Room.id))
         .outerjoin(room_equipment, room_equipment.c.equipment_id == Equipment.id)
@@ -76,7 +69,6 @@ def update_equipment(
 
 
 def set_room_equipment(db: Session, room_id: int, equipment_ids: list[int], actor: User, ip: str | None) -> Room:
-    """Remplace les équipements de la salle par ceux de la liste ; journalise les ajouts et retraits."""
     room = room_service.get_room(db, room_id, include_archived=True)
     if room.status == RoomStatus.ARCHIVEE:
         raise ServiceError(409, ROOM_ARCHIVED)

@@ -18,7 +18,7 @@ async function readError(response: Response): Promise<ApiError> {
     const body = await response.json()
     if (typeof body?.detail === 'string') detail = body.detail
   } catch {
-    // réponse sans JSON
+    
   }
   return new ApiError(response.status, detail)
 }
@@ -34,7 +34,7 @@ export async function login(email: string, password: string): Promise<Session> {
   return { accessToken: body.access_token, expiresAt: body.expires_at, user: body.user }
 }
 
-// Appelé quand l'API refuse le jeton (expiré, révoqué) : l'écran revient à la connexion
+
 let onUnauthorized: (() => void) | null = null
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
@@ -62,16 +62,16 @@ export async function logout(session: Session): Promise<void> {
   try {
     await authFetch(session, '/api/auth/logout', { method: 'POST' })
   } finally {
-    // Même si l'API est injoignable, la session locale est effacée
+    
     clearSession()
   }
 }
 
-// Appels JSON de l'API pour les pages du Sprint 2 (SC-17)
+
 
 export const SERVER_UNREACHABLE = 'Serveur injoignable. Réessayez dans un instant.'
 
-/** Requête authentifiée qui renvoie le JSON de la réponse (undefined pour une réponse 204). */
+
 export async function apiJson<T>(
   session: Session,
   path: string,
@@ -88,7 +88,7 @@ export async function apiJson<T>(
   return response.json() as Promise<T>
 }
 
-/** Message à afficher pour une erreur d'appel : celui de l'API s'il existe. */
+
 export function errorMessage(error: unknown, fallback = SERVER_UNREACHABLE): string {
   if (error instanceof ApiError && error.status < 500 && error.detail) return error.detail
   return fallback

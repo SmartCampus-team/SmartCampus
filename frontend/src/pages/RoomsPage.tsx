@@ -1,12 +1,7 @@
-// Salles : la liste des salles du campus (SC-21, EF-ROOM-01) et la recherche d'une salle libre
-// sur un créneau (SC-22, EF-ROOM-02), avec un lien vers le planning de chaque salle (SC-23).
-// SC-25 : chaque salle libre trouvée se réserve sur le créneau cherché (EF-BOOK-01) ; SC-28 : lien vers « Mes réservations ».
-// SC-31 : chaque salle affiche ses équipements, et la recherche filtre par équipement (EF-ROOM-05).
-// Les critères de recherche sont dans l'URL :
-// #/salles?date=2026-11-02&debut=10:00&fin=12:00&participants=20&equipements=1,3
+
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { canBook, type Booking } from '../api/bookings'
+import { bookingCreatedTitle, canBook, seriesText, type Booking, type SeriesSummary } from '../api/bookings'
 import { errorMessage } from '../api/client'
 import { fetchEquipment, sortByLabel, type Equipment } from '../api/equipment'
 import {
@@ -93,7 +88,7 @@ function criteriaToPath(criteria: Criteria): string {
   })
 }
 
-/** Erreur à afficher sans lancer la recherche (RG-03), ou null si le créneau est valable. */
+
 function checkCriteria(criteria: Criteria): string | null {
   if (!isValidIsoDate(criteria.date)) return 'Choisissez une date.'
   if (!isOpenDay(criteria.date)) return 'Le campus est fermé le dimanche : choisissez un jour du lundi au samedi.'
@@ -169,6 +164,7 @@ export default function RoomsPage({ session, location }: Props) {
   // Réservation depuis les résultats (SC-25) : salle choisie, confirmation, recherche relancée ensuite
   const [booking, setBooking] = useState<Room | null>(null)
   const [confirmation, setConfirmation] = useState<Booking | null>(null)
+  const [series, setSeries] = useState<SeriesSummary | null>(null) // série hebdomadaire créée (SC-52)
   const [reloadKey, setReloadKey] = useState(0)
   const bookable = canBook(session.user.role)
 
@@ -178,24 +174,24 @@ export default function RoomsPage({ session, location }: Props) {
   const [filters, setFilters] = useState({ q: '', room_type: '' as RoomType | '' })
   const [error, setError] = useState<string | null>(null)
 
-  // Le formulaire suit l'URL (bouton Précédent, lien partagé)
+
   useEffect(() => setCriteria(initial), [initial])
 
-  // Bâtiments proposés dans le formulaire de recherche
+
   useEffect(() => {
     fetchRooms(session)
       .then((all) => setBuildings(Array.from(new Set(all.map((room) => room.building))).sort()))
       .catch(() => setBuildings([]))
   }, [session])
 
-  // Équipements proposés comme filtre (SC-31)
+
   useEffect(() => {
     fetchEquipment(session)
       .then((list) => setCatalogue(sortByLabel(list)))
       .catch(() => setCatalogue([]))
   }, [session])
 
-  // Recherche lancée par l'URL ; les erreurs de l'API (créneau refusé) s'affichent sous le formulaire
+
   useEffect(() => {
     if (!searched) {
       setResult(null)
@@ -225,7 +221,7 @@ export default function RoomsPage({ session, location }: Props) {
     }
   }, [session, searched, initial, reloadKey])
 
-  // Liste des salles (SC-21) : la recherche par texte part 300 ms après la dernière frappe
+
   useEffect(() => {
     const timer = window.setTimeout(() => setFilters({ q: query.trim(), room_type: roomType }), 300)
     return () => window.clearTimeout(timer)
@@ -259,12 +255,12 @@ export default function RoomsPage({ session, location }: Props) {
     }))
   }
 
-  // Libellés des équipements cherchés, pour le résumé des résultats
+
   const wanted = catalogue.filter((item) => initial.equipment.includes(item.id)).map((item) => item.label)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    // Créneau refusé : le message s'affiche et la recherche ne part pas
+
     const problem = checkCriteria(criteria)
     setFormError(problem)
     setConfirmation(null)
@@ -278,16 +274,20 @@ export default function RoomsPage({ session, location }: Props) {
     navigate('/salles')
   }
 
-  function handleBooked(created: Booking) {
+  function handleBooked(created: Booking, createdSeries?: SeriesSummary) {
     setBooking(null)
     setConfirmation(created)
+    setSeries(createdSeries ?? null)
     setReloadKey((key) => key + 1) // la salle réservée sort des salles libres
   }
 
-  /** Bouton « Réserver » d'une salle libre ; un amphithéâtre passe par une demande validée (SC-50). */
+
   function bookAction(room: Room): ReactNode {
     if (!bookable) return undefined
-    if (room.room_type === 'amphitheatre') return <span className="room-card-note">Sur demande validée</span>
+    const amphitheatre = room.room_type === 'amphitheatre'
+    if (amphitheatre && session.user.role !== 'enseignant') {
+      return <span className="room-card-note">Réservé aux enseignants</span>
+    }
     return (
       <button
         type="button"
@@ -296,10 +296,10 @@ export default function RoomsPage({ session, location }: Props) {
           setConfirmation(null)
           setBooking(room)
         }}
-        aria-label={`Réserver la salle ${room.code}`}
+        aria-label={`${amphitheatre ? 'Demander' : 'Réserver'} la salle ${room.code}`}
       >
         <CalendarCheckIcon />
-        Réserver
+        {amphitheatre ? 'Demander' : 'Réserver'}
       </button>
     )
   }
@@ -460,8 +460,10 @@ export default function RoomsPage({ session, location }: Props) {
           {confirmation && (
             <p className="notice notice-success booking-confirmation" role="status">
               <span>
-                Réservation confirmée : salle {confirmation.room.code}, {formatLongDate(confirmation.date)},{' '}
-                {shortTime(confirmation.start)} – {shortTime(confirmation.end)}.{' '}
+                {bookingCreatedTitle(confirmation)} : salle {confirmation.room.code},{' '}
+                {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} – {shortTime(confirmation.end)}.{' '}
+                {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
+                {series && seriesText(series)}
                 <Link to="/reservations">Voir mes réservations</Link>
               </span>
             </p>

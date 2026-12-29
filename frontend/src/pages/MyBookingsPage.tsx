@@ -1,16 +1,21 @@
-// « Mes réservations » (SC-28, EF-BOOK-03) : à venir, passées et annulées, en trois onglets.
-// Chacun ne voit que ses propres réservations : l'API ne renvoie que celles de l'utilisateur connecté.
-// SC-29 : bouton « Annuler » (avec confirmation), désactivé moins de 2 h avant le début, raison affichée.
-// SC-30 : bouton « Modifier » tant que la réservation n'a pas commencé (autre créneau, autre salle).
-// Adresse : #/reservations, #/reservations?onglet=passees
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { BOOKING_STATUS_LABELS, fetchMyBookings, type Booking, type BookingStatus, type MyBookings } from '../api/bookings'
+
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  BOOKING_STATUS_BADGES,
+  BOOKING_STATUS_LABELS,
+  cancelSeries,
+  checkInBooking,
+  fetchMyBookings,
+  type Booking,
+  type MyBookings,
+} from '../api/bookings'
 import { errorMessage } from '../api/client'
 import type { Session } from '../auth/session'
 import {
   CalendarCheckIcon,
   CalendarIcon,
+  CheckIcon,
   ClockIcon,
   CloseIcon,
   MapPinIcon,
@@ -20,9 +25,11 @@ import {
 } from '../components/icons'
 import { formatLongDate, parseIsoDate, shortTime } from '../dates'
 import { Link, navigate, withQuery, type Location } from '../router'
+import Dialog from '../components/Dialog'
 import BookingDialog from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
 import { planningPath } from './RoomPlanningPage'
+import WaitlistPanel from './WaitlistPanel'
 import './MyBookingsPage.css'
 
 interface Props {
@@ -32,34 +39,27 @@ interface Props {
 
 type Tab = keyof MyBookings
 
+const REFRESH_MS = 60_000
+
 const TABS: { id: Tab; param: string; label: string; empty: string }[] = [
   { id: 'upcoming', param: 'a-venir', label: 'À venir', empty: "Vous n'avez aucune réservation à venir." },
   { id: 'past', param: 'passees', label: 'Passées', empty: 'Aucune réservation passée pour le moment.' },
   { id: 'cancelled', param: 'annulees', label: 'Annulées', empty: 'Aucune réservation annulée.' },
 ]
 
-const STATUS_BADGE: Record<BookingStatus, string> = {
-  confirmee: 'badge badge-success',
-  en_attente: 'badge badge-warning',
-  terminee: 'badge badge-info',
-  non_honoree: 'badge badge-danger',
-  annulee: 'badge badge-neutral',
-  refusee: 'badge badge-danger',
-}
-
 export function tabPath(tab: Tab): string {
   const param = TABS.find((item) => item.id === tab)?.param
   return withQuery('/reservations', { onglet: tab === 'upcoming' ? undefined : param })
 }
 
-/** « 11/11/2026 à 14:32 » : date et heure d'un instant renvoyé par l'API. */
+
 function formatDateTime(iso: string): string {
   const moment = new Date(iso)
   const time = moment.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return `${moment.toLocaleDateString('fr-FR')} à ${time}`
 }
 
-/** Une réservation : salle, date, horaires, motif et statut ; `children` reçoit les actions. */
+
 function BookingItem({ booking, back, children }: { booking: Booking; back: string; children?: ReactNode }) {
   const day = parseIsoDate(booking.date)
   return (
@@ -73,7 +73,10 @@ function BookingItem({ booking, back, children }: { booking: Booking; back: stri
           <h3>
             <Link to={planningPath(booking.room.id, { date: booking.date, back })}>Salle {booking.room.code}</Link>
           </h3>
-          <span className={STATUS_BADGE[booking.status]}>{BOOKING_STATUS_LABELS[booking.status]}</span>
+          <span className="booking-badges">
+            {booking.series_id && <span className="badge badge-info">Série hebdomadaire</span>}
+            <span className={BOOKING_STATUS_BADGES[booking.status]}>{BOOKING_STATUS_LABELS[booking.status]}</span>
+          </span>
         </div>
         <ul className="booking-meta">
           <li>
@@ -94,6 +97,26 @@ function BookingItem({ booking, back, children }: { booking: Booking; back: stri
           </li>
         </ul>
         <p className="booking-purpose">{booking.purpose}</p>
+        {booking.status === 'en_attente' && booking.approval_reason && (
+          <p className="booking-approval">
+            En attente de validation par le gestionnaire des salles : {booking.approval_reason}
+          </p>
+        )}
+        {booking.status === 'refusee' && (
+          <p className="booking-cancelled">
+            Refusée{booking.decided_at ? ` le ${formatDateTime(booking.decided_at)}` : ''}
+            {booking.decision_reason ? ` · Motif : ${booking.decision_reason}` : ''}
+          </p>
+        )}
+        {booking.check_in_until && (
+          <p className="booking-approval">
+            Présence à confirmer entre {shortTime(booking.start)} et {shortTime(booking.check_in_until)}, sinon la salle
+            est libérée.
+          </p>
+        )}
+        {booking.checked_in_at && (
+          <p className="booking-cancelled">Présence confirmée le {formatDateTime(booking.checked_in_at)}</p>
+        )}
         {booking.cancelled_at && (
           <p className="booking-cancelled">
             Annulée le {formatDateTime(booking.cancelled_at)}
@@ -112,6 +135,9 @@ export default function MyBookingsPage({ session, location }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<Booking | null>(null)
   const [editing, setEditing] = useState<Booking | null>(null)
+  const [cancellingSeries, setCancellingSeries] = useState<Booking | null>(null) 
+  const [seriesBusy, setSeriesBusy] = useState(false)
+  const [checkingIn, setCheckingIn] = useState<number | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
@@ -126,7 +152,23 @@ export default function MyBookingsPage({ session, location }: Props) {
 
   useEffect(() => {
     load()
+    const timer = window.setInterval(load, REFRESH_MS)
+    return () => window.clearInterval(timer)
   }, [load])
+
+  async function handleCheckIn(booking: Booking) {
+    setCheckingIn(booking.id)
+    setMessage(null)
+    try {
+      await checkInBooking(session, booking.id)
+      setMessage(`Présence confirmée : la salle ${booking.room.code} est à vous jusqu'à ${shortTime(booking.end)}.`)
+      await load()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setCheckingIn(null)
+    }
+  }
 
   function handleCancelled(booking: Booking) {
     setCancelling(null)
@@ -146,11 +188,21 @@ export default function MyBookingsPage({ session, location }: Props) {
     load()
   }
 
-  /** Boutons d'une réservation à venir : « Modifier » (SC-30) et « Annuler », désactivé avec la raison
-   * donnée par l'API (RG-05). */
+
   function upcomingActions(booking: Booking) {
     return (
       <>
+        {booking.can_check_in && (
+          <button
+            type="button"
+            className="button-primary booking-check-in"
+            onClick={() => handleCheckIn(booking)}
+            disabled={checkingIn === booking.id}
+          >
+            <CheckIcon />
+            {checkingIn === booking.id ? 'Confirmation…' : 'Confirmer ma présence'}
+          </button>
+        )}
         {booking.can_edit && (
           <button
             type="button"
@@ -177,6 +229,19 @@ export default function MyBookingsPage({ session, location }: Props) {
           <CloseIcon />
           Annuler
         </button>
+        {booking.series_id && (
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => {
+              setMessage(null)
+              setCancellingSeries(booking)
+            }}
+          >
+            <CloseIcon />
+            Annuler la série
+          </button>
+        )}
         {!booking.can_cancel && booking.cancel_refusal && (
           <span id={`cancel-why-${booking.id}`} className="booking-action-hint">
             {booking.cancel_refusal}
@@ -186,12 +251,34 @@ export default function MyBookingsPage({ session, location }: Props) {
     )
   }
 
+
+  async function confirmCancelSeries(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!cancellingSeries?.series_id) return
+    setSeriesBusy(true)
+    try {
+      const count = await cancelSeries(session, cancellingSeries.series_id)
+      setMessage(
+        count === 0
+          ? 'Aucune séance de cette série ne peut plus être annulée.'
+          : `Série annulée : ${count} séance${count > 1 ? 's' : ''} à venir annulée${count > 1 ? 's' : ''}. Les créneaux sont libres.`,
+      )
+      setCancellingSeries(null)
+      load()
+    } catch (err) {
+      setError(errorMessage(err))
+      setCancellingSeries(null)
+    } finally {
+      setSeriesBusy(false)
+    }
+  }
+
   function select(next: Tab, focus = false) {
     navigate(tabPath(next), { replace: true })
     if (focus) tabRefs.current[next]?.focus()
   }
 
-  // Onglets au clavier : flèches gauche et droite, Début et Fin
+  
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = TABS.length - 1
     const target =
@@ -282,8 +369,33 @@ export default function MyBookingsPage({ session, location }: Props) {
         )}
       </section>
 
+      {tab === 'upcoming' && <WaitlistPanel session={session} />}
+
       {editing && (
         <BookingDialog session={session} booking={editing} onClose={() => setEditing(null)} onBooked={handleEdited} />
+      )}
+
+      {cancellingSeries && (
+        <Dialog
+          open
+          size="small"
+          title="Annuler toute la série ?"
+          description={`Salle ${cancellingSeries.room.code} : ${
+            bookings?.upcoming.filter((item) => item.series_id === cancellingSeries.series_id).length ?? 0
+          } séance(s) à venir seront annulées, sauf celles qui commencent dans moins de 2 h. Les séances passées restent dans l'historique.`}
+          onClose={() => setCancellingSeries(null)}
+          onSubmit={confirmCancelSeries}
+          footer={
+            <>
+              <button type="button" className="button-secondary" onClick={() => setCancellingSeries(null)}>
+                Garder la série
+              </button>
+              <button type="submit" className="button-danger" disabled={seriesBusy} data-autofocus>
+                {seriesBusy ? 'Annulation…' : 'Annuler la série'}
+              </button>
+            </>
+          }
+        />
       )}
 
       {cancelling && (

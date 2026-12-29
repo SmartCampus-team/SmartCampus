@@ -1,5 +1,4 @@
-// Icônes du système de design SmartCampus : 24 × 24, trait de 1,8 px, couleur héritée (currentColor).
-// Décoratives par défaut (aria-hidden) : le texte ou le libellé voisin porte le sens.
+
 
 import type { SVGProps } from 'react'
 
@@ -166,7 +165,7 @@ export function BuildingIcon(props: IconProps) {
   )
 }
 
-// Icônes ajoutées au Sprint 2 (SC-17) : comptes, salles, planning, profil
+
 
 export function UsersIcon(props: IconProps) {
   return (
@@ -235,6 +234,38 @@ export function ArchiveIcon(props: IconProps) {
       <rect x="3" y="4" width="18" height="4.5" rx="1.2" />
       <path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5" />
       <path d="M10 12.5h4" />
+    </Icon>
+  )
+}
+
+export function UnarchiveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="4.5" rx="1.2" />
+      <path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5" />
+      <path d="M12 17.5v-6" />
+      <path d="m9.5 13.5 2.5-2.5 2.5 2.5" />
+    </Icon>
+  )
+}
+
+export function QrCodeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="6" height="6" rx="1" />
+      <rect x="14" y="4" width="6" height="6" rx="1" />
+      <rect x="4" y="14" width="6" height="6" rx="1" />
+      <path d="M14 14h2.5v2.5H14zM20 14v2.5M14 20h2.5M20 20h-1" />
+    </Icon>
+  )
+}
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v11" />
+      <path d="m7.5 11 4.5 4.5 4.5-4.5" />
+      <path d="M5 20h14" />
     </Icon>
   )
 }
@@ -315,6 +346,33 @@ export function InfoIcon(props: IconProps) {
     <Icon {...props}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5.5M12 7.6v.2" />
+    </Icon>
+  )
+}
+
+export function BellIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </Icon>
+  )
+}
+
+export function AlertIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10.3 4.2 2.7 17.5A2 2 0 0 0 4.4 20.5h15.2a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9.5v4.5M12 17.2v.2" />
+    </Icon>
+  )
+}
+
+export function ChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5M12 16V7M17 16v-8" />
     </Icon>
   )
 }

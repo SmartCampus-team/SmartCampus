@@ -1,18 +1,22 @@
-// Planning d'occupation d'une salle (SC-23, EF-ROOM-03, RG-03) : vue jour par défaut, par pas
-// de 30 min de 08:00 à 20:00, ou vue semaine du lundi au samedi. Chaque créneau occupé porte un
-// libellé (Réservé, En attente de validation, Bloqué), pas seulement une couleur.
-// Adresse : #/salles/3?date=2026-11-02&vue=semaine
-// SC-25 : l'étudiant et l'enseignant réservent la salle depuis son planning (EF-BOOK-01).
-// SC-28 : on y revient aussi depuis « Mes réservations ».
-// SC-29 : le gestionnaire annule une réservation en cliquant dessus (EF-BOOK-04, à tout moment).
+
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { canBook, type Booking } from '../api/bookings'
+import type { BlockingCreated } from '../api/blockings'
+import { bookingCreatedTitle, canBook, seriesText, type Booking, type SeriesSummary } from '../api/bookings'
 import { ApiError, errorMessage } from '../api/client'
 import { fetchPlanning, type Planning, type PlanningEntry, type PlanningView } from '../api/planning'
 import { ROOM_STATUS_LABELS, ROOM_TYPE_LABELS } from '../api/rooms'
 import type { Session } from '../auth/session'
-import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, MapPinIcon, UsersIcon } from '../components/icons'
+import {
+  AlertIcon,
+  CalendarCheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LockIcon,
+  MapPinIcon,
+  SettingsIcon,
+  UsersIcon,
+} from '../components/icons'
 import {
   addDays,
   defaultSlot,
@@ -28,8 +32,13 @@ import {
   toMinutes,
 } from '../dates'
 import { Link, navigate, withQuery, type Location } from '../router'
+import BlockingDialog, { formatMoment } from './BlockingDialog'
 import BookingDialog, { type BookingDraft } from './BookingDialog'
 import CancelBookingDialog from './CancelBookingDialog'
+import { REPORT_INCIDENT_PATH } from './ReportIncidentPage'
+import CheckInBanner from './CheckInBanner'
+import JoinWaitlistDialog from './JoinWaitlistDialog'
+import RoomServiceDialog from './RoomServiceDialog'
 import StatusPage from './StatusPage'
 import './RoomPlanningPage.css'
 
@@ -41,7 +50,7 @@ interface Props {
 
 const VIEW_PARAM: Record<PlanningView, string> = { day: 'jour', week: 'semaine' }
 
-/** Lien vers le planning d'une salle (SC-23) ; `back` ramène à la recherche d'origine. */
+
 export function planningPath(roomId: number, options: { date?: string; view?: PlanningView; back?: string } = {}) {
   return withQuery(`/salles/${roomId}`, {
     date: options.date,
@@ -61,13 +70,12 @@ function weekTitle(days: string[]): string {
   return `Semaine du ${start} au ${end}`
 }
 
-/** Jour ouvré suivant ou précédent (le dimanche est sauté). */
 function stepDay(date: string, direction: 1 | -1): string {
   const next = addDays(date, direction)
   return isOpenDay(next) ? next : addDays(next, direction)
 }
 
-/** Créneau proposé à l'ouverture du formulaire : le jour affiché s'il est à venir, sinon le prochain créneau libre. */
+
 function draftFor(date: string, today: string): BookingDraft {
   if (date <= today) return defaultSlot()
   return { date: nextOpenDay(date), start: '10:00', end: '11:00' }
@@ -83,7 +91,7 @@ function entryClass(entry: PlanningEntry): string {
   return classes.join(' ')
 }
 
-/** « 2026-11-12T10:30 » : instant comparable à la fin d'un créneau, à l'heure de l'ordinateur. */
+
 function nowKey(): string {
   const now = new Date()
   return `${isoDate(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -102,7 +110,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const view: PlanningView = location.query.get('vue') === 'semaine' ? 'week' : 'day'
   const back = location.query.get('retour')
   const backTo =
-    back && ['/salles', '/gestion/salles', '/reservations'].some((prefix) => back.startsWith(prefix)) ? back : '/salles'
+    back && ['/salles', '/gestion/salles', '/gestion/reservations', '/reservations'].some((prefix) => back.startsWith(prefix)) ? back : '/salles'
 
   const [planning, setPlanning] = useState<Planning | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -111,11 +119,15 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   // Réservation depuis le planning (SC-25)
   const [bookingOpen, setBookingOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<Booking | null>(null)
+  const [series, setSeries] = useState<SeriesSummary | null>(null) // série hebdomadaire créée (SC-52)
   const [reloadKey, setReloadKey] = useState(0)
   // Annulation par le gestionnaire (SC-29)
   const [cancelling, setCancelling] = useState<PlanningEntry | null>(null)
   const [cancelMessage, setCancelMessage] = useState<string | null>(null)
   const isManager = session.user.role === 'gestionnaire'
+  const [blockingOpen, setBlockingOpen] = useState(false)
+  const [serviceOpen, setServiceOpen] = useState(false) // mise hors service (SC-53)
+  const [waitingFor, setWaitingFor] = useState<PlanningEntry | null>(null)
 
   useEffect(() => {
     let active = true
@@ -140,7 +152,7 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     })
   }
 
-  // Une ligne par pas de 30 min, de l'ouverture à la fermeture
+  
   const rows = useMemo(() => {
     if (!planning) return []
     const opening = toMinutes(planning.opening)
@@ -155,12 +167,25 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
   const room = planning?.room
   const days = planning?.days ?? []
   const bookable = !!room && canBook(session.user.role) && room.status === 'active'
+  // SC-55 : l'étudiant et l'enseignant signalent une panne, même dans une salle hors service
+  const canReport = !!room && canBook(session.user.role) && room.status !== 'archivee'
 
-  /** Le gestionnaire peut annuler une réservation qui occupe la salle et n'est pas terminée. */
+
   function canManagerCancel(entry: PlanningEntry, now: string): boolean {
     return (
       isManager &&
       entry.kind === 'reservation' &&
+      (entry.status === 'confirmee' || entry.status === 'en_attente') &&
+      `${entry.day}T${shortTime(entry.end)}` > now
+    )
+  }
+
+  function canWait(entry: PlanningEntry, now: string): boolean {
+    return (
+      bookable &&
+      (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') &&
+      entry.kind === 'reservation' &&
+      !entry.mine &&
       (entry.status === 'confirmee' || entry.status === 'en_attente') &&
       `${entry.day}T${shortTime(entry.end)}` > now
     )
@@ -175,9 +200,21 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     setReloadKey((key) => key + 1)
   }
 
-  function handleBooked(created: Booking) {
+  function handleBlocked(created: BlockingCreated) {
+    setBlockingOpen(false)
+    const count = created.cancelled_bookings
+    setCancelMessage(
+      `Salle bloquée du ${formatMoment(created.start_date, created.start_time)} au ` +
+        `${formatMoment(created.end_date, created.end_time)} : ${created.reason}. ` +
+        (count === 0 ? 'Aucune réservation à annuler.' : `${count} réservation${count > 1 ? 's' : ''} annulée${count > 1 ? 's' : ''}.`),
+    )
+    setReloadKey((key) => key + 1)
+  }
+
+  function handleBooked(created: Booking, createdSeries?: SeriesSummary) {
     setBookingOpen(false)
     setConfirmation(created)
+    setSeries(createdSeries ?? null)
     if (created.date !== date) go(created.date)
     setReloadKey((key) => key + 1)
   }
@@ -194,7 +231,9 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
     <>
       <Link to={backTo} className="back-link">
         <ChevronLeftIcon />
-        {backTo.startsWith('/gestion')
+        {backTo.startsWith('/gestion/reservations')
+          ? 'Retour aux salles réservées'
+          : backTo.startsWith('/gestion')
           ? 'Retour à la gestion des salles'
           : backTo.startsWith('/reservations')
             ? 'Retour à mes réservations'
@@ -220,29 +259,73 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
             </ul>
           )}
         </div>
-        {bookable && room.room_type !== 'amphitheatre' && (
-          <button
-            type="button"
-            className="button-primary"
-            onClick={() => {
-              setConfirmation(null)
-              setBookingOpen(true)
-            }}
-          >
-            <CalendarCheckIcon />
-            Réserver un créneau
-          </button>
+        {canReport && (
+          <div className="planning-manager-actions">
+            <Link to={withQuery(REPORT_INCIDENT_PATH, { salle: room.id })} className="button-secondary">
+              <AlertIcon />
+              Signaler un incident
+            </Link>
+            {bookable && (room.room_type !== 'amphitheatre' || session.user.role === 'enseignant') && (
+              <button
+                type="button"
+                className="button-primary"
+                onClick={() => {
+                  setConfirmation(null)
+                  setBookingOpen(true)
+                }}
+              >
+                <CalendarCheckIcon />
+                {room.room_type === 'amphitheatre' ? 'Demander un créneau' : 'Réserver un créneau'}
+              </button>
+            )}
+          </div>
+        )}
+        {isManager && room && room.status !== 'archivee' && (
+          <div className="planning-manager-actions">
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setCancelMessage(null)
+                setBlockingOpen(true)
+              }}
+            >
+              <LockIcon />
+              Bloquer la salle
+            </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setCancelMessage(null)
+                setServiceOpen(true)
+              }}
+            >
+              <SettingsIcon />
+              {room.status === 'active' ? 'Mettre hors service' : 'Remettre en service'}
+            </button>
+          </div>
         )}
         {bookable && room.room_type === 'amphitheatre' && (
-          <p className="planning-book-note">Un amphithéâtre se réserve sur demande validée par le gestionnaire des salles.</p>
+          <p className="planning-book-note">
+            {session.user.role === 'enseignant'
+              ? 'Un amphithéâtre se réserve sur demande : le gestionnaire des salles la valide ou la refuse.'
+              : 'Un amphithéâtre se demande par un enseignant, puis le gestionnaire des salles valide la demande.'}
+          </p>
         )}
       </header>
+
+      {canBook(session.user.role) && (
+        <CheckInBanner session={session} roomId={roomId} onCheckedIn={() => setReloadKey((key) => key + 1)} />
+      )}
 
       {confirmation && (
         <p className="notice notice-success planning-status" role="status">
           <span>
-            Réservation confirmée : {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
+            {bookingCreatedTitle(confirmation)} : salle {confirmation.room.code}, {formatLongDate(confirmation.date)}, {shortTime(confirmation.start)} –{' '}
             {shortTime(confirmation.end)}, « {confirmation.purpose} ».{' '}
+            {confirmation.approval_reason && `En attente de validation (${confirmation.approval_reason}). `}
+            {series && seriesText(series)}
             <Link to="/reservations">Voir mes réservations</Link>
           </span>
         </p>
@@ -253,7 +336,11 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           {room.status === 'archivee'
             ? 'Salle archivée : son planning reste consultable pour retrouver ses réservations passées.'
             : `Salle ${ROOM_STATUS_LABELS[room.status].toLowerCase()} : elle ne peut pas être réservée pour le moment.`}
-          {room.description ? ` ${room.description}` : ''}
+          {room.status === 'hors_service' && room.status_reason
+            ? ` Motif : ${room.status_reason}`
+            : room.description
+              ? ` ${room.description}`
+              : ''}
         </p>
       )}
 
@@ -343,6 +430,10 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           <p className="planning-hint">Cliquez sur une réservation pour l'annuler.</p>
         )}
 
+        {planning && planning.entries.some((entry) => canWait(entry, nowKey())) && (
+          <p className="planning-hint">Cliquez sur un créneau réservé pour vous inscrire en liste d'attente.</p>
+        )}
+
         {view === 'day' && !isOpenDay(date) && (
           <p className="notice notice-info" role="status">
             Le campus est fermé le dimanche.
@@ -423,6 +514,24 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
                     </button>
                   )
                 }
+                if (canWait(entry, nowKey())) {
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`${entryClass(entry)} planning-entry-button`}
+                      style={style}
+                      title={`${entryText(entry)} — cliquer pour s'inscrire en liste d'attente`}
+                      onClick={() => {
+                        setCancelMessage(null)
+                        setWaitingFor(entry)
+                      }}
+                    >
+                      {content}
+                      <span className="visually-hidden"> (s'inscrire en liste d'attente)</span>
+                    </button>
+                  )
+                }
                 return (
                   <div key={key} className={entryClass(entry)} style={style} title={entryText(entry)}>
                     {content}
@@ -442,6 +551,17 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
         {loading && !planning && <p className="loading">Chargement du planning…</p>}
       </section>
 
+      {blockingOpen && room && (
+        <BlockingDialog
+          session={session}
+          room={room}
+          initialDate={date < today ? today : date}
+          onClose={() => setBlockingOpen(false)}
+          onBlocked={handleBlocked}
+          onChanged={() => setReloadKey((key) => key + 1)}
+        />
+      )}
+
       {cancelling && room && (
         <CancelBookingDialog
           session={session}
@@ -456,6 +576,32 @@ export default function RoomPlanningPage({ session, roomId, location }: Props) {
           askReason
           onClose={() => setCancelling(null)}
           onCancelled={handleCancelled}
+        />
+      )}
+
+      {waitingFor && room && (
+        <JoinWaitlistDialog
+          session={session}
+          room={room}
+          entry={waitingFor}
+          onClose={() => setWaitingFor(null)}
+          onJoined={(message) => {
+            setWaitingFor(null)
+            setCancelMessage(message)
+          }}
+        />
+      )}
+
+      {serviceOpen && room && (
+        <RoomServiceDialog
+          session={session}
+          room={room}
+          onClose={() => setServiceOpen(false)}
+          onDone={(message) => {
+            setServiceOpen(false)
+            setCancelMessage(message)
+            setReloadKey((key) => key + 1)
+          }}
         />
       )}
 

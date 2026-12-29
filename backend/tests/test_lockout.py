@@ -1,5 +1,3 @@
-"""Blocage après 3 échecs consécutifs (SC-14 pour SC-16 et SC-13 : EF-AUTH-04, RG-02)."""
-
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -47,7 +45,6 @@ def test_locked_account_refuses_the_right_password(client, make_user):
 
 
 def test_sc13_fourth_attempt_shows_lock_message_not_generic_message(client, make_user):
-    """SC-13 : après trois échecs, la 4e tentative annonce le blocage et le délai."""
     make_user()
     fail(client, 3)
     response = login(client, password="faux")
@@ -62,7 +59,6 @@ def test_two_failures_then_success_reset_the_counter(client, db, make_user):
     assert login(client).status_code == 200
     user = reload_user(db)
     assert user.failed_attempts == 0
-    # Le compteur repart de zéro : deux nouveaux échecs ne bloquent pas
     assert [r.status_code for r in fail(client, 2)] == [401, 401]
 
 

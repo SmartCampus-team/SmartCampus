@@ -1,7 +1,6 @@
-# Dépendances Node.js
 node_modules/
 
-# Fichiers générés par Vite
+# Fichiers
 dist/
 dist-ssr/
 *.tsbuildinfo

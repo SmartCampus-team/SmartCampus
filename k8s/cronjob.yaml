@@ -1,0 +1,31 @@
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: smartcampus-jobs
+  namespace: smartcampus
+
+spec:
+  schedule: "*/5 * * * *"
+
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: jobs
+              image: smartcampus-backend:1.0
+              imagePullPolicy: Never
+              command: ["python", "-m", "src.jobs"]
+              envFrom:
+                - configMapRef:
+                    name: smartcampus-config
+                - secretRef:
+                    name: smartcampus-secret

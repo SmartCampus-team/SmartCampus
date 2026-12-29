@@ -1,8 +1,5 @@
-
 from dataclasses import dataclass
-
 from sqlalchemy.orm import Session
-
 from src.models.user import NotificationChannel, User
 from src.services import audit_service
 from src.services.common import ServiceError
@@ -21,7 +18,6 @@ NO_PHOTO = "Aucune photo de profil."
 
 @dataclass
 class ProfileChanges:
-    """Champs à modifier ; None = inchangé. Un téléphone vide ("") efface le numéro."""
 
     full_name: str | None = None
     phone: str | None = None
@@ -30,7 +26,7 @@ class ProfileChanges:
 
 def update_profile(db: Session, user: User, changes: ProfileChanges, ip: str | None) -> User:
     if changes.full_name is not None:
-        user.full_name = " ".join(changes.full_name.split())  # espaces superflus retirés
+        user.full_name = " ".join(changes.full_name.split())  
     if changes.phone is not None:
         user.phone = changes.phone.strip() or None
     if changes.notification_channel is not None:
@@ -41,7 +37,6 @@ def update_profile(db: Session, user: User, changes: ProfileChanges, ip: str | N
 
 
 def set_photo(db: Session, user: User, content: bytes, content_type: str | None, ip: str | None) -> User:
-    """Enregistre la photo après avoir vérifié sa taille et son vrai format (signature du fichier)."""
     media_type = (content_type or "").split(";")[0].strip().lower()
     if media_type not in PHOTO_SIGNATURES:
         raise ServiceError(415, PHOTO_BAD_TYPE)
@@ -50,7 +45,6 @@ def set_photo(db: Session, user: User, content: bytes, content_type: str | None,
     if len(content) > MAX_PHOTO_BYTES:
         raise ServiceError(413, PHOTO_TOO_LARGE)
     if not content.startswith(PHOTO_SIGNATURES[media_type]):
-        # Le contenu ne correspond pas au type annoncé (fichier renommé, par exemple)
         raise ServiceError(415, PHOTO_BAD_TYPE)
 
     user.photo = content

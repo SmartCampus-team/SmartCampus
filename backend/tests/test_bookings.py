@@ -1,5 +1,3 @@
-"""Réserver un créneau libre (SC-25 : EF-BOOK-01, RG-03, RG-08, RG-12)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -48,7 +46,6 @@ def test_free_slot_is_booked_and_confirmed(client, db, room, student):
         "id": room.id, "code": "A-101", "building": "Bâtiment A", "room_type": "salle_cours", "capacity": 30,
     }
 
-    # Stockée en UTC avec son fuseau, à l'heure du campus une fois relue
     booking = db.get(Booking, body["id"])
     assert booking.start_at == campus_clock.at(day, time(10))
     assert booking.end_at == campus_clock.at(day, time(12))
@@ -81,9 +78,6 @@ def test_each_booking_is_written_in_the_audit_log(client, db, room, student):
     assert entry.target == f"réservation {booking_id} : A-101 {day:%d/%m/%Y} 10:00–12:00"
 
 
-# Durée selon le rôle (RG-03)
-
-
 def test_teacher_can_book_four_hours(client, room, teacher):
     response = client.post(URL, json=booking_body(room, open_day(), "08:00", "12:00"), headers=teacher)
     assert response.status_code == 201
@@ -101,9 +95,6 @@ def test_too_long_booking_is_refused(client, make_user, room, role, end, message
     response = client.post(URL, json=booking_body(room, open_day(), "10:00", end), headers=headers)
     assert response.status_code == 400
     assert response.json()["detail"] == message
-
-
-# Grille horaire (RG-03)
 
 
 @pytest.mark.parametrize(
@@ -143,9 +134,6 @@ def test_slot_already_started_is_refused(make_user):
     assert error.value.message == "Ce créneau a déjà commencé : choisissez un créneau à venir."
 
 
-# Salle (RG-08, RG-09, RG-10)
-
-
 def test_room_capacity_is_enough(client, room, student):
     response = client.post(URL, json=booking_body(room, open_day(), "10:00", "11:00", participants=30), headers=student)
     assert response.status_code == 201
@@ -160,10 +148,11 @@ def test_more_participants_than_capacity_is_refused(client, room, student):
 
 
 def test_amphitheatre_is_not_booked_directly(client, db, teacher):
+    """SC-50 (RG-09) : la demande d'amphithéâtre d'un enseignant attend la validation du gestionnaire."""
     amphi = make_room(db, code="AMPHI-A", room_type=RoomType.AMPHITHEATRE, capacity=200)
     response = client.post(URL, json=booking_body(amphi, open_day(), "10:00", "12:00", participants=80), headers=teacher)
-    assert response.status_code == 400
-    assert "amphithéâtre" in response.json()["detail"]
+    assert response.status_code == 201
+    assert (response.json()["status"], response.json()["approval_reason"]) == ("en_attente", "Amphithéâtre")
 
 
 def test_room_out_of_service_is_refused(client, db, student):
@@ -178,9 +167,6 @@ def test_archived_or_unknown_room_is_not_found(client, db, student):
     for room_id in (archived.id, archived.id + 100):
         body = {**booking_body(archived, open_day(), "10:00", "11:00"), "room_id": room_id}
         assert client.post(URL, json=body, headers=student).status_code == 404
-
-
-# Rôles et saisie
 
 
 @pytest.mark.parametrize("role", [Role.GESTIONNAIRE, Role.SCOLARITE, Role.ADMINISTRATEUR])

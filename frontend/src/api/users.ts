@@ -1,4 +1,4 @@
-// Comptes et rôles, pour l'administrateur système (SC-17, EF-AUTH-07).
+
 
 import type { Role, Session } from '../auth/session'
 import { withQuery } from '../router'
@@ -25,7 +25,7 @@ export interface AccountCreate {
   role: Role
 }
 
-/** Seuls les champs présents sont modifiés. */
+
 export type AccountUpdate = Partial<AccountCreate & { is_active: boolean }>
 
 const URL = '/api/users'

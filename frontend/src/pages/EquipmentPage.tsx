@@ -1,6 +1,4 @@
-// Catalogue d'équipements (SC-31, EF-ROOM-05) : le gestionnaire crée et renomme les équipements ;
-// il les affecte ensuite aux salles depuis le formulaire de chaque salle (« Gestion des salles »).
-// Adresse : #/gestion/equipements
+
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -133,7 +131,7 @@ export default function EquipmentPage({ session }: Props) {
   const load = useCallback(() => {
     return fetchEquipment(session)
       .then((list) => {
-        // Par catégorie (dans l'ordre du menu), puis par libellé
+        
         const order = (item: CatalogueItem) => EQUIPMENT_CATEGORIES.indexOf(item.category)
         setItems(sortByLabel(list).sort((a, b) => order(a) - order(b)))
         setError(null)

@@ -1,4 +1,4 @@
-// Avatar : photo de profil, ou initiales à défaut (SC-19).
+
 
 import { useEffect, useState } from 'react'
 import { fetchPhotoUrl, fetchProfile, PHOTO_CHANGED_EVENT } from '../api/profile'
@@ -15,7 +15,7 @@ export function initials(fullName: string): string {
     .join('')
 }
 
-/** Adresse locale de la photo de l'utilisateur connecté ; rechargée quand elle change. */
+
 export function useProfilePhoto(session: Session): string | null {
   const [url, setUrl] = useState<string | null>(null)
   const token = session.accessToken
@@ -36,7 +36,7 @@ export function useProfilePhoto(session: Session): string | null {
         current = next
         setUrl(next)
       } catch {
-        // Sans photo, les initiales restent affichées
+       
       }
     }
 
@@ -47,7 +47,7 @@ export function useProfilePhoto(session: Session): string | null {
       window.removeEventListener(PHOTO_CHANGED_EVENT, load)
       if (current) URL.revokeObjectURL(current)
     }
-    // Relancé seulement quand le jeton change (la session change aussi quand le nom est modifié)
+
   }, [token])
 
   return url

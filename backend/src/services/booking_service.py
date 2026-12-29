@@ -1,55 +1,33 @@
-"""Réservation des salles (SC-25 : EF-BOOK-01, RG-03, RG-08, RG-12).
-
-Une réservation est créée « Confirmée » sur un créneau de la grille du campus (RG-03),
-dans une salle active assez grande pour ses participants (RG-08, RG-10). Elle n'est jamais
-supprimée : elle change de statut (RG-12). Un amphithéâtre ne se réserve pas directement :
-la demande validée par le gestionnaire arrive avec SC-50 (RG-09).
-
-Les dates sont stockées en UTC (timestamptz) et affichées à l'heure du campus (Africa/Casablanca).
-
-SC-26 (RG-04, RG-07) : horizon et quotas, lus dans la table settings (quota_service.py).
-
-SC-27 (EF-BOOK-02, RG-01, ENF-06) : une salle n'est jamais attribuée deux fois sur le même créneau.
-La salle est verrouillée (SELECT … FOR UPDATE) le temps de vérifier blocages et réservations puis
-d'enregistrer : deux demandes simultanées passent l'une après l'autre. La contrainte d'exclusion de
-la table bookings reste le dernier filet : si elle refuse, l'API répond aussi 409.
-
-SC-28 (EF-BOOK-03) : « Mes réservations », à venir, passées et annulées ; chacun ne voit que les siennes.
-
-SC-29 (EF-BOOK-04, RG-05, RG-12) : le titulaire annule jusqu'à 2 h avant le début (délai lu dans
-settings) ; le gestionnaire annule à tout moment. Annulée, la réservation libère le créneau mais
-reste en base, avec la date et le motif de l'annulation.
-
-SC-30 (EF-BOOK-05) : une réservation non commencée change de créneau ou de salle avec les mêmes
-contrôles qu'à la création (RG-01, RG-03, RG-04, RG-07, RG-08) ; si l'un d'eux refuse, rien ne change.
-"""
-
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
-
 from src.config import settings
 from src.models.blocking import Blocking
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.room import Room, RoomStatus, RoomType
 from src.models.user import Role, User
-from src.services import audit_service, campus_clock, quota_service, room_service, setting_service
+from src.services import (
+    audit_service,
+    booking_notices,
+    campus_clock,
+    priority_service,
+    quota_service,
+    room_service,
+    setting_service,
+    waitlist_service,
+)
 from src.services.common import ServiceError
 from src.services.setting_service import SettingKey
 
-# Rôles qui réservent pour eux-mêmes ; le gestionnaire gère les salles sans réserver
 BOOKING_ROLES = (Role.ETUDIANT, Role.ENSEIGNANT)
 
 SLOT_STARTED = "Ce créneau a déjà commencé : choisissez un créneau à venir."
 TOO_LONG = "Une réservation dure au plus {duration} pour {who}."
 ROOM_OUT_OF_SERVICE = "La salle {code} est hors service : elle ne peut pas être réservée."
-AMPHITHEATRE = (
-    "Un amphithéâtre ne se réserve pas directement : la demande doit être validée "
-    "par le gestionnaire des salles."
-)
+AMPHITHEATRE = "Un étudiant ne peut pas demander un amphithéâtre : seuls les enseignants le peuvent."
+AMPHITHEATRE_REASON = "Amphithéâtre"  
 TOO_MANY_PARTICIPANTS = (
     "La salle {code} compte {capacity} places pour {participants} participants : choisissez une salle plus grande."
 )
@@ -65,14 +43,14 @@ TOO_LATE = "Annulation impossible moins de {hours} h avant le début : contactez
 NOT_EDITABLE = "Seule une réservation en attente ou confirmée peut être modifiée."
 EDIT_STARTED = "Cette réservation a déjà commencé : elle ne peut plus être modifiée."
 
-# Code d'erreur PostgreSQL d'une contrainte d'exclusion (ex_bookings_no_overlap)
+SUSPENDED = "Droit de réserver suspendu jusqu'au {until:%d/%m/%Y à %H:%M} : trop de réservations non honorées."
+
 EXCLUSION_VIOLATION = "23P01"
 
 WHO = {Role.ETUDIANT: "un étudiant", Role.ENSEIGNANT: "un enseignant"}
 
 
 def format_duration(minutes: int) -> str:
-    """120 → « 2 h », 90 → « 1 h 30 », 30 → « 30 min »."""
     hours, rest = divmod(minutes, 60)
     if hours == 0:
         return f"{rest} min"
@@ -80,20 +58,23 @@ def format_duration(minutes: int) -> str:
 
 
 def max_minutes(role: Role) -> int:
-    """Durée maximale d'une réservation selon le rôle (RG-03)."""
     if role == Role.ENSEIGNANT:
         return settings.max_booking_minutes_teacher
     return settings.max_booking_minutes_student
 
 
 def describe(booking: Booking) -> str:
-    """« A-101 02/11/2026 10:00–12:00 » : la réservation telle qu'écrite dans AuditLog."""
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     return f"{booking.room.code} {start:%d/%m/%Y %H:%M}–{end:%H:%M}"
 
 
+def check_not_suspended(user: User, now: datetime | None = None) -> None:
+    until = user.booking_suspended_until
+    if until is not None and until > (now or campus_clock.now()):
+        raise ServiceError(403, SUSPENDED.format(until=campus_clock.local(until)))
+
+
 def check_slot(user: User, day: date, start: time, end: time, now: datetime | None = None) -> tuple[datetime, datetime]:
-    """Créneau de la grille (RG-03), pas encore commencé, et pas plus long que permis au rôle."""
     now = now or campus_clock.now()
     start_at, end_at = room_service.check_slot(day, start, end, now)
     if start_at <= now:
@@ -104,30 +85,29 @@ def check_slot(user: User, day: date, start: time, end: time, now: datetime | No
     return start_at, end_at
 
 
-def check_room(room: Room, participants: int) -> None:
-    """Salle réservable (RG-10, RG-09) et assez grande (RG-08)."""
+def check_room(room: Room, participants: int, user: User) -> str | None:
     if room.status != RoomStatus.ACTIVE:
         raise ServiceError(409, ROOM_OUT_OF_SERVICE.format(code=room.code))
-    if room.room_type == RoomType.AMPHITHEATRE:
+    if room.room_type == RoomType.AMPHITHEATRE and user.role != Role.ENSEIGNANT:
         raise ServiceError(400, AMPHITHEATRE)
     if participants > room.capacity:
         raise ServiceError(
             400, TOO_MANY_PARTICIPANTS.format(code=room.code, capacity=room.capacity, participants=participants)
         )
+    return AMPHITHEATRE_REASON if room.room_type == RoomType.AMPHITHEATRE else None
 
 
 @dataclass
 class MyBookings:
-    upcoming: list[Booking]  # en attente ou confirmées, pas encore terminées ; la plus proche d'abord
-    past: list[Booking]  # terminées ; la plus récente d'abord
-    cancelled: list[Booking]  # annulées ou refusées ; la plus récente d'abord
+    upcoming: list[Booking]  
+    past: list[Booking]  
+    cancelled: list[Booking]
 
 
 CANCELLED_STATUSES = (BookingStatus.ANNULEE, BookingStatus.REFUSEE)
 
 
 def list_mine(db: Session, user: User, now: datetime | None = None) -> MyBookings:
-    """Les réservations de l'utilisateur, et seulement les siennes, réparties en trois onglets."""
     now = now or campus_clock.now()
     bookings = db.scalars(
         select(Booking)
@@ -149,19 +129,13 @@ def list_mine(db: Session, user: User, now: datetime | None = None) -> MyBooking
 
 
 def lock_room(db: Session, room_id: int) -> Room:
-    """Verrouille la salle jusqu'à la fin de la transaction (RG-01) ; 404 si inconnue ou archivée.
 
-    Une autre réservation ou un blocage de la même salle attend que celle-ci soit enregistrée.
-    """
     db.execute(select(Room.id).where(Room.id == room_id).with_for_update())
     return room_service.get_room(db, room_id)
 
 
 def check_free(db: Session, room: Room, start_at: datetime, end_at: datetime, exclude_id: int | None = None) -> None:
-    """409 si un blocage ou une réservation qui occupe la salle (en attente ou confirmée) chevauche le créneau.
 
-    exclude_id : la réservation que l'on modifie ne se gêne pas elle-même (SC-30).
-    """
     blocking = db.scalar(
         select(Blocking)
         .where(Blocking.room_id == room.id, Blocking.start_at < end_at, Blocking.end_at > start_at)
@@ -184,7 +158,6 @@ def check_free(db: Session, room: Room, start_at: datetime, end_at: datetime, ex
 
 
 def save(db: Session) -> None:
-    """Écrit en base ; un chevauchement refusé par la contrainte d'exclusion devient une erreur 409 lisible."""
     try:
         db.flush()
     except IntegrityError as error:
@@ -204,14 +177,18 @@ def create_booking(
     purpose: str,
     participants: int,
     ip: str | None,
+    priority: bool = False,
 ) -> Booking:
-    """Crée une réservation « Confirmée » et l'écrit dans AuditLog ; 400, 404 ou 409 sinon."""
-    start_at, end_at = check_slot(user, day, start, end)
+    check_not_suspended(user)
+    now = campus_clock.now()
+    start_at, end_at = check_slot(user, day, start, end, now)
     quota_service.check_horizon(db, user, start_at)
-    quota_service.check_quotas(db, user, start_at, end_at)
-    room = lock_room(db, room_id)  # 404 si inconnue ou archivée
-    check_room(room, participants)
+    exceeded = quota_service.quota_exceeded(db, user, start_at, end_at)
+    room = lock_room(db, room_id)  
+    amphitheatre = check_room(room, participants, user)
+    displaced = priority_service.take(db, user, room, start_at, end_at, ip, now) if priority else []
     check_free(db, room, start_at, end_at)
+    reasons = [reason for reason in (amphitheatre, exceeded.reason if exceeded else None) if reason]
 
     booking = Booking(
         room=room,
@@ -220,26 +197,30 @@ def create_booking(
         end_at=end_at,
         purpose=purpose.strip(),
         participants=participants,
-        status=BookingStatus.CONFIRMEE,
+        status=BookingStatus.EN_ATTENTE if reasons else BookingStatus.CONFIRMEE,
+        approval_reason=" ; ".join(reasons) or None,
     )
     db.add(booking)
-    save(db)  # attribue l'identifiant, écrit dans le journal
-    target = f"réservation {booking.id} : {describe(booking)}"
+    save(db) 
+    pending = " (en attente de validation)" if reasons else ""
+    target = f"réservation {booking.id} : {describe(booking)}{pending}"
     audit_service.record(db, "BOOKING_CREATED", actor=user, target=target, ip=ip)
+    waitlist_service.forget(db, user, room, start_at, end_at)
+    booking_notices.created(db, booking)
+    priority_service.announce(db, displaced, now)
     db.commit()
     return booking
 
 
 @dataclass
 class CancelRules:
-    """Qui peut annuler quoi, maintenant (RG-05) : sert à l'annulation et à l'état du bouton « Annuler »."""
 
     user: User
-    notice: timedelta  # délai d'annulation du titulaire
+    notice: timedelta
+    checkin_delay: timedelta
     now: datetime
 
     def refusal(self, booking: Booking) -> ServiceError | None:
-        """L'erreur à renvoyer si l'utilisateur ne peut pas annuler cette réservation ; None s'il le peut."""
         if booking.status == BookingStatus.ANNULEE:
             return ServiceError(409, ALREADY_CANCELLED)
         if booking.status not in OCCUPYING_STATUSES:
@@ -247,7 +228,7 @@ class CancelRules:
         if booking.end_at <= self.now:
             return ServiceError(409, FINISHED)
         if self.user.role == Role.GESTIONNAIRE:
-            return None  # le gestionnaire annule à tout moment
+            return None  
         if booking.start_at <= self.now:
             return ServiceError(409, STARTED)
         if booking.start_at - self.now < self.notice:
@@ -257,11 +238,16 @@ class CancelRules:
 
 def cancel_rules(db: Session, user: User, now: datetime | None = None) -> CancelRules:
     hours = setting_service.get_int(db, SettingKey.CANCELLATION_NOTICE_HOURS)
-    return CancelRules(user=user, notice=timedelta(hours=hours), now=now or campus_clock.now())
+    minutes = setting_service.get_int(db, SettingKey.CHECKIN_DELAY_MINUTES)
+    return CancelRules(
+        user=user,
+        notice=timedelta(hours=hours),
+        checkin_delay=timedelta(minutes=minutes),
+        now=now or campus_clock.now(),
+    )
 
 
 def get_booking(db: Session, user: User, booking_id: int) -> Booking:
-    """La réservation, si l'utilisateur en est le titulaire ou le gestionnaire ; 404 sinon."""
     booking = db.get(Booking, booking_id)
     if booking is None or (booking.holder_id != user.id and user.role != Role.GESTIONNAIRE):
         raise ServiceError(404, BOOKING_NOT_FOUND)
@@ -269,7 +255,6 @@ def get_booking(db: Session, user: User, booking_id: int) -> Booking:
 
 
 def cancel_booking(db: Session, user: User, booking_id: int, reason: str | None, ip: str | None) -> Booking:
-    """Passe la réservation « Annulée » : le créneau redevient libre, rien n'est supprimé (RG-12)."""
     booking = get_booking(db, user, booking_id)
     rules = cancel_rules(db, user)
     refusal = rules.refusal(booking)
@@ -282,13 +267,14 @@ def cancel_booking(db: Session, user: User, booking_id: int, reason: str | None,
     by_manager = " (par le gestionnaire)" if booking.holder_id != user.id else ""
     target = f"réservation {booking.id} : {describe(booking)}{by_manager}"
     audit_service.record(db, "BOOKING_CANCELLED", actor=user, target=target[:255], ip=ip)
+    booking_notices.cancelled(db, booking, by_manager=booking.holder_id != user.id)
+    waitlist_service.slot_freed(db, booking.room, booking.start_at, booking.end_at, rules.now)
     db.commit()
     return booking
 
 
 @dataclass
 class BookingChanges:
-    """Champs à modifier ; None = inchangé (SC-30)."""
 
     room_id: int | None = None
     day: date | None = None
@@ -299,12 +285,12 @@ class BookingChanges:
 
 
 def can_edit(booking: Booking, user: User, now: datetime) -> bool:
-    """Le titulaire modifie sa réservation tant qu'elle occupe la salle et n'a pas commencé."""
     return booking.holder_id == user.id and booking.status in OCCUPYING_STATUSES and booking.start_at > now
 
 
-def update_booking(db: Session, user: User, booking_id: int, changes: BookingChanges, ip: str | None) -> Booking:
-    """Change le créneau, la salle, le motif ou les participants ; en cas de refus, la réservation reste intacte."""
+def update_booking(
+    db: Session, user: User, booking_id: int, changes: BookingChanges, ip: str | None, priority: bool = False
+) -> Booking:
     booking = get_booking(db, user, booking_id)
     if booking.holder_id != user.id:
         raise ServiceError(404, BOOKING_NOT_FOUND)
@@ -314,7 +300,6 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     if booking.start_at <= now:
         raise ServiceError(409, EDIT_STARTED)
 
-    # Valeurs actuelles, remplacées par celles envoyées
     start, end = campus_clock.local(booking.start_at), campus_clock.local(booking.end_at)
     day = changes.day or start.date()
     start_at, end_at = check_slot(user, day, changes.start or start.time(), changes.end or end.time(), now)
@@ -322,18 +307,27 @@ def update_booking(db: Session, user: User, booking_id: int, changes: BookingCha
     quota_service.check_horizon(db, user, start_at)
     quota_service.check_quotas(db, user, start_at, end_at, now, exclude_id=booking.id)
     room = lock_room(db, changes.room_id or booking.room_id)
-    check_room(room, participants)
+    amphitheatre = check_room(room, participants, user)
+    displaced = priority_service.take(db, user, room, start_at, end_at, ip, now, booking.id) if priority else []
     check_free(db, room, start_at, end_at, exclude_id=booking.id)
+    if amphitheatre:  
+        booking.status, booking.approval_reason = BookingStatus.EN_ATTENTE, amphitheatre
+    elif booking.approval_reason == AMPHITHEATRE_REASON: 
+        booking.status, booking.approval_reason = BookingStatus.CONFIRMEE, None
 
     before = describe(booking)
+    freed = booking.room, booking.start_at, booking.end_at
     booking.room = room
     booking.start_at, booking.end_at = start_at, end_at
     booking.participants = participants
     if changes.purpose is not None:
         booking.purpose = changes.purpose.strip()
     save(db)
-    # L'ancien et le nouveau créneau, dans le journal
     target = f"réservation {booking.id} : {before} → {describe(booking)}"
     audit_service.record(db, "BOOKING_UPDATED", actor=user, target=target, ip=ip)
+    booking_notices.updated(db, booking, before)
+    priority_service.announce(db, displaced, now)
+    waitlist_service.forget(db, user, room, start_at, end_at)
+    waitlist_service.slot_freed(db, *freed, now)
     db.commit()
     return booking

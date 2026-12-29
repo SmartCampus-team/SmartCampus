@@ -1,5 +1,4 @@
-// Session de l'utilisateur connecté (SC-11).
-// sessionStorage : la session disparaît à la fermeture de l'onglet (poste partagé).
+
 
 export type Role = 'etudiant' | 'enseignant' | 'gestionnaire' | 'scolarite' | 'administrateur'
 
@@ -12,7 +11,7 @@ export interface SessionUser {
 
 export interface Session {
   accessToken: string
-  expiresAt: string // date ISO renvoyée par l'API
+  expiresAt: string
   user: SessionUser
 }
 
@@ -49,7 +48,7 @@ export function saveSession(session: Session): void {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
   } catch {
-    // Stockage indisponible (navigation privée) : la session reste en mémoire
+   
   }
 }
 
@@ -57,6 +56,6 @@ export function clearSession(): void {
   try {
     sessionStorage.removeItem(STORAGE_KEY)
   } catch {
-    // rien à effacer
+   
   }
 }

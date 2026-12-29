@@ -1,10 +1,6 @@
-
-
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
-
 
 revision: str = "0001"
 down_revision: str | Sequence[str] | None = None
@@ -13,9 +9,7 @@ depends_on: str | Sequence[str] | None = None
 
 ROLES = ("etudiant", "enseignant", "gestionnaire", "scolarite", "administrateur")
 
-
 def upgrade() -> None:
-    """Upgrade schema."""
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -38,6 +32,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
     op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")

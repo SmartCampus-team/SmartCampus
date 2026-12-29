@@ -1,0 +1,63 @@
+.qr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--sc-line-soft);
+  border-radius: var(--sc-radius-card);
+  background: #fff;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.qr-card strong {
+  font-size: 1.35rem;
+  color: var(--sc-ink);
+}
+
+.qr-card img {
+  width: 11rem;
+  height: 11rem;
+}
+
+.qr-url {
+  font-size: 0.75rem;
+  color: var(--sc-muted);
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .topbar,
+  .skip-link,
+  .qr-page .back-link,
+  .qr-page .page-head,
+  .qr-page .toolbar,
+  .qr-page .notice {
+    display: none;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 0;
+  }
+
+  .qr-card {
+    break-inside: avoid;
+    border-color: #999;
+  }
+
+  .qr-card img {
+    width: 7cm;
+    height: 7cm;
+  }
+}

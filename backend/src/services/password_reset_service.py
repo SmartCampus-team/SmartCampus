@@ -1,18 +1,8 @@
-"""Réinitialisation du mot de passe par un lien reçu par e-mail (SC-18, EF-AUTH-05).
-
-- La réponse est la même que l'adresse corresponde à un compte ou non : personne ne peut
-  savoir quelles adresses ont un compte (même règle que EF-AUTH-03).
-- Le lien est valable 30 min et ne sert qu'une fois ; demander un nouveau lien annule l'ancien.
-- La base ne garde que l'empreinte SHA-256 du jeton.
-"""
-
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
-
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-
 from src.config import settings
 from src.models.password_reset_token import PasswordResetToken
 from src.models.user import User
@@ -66,14 +56,12 @@ def _cancel_open_tokens(db: Session, user: User) -> None:
 
 
 def request_reset(db: Session, email: str, ip: str | None) -> str:
-    """Envoie un lien si l'adresse correspond à un compte actif ; renvoie le message à afficher."""
     if not is_institutional_email(email):
         raise ServiceError(400, DOMAIN_REFUSED.format(domain=settings.allowed_email_domain))
 
     message = RESET_REQUESTED.format(minutes=settings.password_reset_minutes)
     user = find_user_by_email(db, email)
     if user is None or not user.is_active:
-        # Rien n'est envoyé, mais la demande est tracée et la réponse reste identique
         audit_service.record(
             db, "PASSWORD_RESET_REQUESTED", actor=user, actor_email=normalize_email(email),
             target="aucun e-mail envoyé", ip=ip,
@@ -104,7 +92,6 @@ def request_reset(db: Session, email: str, ip: str | None) -> str:
 
 
 def _valid_link(db: Session, token: str) -> User:
-    """Titulaire d'un lien encore valable : connu, non utilisé, non expiré, compte actif ; 400 sinon."""
     reset = db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(token)))
     if reset is None or reset.used_at is not None or reset.expires_at <= _now():
         raise ServiceError(400, INVALID_LINK)
@@ -115,12 +102,10 @@ def _valid_link(db: Session, token: str) -> User:
 
 
 def check_link(db: Session, token: str) -> None:
-    """Vérifie le lien dès son ouverture, avant la saisie du nouveau mot de passe."""
     _valid_link(db, token)
 
 
 def reset_password(db: Session, token: str, new_password: str, ip: str | None) -> None:
-    """Change le mot de passe si le lien est valable ; débloque aussi le compte (RG-02)."""
     user = _valid_link(db, token)
     check_new_password(new_password)
 

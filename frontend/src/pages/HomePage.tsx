@@ -1,8 +1,7 @@
-// Accueil de SmartCampus (SC-11, SC-17, SC-25) : la barre du haut est dans AppLayout ;
-// chaque service devient un lien quand son écran est livré.
+
 
 import type { ComponentType } from 'react'
-import { ROLE_LABELS, type SessionUser } from '../auth/session'
+import { ROLE_LABELS, type Role, type Session } from '../auth/session'
 import {
   ArrowIcon,
   BuildingIcon,
@@ -15,9 +14,10 @@ import {
   type IconProps,
 } from '../components/icons'
 import { Link } from '../router'
+import StudentHome from './StudentHome'
 
 interface Props {
-  user: SessionUser
+  session: Session
 }
 
 interface Service {
@@ -25,7 +25,8 @@ interface Service {
   description: string
   Icon: ComponentType<IconProps>
   to?: string // page disponible
-  sprint?: number // sinon, sprint qui la livre (cahier des charges, chapitre 8)
+  links?: Partial<Record<Role, string>> 
+  sprint?: number 
 }
 
 const SERVICES: Service[] = [
@@ -45,7 +46,8 @@ const SERVICES: Service[] = [
     title: 'Démarches administratives',
     description: "Effectuez vos demandes administratives en ligne et suivez leur état d'avancement.",
     Icon: FileIcon,
-    sprint: 4,
+    
+    links: { etudiant: '/demandes', scolarite: '/scolarite/demandes/en-attente' },
   },
 ]
 
@@ -59,7 +61,8 @@ function formatToday(): string {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-export default function HomePage({ user }: Props) {
+export default function HomePage({ session }: Props) {
+  const { user } = session
   const firstName = user.full_name.trim().split(/\s+/)[0] || user.full_name
   const roleLabel = ROLE_LABELS[user.role]
 
@@ -81,43 +84,50 @@ export default function HomePage({ user }: Props) {
         </div>
       </section>
 
-      <section className="home-hero" aria-labelledby="hero-title">
-        <div className="home-hero-text">
-          <h2 id="hero-title">Tout votre campus, au même endroit.</h2>
-          <p>Réservez vos espaces, effectuez vos démarches et suivez vos demandes en toute simplicité.</p>
-          <span className="home-hero-rule" aria-hidden="true" />
-        </div>
-        <div className="home-hero-art" aria-hidden="true">
-          <img src="/login-illustration.svg" alt="" />
-        </div>
-      </section>
+      {user.role === 'etudiant' ? (
+        <StudentHome session={session} />
+      ) : (
+        <section className="home-hero" aria-labelledby="hero-title">
+          <div className="home-hero-text">
+            <h2 id="hero-title">Tout votre campus, au même endroit.</h2>
+            <p>Réservez vos espaces, effectuez vos démarches et suivez vos demandes en toute simplicité.</p>
+            <span className="home-hero-rule" aria-hidden="true" />
+          </div>
+          <div className="home-hero-art" aria-hidden="true">
+            <img src="/login-illustration.svg" alt="" />
+          </div>
+        </section>
+      )}
 
       <section id="services" className="home-section" aria-labelledby="services-title">
         <h2 id="services-title" className="home-section-title">
           Services campus
         </h2>
         <ul className="service-grid">
-          {SERVICES.map(({ title, description, Icon, to, sprint }) => (
-            <li key={title} className={to ? 'service-card is-available' : 'service-card'}>
-              <span className="service-icon">
-                <Icon />
-              </span>
-              <div>
-                <h3>
-                  {to ? (
-                    <Link to={to} className="service-link">
-                      {title}
-                      <ArrowIcon className="service-link-arrow" />
-                    </Link>
-                  ) : (
-                    title
-                  )}
-                </h3>
-                {sprint && <span className="sprint-badge">Sprint {sprint}</span>}
-                <p>{description}</p>
-              </div>
-            </li>
-          ))}
+          {SERVICES.map(({ title, description, Icon, links, sprint, ...service }) => {
+            const to = links?.[user.role] ?? service.to
+            return (
+              <li key={title} className={to ? 'service-card is-available' : 'service-card'}>
+                <span className="service-icon">
+                  <Icon />
+                </span>
+                <div>
+                  <h3>
+                    {to ? (
+                      <Link to={to} className="service-link">
+                        {title}
+                        <ArrowIcon className="service-link-arrow" />
+                      </Link>
+                    ) : (
+                      title
+                    )}
+                  </h3>
+                  {!to && sprint && <span className="sprint-badge">Sprint {sprint}</span>}
+                  <p>{description}</p>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       </section>
 

@@ -1,16 +1,37 @@
-// Gestion des salles par le gestionnaire : créer, modifier, archiver (SC-20, EF-ROOM-04, ENF-03).
-// SC-23 : lien vers le planning, y compris d'une salle archivée (réservations passées).
-// SC-31 : colonne des équipements et lien vers le catalogue d'équipements.
+
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { BlockingCreated } from '../api/blockings'
 import { errorMessage } from '../api/client'
-import { archiveRoom, fetchRooms, ROOM_STATUS_LABELS, ROOM_TYPE_LABELS, type Room } from '../api/rooms'
+import {
+  archiveRoom,
+  fetchRooms,
+  ROOM_STATUS_LABELS,
+  ROOM_TYPE_LABELS,
+  unarchiveRoom,
+  type Room,
+} from '../api/rooms'
 import type { Session } from '../auth/session'
 import Dialog from '../components/Dialog'
-import { ArchiveIcon, CalendarIcon, PencilIcon, PlusIcon, SettingsIcon } from '../components/icons'
+import {
+  ArchiveIcon,
+  CalendarCheckIcon,
+  CalendarIcon,
+  ChartIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  QrCodeIcon,
+  SettingsIcon,
+  UnarchiveIcon,
+} from '../components/icons'
+import { defaultSlot } from '../dates'
 import { Link } from '../router'
+import { ALL_BOOKINGS_PATH } from './AllBookingsPage'
+import BlockingDialog, { formatMoment } from './BlockingDialog'
 import { planningPath } from './RoomPlanningPage'
 import RoomFormDialog from './RoomFormDialog'
+import { qrCodesPath } from './RoomQrCodesPage'
 import './ManageRoomsPage.css'
 
 interface Props {
@@ -29,6 +50,7 @@ export default function ManageRoomsPage({ session }: Props) {
   const [filter, setFilter] = useState('')
   const [editing, setEditing] = useState<Room | 'new' | null>(null)
   const [archiving, setArchiving] = useState<Room | null>(null)
+  const [blocking, setBlocking] = useState<Room | null>(null)
   const [archiveError, setArchiveError] = useState<string | null>(null)
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -65,15 +87,35 @@ export default function ManageRoomsPage({ session }: Props) {
     load()
   }
 
+  function handleBlocked(created: BlockingCreated) {
+    const room = blocking?.code ?? ''
+    setBlocking(null)
+    const count = created.cancelled_bookings
+    setMessage(
+      `Salle ${room} bloquée du ${formatMoment(created.start_date, created.start_time)} au ` +
+        `${formatMoment(created.end_date, created.end_time)} : ${created.reason}. ` +
+        (count === 0 ? 'Aucune réservation à annuler.' : `${count} réservation${count > 1 ? 's' : ''} annulée${count > 1 ? 's' : ''}.`),
+    )
+  }
+
   async function handleArchive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!archiving) return
     setArchiveBusy(true)
     setArchiveError(null)
     try {
-      const room = await archiveRoom(session, archiving.id)
+      if (archiving.status === 'archivee') {
+        const room = await unarchiveRoom(session, archiving.id)
+        setMessage(
+          room.status === 'hors_service'
+            ? `Salle ${room.code} désarchivée : elle reste hors service (${room.status_reason}).`
+            : `Salle ${room.code} désarchivée : elle peut de nouveau être réservée.`,
+        )
+      } else {
+        const room = await archiveRoom(session, archiving.id)
+        setMessage(`Salle ${room.code} archivée.`)
+      }
       setArchiving(null)
-      setMessage(`Salle ${room.code} archivée.`)
       load()
     } catch (error) {
       setArchiveError(errorMessage(error))
@@ -87,6 +129,8 @@ export default function ManageRoomsPage({ session }: Props) {
     setArchiveError(null)
   }
 
+  const restoring = archiving?.status === 'archivee'
+
   return (
     <>
       <header className="page-head">
@@ -95,6 +139,18 @@ export default function ManageRoomsPage({ session }: Props) {
           <p>Créez, modifiez et archivez les salles du campus. Une salle archivée n'est jamais supprimée.</p>
         </div>
         <div className="manage-actions">
+          <Link to={ALL_BOOKINGS_PATH} className="button-secondary">
+            <CalendarCheckIcon />
+            Salles réservées
+          </Link>
+          <Link to="/gestion/occupation" className="button-secondary">
+            <ChartIcon />
+            Occupation
+          </Link>
+          <Link to={qrCodesPath()} className="button-secondary">
+            <QrCodeIcon />
+            QR codes
+          </Link>
           <Link to="/gestion/equipements" className="button-secondary">
             <SettingsIcon />
             Catalogue d'équipements
@@ -203,6 +259,30 @@ export default function ManageRoomsPage({ session }: Props) {
                           <CalendarIcon />
                         </Link>
                         {!archived && (
+                          <Link
+                            to={qrCodesPath(room.id)}
+                            className="icon-button"
+                            aria-label={`QR code de la salle ${room.code}`}
+                            title="QR code"
+                          >
+                            <QrCodeIcon />
+                          </Link>
+                        )}
+                        {archived && (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => {
+                              setMessage(null)
+                              setArchiving(room)
+                            }}
+                            aria-label={`Désarchiver la salle ${room.code}`}
+                            title="Désarchiver"
+                          >
+                            <UnarchiveIcon />
+                          </button>
+                        )}
+                        {!archived && (
                           <>
                             <button
                               type="button"
@@ -215,6 +295,18 @@ export default function ManageRoomsPage({ session }: Props) {
                               title="Modifier"
                             >
                               <PencilIcon />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-button"
+                              onClick={() => {
+                                setMessage(null)
+                                setBlocking(room)
+                              }}
+                              aria-label={`Bloquer la salle ${room.code}`}
+                              title="Bloquer sur une période"
+                            >
+                              <LockIcon />
                             </button>
                             <button
                               type="button"
@@ -250,11 +342,25 @@ export default function ManageRoomsPage({ session }: Props) {
         />
       )}
 
+      {blocking && (
+        <BlockingDialog
+          session={session}
+          room={blocking}
+          initialDate={defaultSlot().date}
+          onClose={() => setBlocking(null)}
+          onBlocked={handleBlocked}
+        />
+      )}
+
       <Dialog
         open={archiving !== null}
         size="small"
-        title={`Archiver la salle ${archiving?.code ?? ''} ?`}
-        description="Elle disparaîtra de la liste et de la recherche. Ses réservations passées restent en base. Cette action est définitive."
+        title={`${restoring ? 'Désarchiver' : 'Archiver'} la salle ${archiving?.code ?? ''} ?`}
+        description={
+          restoring
+            ? 'Elle revient dans la liste et dans la recherche, avec ses équipements et son historique de réservations.'
+            : 'Elle disparaîtra de la liste et de la recherche. Ses réservations passées restent en base. Vous pourrez la désarchiver.'
+        }
         onClose={closeArchive}
         onSubmit={handleArchive}
         footer={
@@ -262,9 +368,15 @@ export default function ManageRoomsPage({ session }: Props) {
             <button type="button" className="button-secondary" onClick={closeArchive}>
               Annuler
             </button>
-            <button type="submit" className="button-danger" disabled={archiveBusy}>
-              <ArchiveIcon />
-              {archiveBusy ? 'Archivage…' : 'Archiver'}
+            <button type="submit" className={restoring ? 'button-primary' : 'button-danger'} disabled={archiveBusy}>
+              {restoring ? <UnarchiveIcon /> : <ArchiveIcon />}
+              {restoring
+                ? archiveBusy
+                  ? 'Désarchivage…'
+                  : 'Désarchiver'
+                : archiveBusy
+                  ? 'Archivage…'
+                  : 'Archiver'}
             </button>
           </>
         }

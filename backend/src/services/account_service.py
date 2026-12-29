@@ -1,18 +1,7 @@
-"""Gestion des comptes et des rôles par l'administrateur système (SC-17 : EF-AUTH-07, RG-11).
-
-- Un compte n'est jamais supprimé : il est désactivé, ce qui refuse la connexion et coupe
-  ses sessions en cours (get_current_session refuse le jeton d'un compte désactivé).
-- L'administrateur ne fixe pas le mot de passe : le titulaire le choisit avec le lien de
-  réinitialisation (SC-18). D'ici là, le compte a un mot de passe aléatoire que personne ne connaît.
-- Chaque création, changement de rôle et désactivation écrit une ligne dans AuditLog.
-"""
-
 import secrets
 from dataclasses import dataclass
-
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
-
 from src.config import settings
 from src.models.user import Role, User
 from src.services import audit_service
@@ -27,14 +16,13 @@ SELF_PROTECTION = "Vous ne pouvez ni désactiver votre propre compte ni retirer 
 
 @dataclass
 class AccountFilters:
-    query: str | None = None  # nom ou e-mail, sans tenir compte des majuscules
+    query: str | None = None 
     role: Role | None = None
     active: bool | None = None
 
 
 @dataclass
 class AccountChanges:
-    """Champs à modifier ; None = inchangé."""
 
     email: str | None = None
     full_name: str | None = None
@@ -66,7 +54,6 @@ def _get(db: Session, user_id: int) -> User:
 
 
 def _check_email(db: Session, email: str, user_id: int | None = None) -> str:
-    """Adresse de l'établissement (RG-11) et pas encore utilisée ; renvoie l'adresse normalisée."""
     if not is_institutional_email(email):
         raise ServiceError(400, DOMAIN_REFUSED.format(domain=settings.allowed_email_domain))
     email = normalize_email(email)
@@ -83,7 +70,6 @@ def create_account(db: Session, email: str, full_name: str, role: Role, actor: U
         full_name=clean_name(full_name),
         role=role,
         is_active=True,
-        # Mot de passe aléatoire jamais communiqué : le titulaire choisit le sien avec SC-18
         password_hash=hash_password(secrets.token_urlsafe(32)),
     )
     db.add(user)

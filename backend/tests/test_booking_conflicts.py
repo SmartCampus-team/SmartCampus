@@ -1,12 +1,8 @@
-"""Interdire les réservations qui se chevauchent (SC-27 : EF-BOOK-02, RG-01, ENF-06)."""
-
 import threading
 from datetime import time
-
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-
 from src.database import SessionLocal
 from src.models.booking import OCCUPYING_STATUSES, Booking, BookingStatus
 from src.models.user import Role, User
@@ -36,8 +32,6 @@ def teacher(make_user):
 def book(client, headers, room, start, end, day=None):
     return client.post(URL, json=booking_body(room, day or open_day(), start, end), headers=headers)
 
-
-# Chevauchements refusés par l'API, avec un message lisible
 
 
 def test_overlapping_booking_is_refused(client, db, room, student, teacher):
@@ -79,9 +73,6 @@ def test_same_slot_in_another_room_is_free(client, db, room, student, teacher):
     assert book(client, student, other, "10:00", "12:00").status_code == 201
 
 
-# Contrainte d'exclusion : PostgreSQL refuse même une écriture qui ne passe pas par l'API
-
-
 def test_database_refuses_two_overlapping_bookings(db, room, teacher):
     make_booking(db, room, teacher, open_day(), time(10), time(12))
     with pytest.raises(IntegrityError) as error:
@@ -97,7 +88,6 @@ def test_database_accepts_overlap_with_a_cancelled_booking(db, room, teacher):
 
 
 def test_constraint_violation_becomes_a_readable_409(client, db, room, student, teacher, monkeypatch):
-    """Si deux écritures échappent au contrôle de l'API, la contrainte refuse et l'API répond 409."""
     make_booking(db, room, teacher, open_day(), time(10), time(12))
     monkeypatch.setattr(booking_service, "check_free", lambda *args, **kwargs: None)
     response = book(client, student, room, "10:30", "11:30")
@@ -106,14 +96,10 @@ def test_constraint_violation_becomes_a_readable_409(client, db, room, student, 
 
 
 def test_other_integrity_errors_are_not_hidden(db, room, make_user):
-    """Seul le chevauchement devient un 409 : une autre erreur de base reste une erreur."""
     student = make_user()
     with pytest.raises(IntegrityError):
         booking_service.create_booking(db, student, room.id, open_day(), time(10), time(11), "Révision", 0, None)
     db.rollback()
-
-
-# Deux demandes simultanées : une seule aboutit
 
 
 def test_two_simultaneous_requests_only_one_succeeds(db, room, make_user):
@@ -125,7 +111,7 @@ def test_two_simultaneous_requests_only_one_succeeds(db, room, make_user):
     def request(user_id: int) -> None:
         with SessionLocal() as session:
             user = session.get(User, user_id)
-            barrier.wait()  # les deux demandes partent ensemble
+            barrier.wait()  
             try:
                 booking_service.create_booking(session, user, room.id, day, time(10), time(12), "Révision", 4, None)
                 results.append("créée")

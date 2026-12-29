@@ -1,5 +1,3 @@
-"""Modifier une réservation non commencée (SC-30 : EF-BOOK-05, RG-01, RG-03, RG-04, RG-07, RG-08)."""
-
 from datetime import time, timedelta
 
 import pytest
@@ -56,7 +54,6 @@ def patch(client, headers, booking_id, **changes):
 
 
 def unchanged(db, booking: Booking) -> bool:
-    """La réservation d'origine est intacte en base."""
     db.expire_all()
     stored = db.get(Booking, booking.id)
     return (stored.room_id, stored.start_at, stored.end_at, stored.status) == (
@@ -90,7 +87,6 @@ def test_another_free_room_is_saved(client, db, student, booking, other_room):
 
 
 def test_new_slot_may_overlap_the_old_one(client, student, booking):
-    """La réservation que l'on déplace ne se gêne pas elle-même."""
     assert patch(client, student, booking.id, start="11:00", end="13:00").status_code == 200
 
 
@@ -108,8 +104,6 @@ def test_old_and_new_slots_are_written_in_the_audit_log(client, db, student, boo
         f"réservation {booking.id} : A-101 {day:%d/%m/%Y} 10:00–12:00 → B-201 {day:%d/%m/%Y} 14:00–15:00"
     )
 
-
-# Refus : la réservation d'origine reste intacte
 
 
 def test_conflicting_slot_is_refused_and_original_kept(client, db, make_user, student, booking, room):
@@ -132,9 +126,9 @@ def test_blocked_room_is_refused_and_original_kept(client, db, student, booking,
 @pytest.mark.parametrize(
     ("changes", "status"),
     [
-        ({"start": "10:15"}, 400),  # hors grille (RG-03)
-        ({"end": "13:00"}, 400),  # 3 h pour un étudiant (RG-03)
-        ({"participants": 31}, 400),  # plus que la capacité (RG-08)
+        ({"start": "10:15"}, 400),  
+        ({"end": "13:00"}, 400),  
+        ({"participants": 31}, 400),  
     ],
 )
 def test_change_breaking_a_rule_is_refused_and_original_kept(client, db, student, booking, changes, status):
@@ -159,9 +153,6 @@ def test_slot_beyond_the_horizon_is_refused(client, db, student, booking):
     assert unchanged(db, booking)
 
 
-# Quotas : la réservation modifiée ne compte pas deux fois
-
-
 def test_student_at_quota_can_still_move_a_booking(client, db, student, me, booking, other_room):
     day = open_day()
     for hour in (14, 15, 16):
@@ -175,9 +166,6 @@ def test_student_with_eight_hours_can_move_one_of_them(client, db, student, me, 
     for hour in (12, 14, 16):
         make_booking(db, other_room, me, day, time(hour), time(hour + 2))
     assert patch(client, student, booking.id, start="08:00", end="10:00").status_code == 200
-
-
-# Réservation commencée, passée ou annulée
 
 
 def test_started_booking_can_no_longer_be_changed(client, db, student, me, room):
@@ -208,9 +196,6 @@ def test_edit_button_state_is_given_by_the_api(client, db, student, me, room, bo
     assert lines[started.id]["can_edit"] is False
 
 
-# Droits
-
-
 def test_someone_elses_booking_is_not_found(client, db, make_user, room):
     owner = make_user(email="autre@usms.ac.ma")
     theirs = make_booking(db, room, owner, open_day(), time(10), time(12))
@@ -224,7 +209,6 @@ def test_manager_does_not_edit_bookings(client, make_user, booking):
 
 
 def test_service_refuses_to_change_someone_elses_booking_even_for_a_manager(db, make_user, booking):
-    """Le service lui-même protège la réservation, quel que soit le rôle de l'appelant."""
     manager = make_user(email="gestionnaire@usms.ac.ma", role=Role.GESTIONNAIRE)
     with pytest.raises(ServiceError) as error:
         booking_service.update_booking(db, manager, booking.id, BookingChanges(purpose="Autre"), None)

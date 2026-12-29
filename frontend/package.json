@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-is": "19.3.0",
+    "recharts": "3.11.3"
   },
   "devDependencies": {
     "@types/node": "^24.19.1",

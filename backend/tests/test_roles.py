@@ -1,5 +1,3 @@
-"""Dépendance de contrôle du rôle : un cas par rôle (SC-17 : ENF-03)."""
-
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
@@ -10,7 +8,6 @@ from src.models.user import Role, User
 from src.services.common import AuthError
 from tests.factories import headers_for
 
-# Application de test : une route réservée à l'administrateur, une autre au gestionnaire et à l'administrateur
 role_app = FastAPI()
 role_app.add_exception_handler(AuthError, auth_error)
 

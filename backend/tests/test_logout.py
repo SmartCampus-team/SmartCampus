@@ -1,4 +1,3 @@
-"""Jetons et déconnexion (SC-14 pour SC-15 : EF-AUTH-02, ENF-02)."""
 
 from sqlalchemy import select
 
@@ -27,7 +26,6 @@ def test_me_returns_the_connected_user(client, make_user):
 def test_logout_invalidates_the_token(client, db, make_user):
     token = token_for(client, make_user)
     assert client.post("/api/auth/logout", headers=auth_header(token)).status_code == 204
-    # Le même jeton est désormais refusé partout
     assert client.get("/api/auth/me", headers=auth_header(token)).status_code == 401
     assert client.post("/api/auth/logout", headers=auth_header(token)).status_code == 401
     assert db.scalar(select(AuditLog.action).order_by(AuditLog.id.desc())) == "LOGOUT"

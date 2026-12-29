@@ -1,4 +1,4 @@
-// Gestion des comptes : créer, modifier, attribuer un rôle, désactiver (SC-17, EF-AUTH-07, ENF-03).
+
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -48,7 +48,7 @@ export default function AccountsPage({ session }: Props) {
     load()
   }, [load])
 
-  // La recherche part 300 ms après la dernière frappe
+ 
   useEffect(() => {
     const timer = window.setTimeout(() => setFilters((current) => ({ ...current, q: query.trim() })), 300)
     return () => window.clearTimeout(timer)

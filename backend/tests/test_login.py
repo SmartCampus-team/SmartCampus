@@ -1,5 +1,3 @@
-"""Connexion POST /api/auth/login (SC-14 pour SC-11 et SC-12 : EF-AUTH-01, EF-AUTH-03, RG-11)."""
-
 from datetime import UTC, datetime
 
 from src.models.user import Role

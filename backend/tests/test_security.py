@@ -1,5 +1,3 @@
-"""Hachage des mots de passe et jetons JWT (SC-14 : ENF-01, ENF-02)."""
-
 from datetime import UTC, datetime
 
 import jwt
@@ -34,7 +32,6 @@ def test_password_is_not_stored_in_plain_text(db, make_user):
     make_user()
     stored = db.scalar(select(User.password_hash))
     assert stored != PASSWORD
-    # Aucune colonne de la table ne contient le mot de passe en clair
     rows = db.execute(text("SELECT * FROM users")).all()
     assert all(PASSWORD not in str(value) for row in rows for value in row)
 

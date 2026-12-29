@@ -11,11 +11,9 @@ from src.services import audit_service, token_service
 
 router = APIRouter(prefix="/api/auth", tags=["sessions"])
 
-
 @router.get("/me", response_model=UserOut)
 def me(user: Annotated[User, Depends(get_current_user)]) -> User:
     return user
-
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(

@@ -1,4 +1,4 @@
-/* Liste des salles (SC-21) : cartes sur une colonne dès 360 px, sans défilement horizontal */
+
 
 .room-grid {
   list-style: none;
@@ -86,7 +86,7 @@
   color: var(--sc-muted);
 }
 
-/* État vide : icône, texte et éventuel bouton */
+
 .empty-state .empty-icon {
   display: block;
   width: 28px;
@@ -103,7 +103,7 @@
   margin-bottom: 0;
 }
 
-/* Recherche d'une salle libre (SC-22) */
+
 
 .room-search .form-grid {
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
@@ -135,7 +135,7 @@
   color: var(--sc-muted);
 }
 
-/* Pied de carte : lien vers le planning (SC-23) et bouton « Réserver » (SC-25) */
+
 .room-card-foot {
   display: flex;
   flex-wrap: wrap;
@@ -173,7 +173,7 @@
   }
 }
 
-/* Réserver une salle libre (SC-25) */
+
 .room-card-book {
   min-height: 2.25rem;
   padding: 0.4rem 0.85rem;
@@ -199,7 +199,7 @@
   color: inherit;
 }
 
-/* Équipements de la salle (SC-31) */
+
 .room-equipment-list .tag {
   font-size: 0.75rem;
 }

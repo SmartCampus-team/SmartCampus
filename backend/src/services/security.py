@@ -1,9 +1,6 @@
-
-
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
-
 import bcrypt
 import jwt
 
@@ -19,21 +16,19 @@ def verify_password(password: str, password_hash: str) -> bool:
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except ValueError:
-        # Mot de passe de plus de 72 octets ou empreinte illisible : refus simple
         return False
 
 
 def create_access_token(
     user_id: int, role: str, minutes: int | None = None
 ) -> tuple[str, datetime]:
-    """Renvoie le jeton signé et sa date d'expiration (30 min par défaut)."""
     now = datetime.now(UTC)
     duration = settings.access_token_minutes if minutes is None else minutes
     expires_at = now + timedelta(minutes=duration)
     payload = {
         "sub": str(user_id),
         "role": role,
-        "jti": uuid.uuid4().hex,  # identifiant unique, utile pour révoquer le jeton
+        "jti": uuid.uuid4().hex,  
         "iat": now,
         "exp": expires_at,
     }
@@ -42,7 +37,6 @@ def create_access_token(
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
-    """Lève jwt.ExpiredSignatureError ou jwt.InvalidTokenError si le jeton est refusé."""
     return jwt.decode(
         token,
         settings.jwt_secret,

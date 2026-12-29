@@ -1,4 +1,4 @@
-// Mon profil : nom, téléphone, photo et préférences de notification (SC-19, EF-AUTH-06).
+
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -51,7 +51,7 @@ export default function ProfilePage({ session, onUserUpdated }: Props) {
         setChannel(loaded.notification_channel)
       })
       .catch((error) => setLoadError(errorMessage(error)))
-    // Chargé une fois par jeton : la page garde ensuite ses propres modifications
+
   }, [session.accessToken])
 
   function applyProfile(updated: Profile) {
@@ -252,7 +252,7 @@ export default function ProfilePage({ session, onUserUpdated }: Props) {
                   {CHANNEL_LABELS[value]}
                 </label>
               ))}
-              <p className="field-hint">Enregistrées dès maintenant ; les notifications elles-mêmes arrivent au Sprint 5.</p>
+              <p className="field-hint">S'applique dès la prochaine notification. Le lien de réinitialisation du mot de passe arrive toujours par e-mail.</p>
             </fieldset>
 
             {formError && (

@@ -1,7 +1,4 @@
-"""Annuler sa réservation (SC-29 : EF-BOOK-04, RG-05, RG-12, ENF-18)."""
-
 from datetime import time, timedelta
-
 import pytest
 from sqlalchemy import select
 
@@ -41,7 +38,7 @@ def cancel(client, headers, booking_id, reason=None):
 
 
 def soon(db, room, holder, minutes: int = 60) -> Booking:
-    """Réservation qui commence dans `minutes` minutes."""
+
     now = campus_clock.now()
     start = now + timedelta(minutes=minutes)
     return make_booking_at(db, room, holder, start, start + timedelta(hours=1))
@@ -62,7 +59,6 @@ def test_holder_cancels_more_than_two_hours_before(client, db, room, teacher, me
     assert body["cancelled_at"] is not None
     assert (body["can_cancel"], body["cancel_refusal"]) == (False, "Cette réservation est déjà annulée.")
 
-    # Jamais supprimée : la ligne reste, avec son nouveau statut
     db.expire_all()
     assert db.get(Booking, booking.id).status == BookingStatus.ANNULEE
 
@@ -119,10 +115,6 @@ def test_started_booking_cannot_be_cancelled_by_its_holder(client, db, room, tea
     assert response.status_code == 409
     assert response.json()["detail"].startswith("Cette réservation a déjà commencé")
 
-
-# Gestionnaire : à tout moment
-
-
 def test_manager_cancels_at_any_time_with_a_reason(client, db, room, manager, me):
     booking = soon(db, room, me, minutes=30)
     response = cancel(client, manager, booking.id, reason="Salle réquisitionnée pour un jury")
@@ -148,7 +140,6 @@ def test_finished_booking_cannot_be_cancelled(client, db, room, manager, me):
     assert response.json()["detail"] == "Cette réservation est terminée : elle ne peut plus être annulée."
 
 
-# Refus
 
 
 @pytest.mark.parametrize(

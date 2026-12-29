@@ -1,13 +1,15 @@
-// Mise en page des pages connectées (SC-17, SC-20, SC-21, SC-19, SC-28) : barre du haut, navigation selon le rôle,
-// déconnexion (SC-15) et retour à la connexion quand le jeton expire.
-
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { fetchMe, logout, setUnauthorizedHandler } from '../api/client'
 import { clearSession, isExpired, ROLE_LABELS, type Role, type Session, type SessionUser } from '../auth/session'
 import { Link } from '../router'
 import Avatar, { useProfilePhoto } from './Avatar'
+import NotificationBell from './NotificationBell'
 import {
+  AlertIcon,
   CalendarCheckIcon,
+  ChartIcon,
+  CheckIcon,
+  ClockIcon,
   FileIcon,
   HomeIcon,
   LogoutIcon,
@@ -21,7 +23,7 @@ interface NavItem {
   to: string
   label: string
   Icon: ComponentType<IconProps>
-  roles?: Role[] // absent : tous les rôles
+  roles?: Role[] 
   isActive: (path: string) => boolean
 }
 
@@ -41,11 +43,56 @@ const NAV_ITEMS: NavItem[] = [
     isActive: (path) => path === '/reservations',
   },
   {
+    to: '/demandes',
+    label: 'Mes demandes',
+    Icon: FileIcon,
+    roles: ['etudiant'],
+    isActive: (path) => path === '/demandes' || path.startsWith('/demandes/'),
+  },
+  {
+    to: '/incidents',
+    label: 'Signalements', // titre de la page : « Mes signalements »
+    Icon: AlertIcon,
+    roles: ['etudiant', 'enseignant'],
+    isActive: (path) => path === '/incidents' || path === '/incidents/nouveau',
+  },
+  {
+    to: '/scolarite/demandes/en-attente',
+    label: 'Demandes',
+    Icon: FileIcon,
+    roles: ['scolarite'],
+    
+    isActive: (path) => path.startsWith('/scolarite/demandes') || path.startsWith('/demandes/'),
+  },
+  {
+    to: '/scolarite/tableau-de-bord',
+    label: 'Tableau de bord',
+    Icon: ChartIcon,
+    roles: ['scolarite'],
+    isActive: (path) => path === '/scolarite/tableau-de-bord',
+  },
+  {
     to: '/gestion/salles',
     label: 'Gestion des salles',
     Icon: SettingsIcon,
     roles: ['gestionnaire'],
-    isActive: (path) => path.startsWith('/gestion/'), // salles et catalogue d'équipements (SC-31)
+   
+    isActive: (path) =>
+      path.startsWith('/gestion/') && path !== '/gestion/validations' && !path.startsWith('/gestion/incidents'),
+  },
+  {
+    to: '/gestion/validations',
+    label: 'Validations',
+    Icon: CheckIcon,
+    roles: ['gestionnaire'],
+    isActive: (path) => path === '/gestion/validations',
+  },
+  {
+    to: '/gestion/incidents',
+    label: 'Incidents',
+    Icon: AlertIcon,
+    roles: ['gestionnaire'],
+    isActive: (path) => path.startsWith('/gestion/incidents'),
   },
   {
     to: '/admin/comptes',
@@ -53,6 +100,20 @@ const NAV_ITEMS: NavItem[] = [
     Icon: UsersIcon,
     roles: ['administrateur'],
     isActive: (path) => path === '/admin/comptes',
+  },
+  {
+    to: '/admin/parametres',
+    label: 'Paramètres',
+    Icon: SettingsIcon,
+    roles: ['administrateur'],
+    isActive: (path) => path === '/admin/parametres',
+  },
+  {
+    to: '/admin/historique',
+    label: 'Historique',
+    Icon: ClockIcon,
+    roles: ['administrateur'],
+    isActive: (path) => path === '/admin/historique',
   },
 ]
 
@@ -86,24 +147,33 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
       window.removeEventListener('focus', checkExpiry)
       document.removeEventListener('visibilitychange', checkExpiry)
     }
-    // Relancé seulement si le jeton change : modifier le nom affiché ne recrée pas les écouteurs
+  
   }, [session.accessToken, onLoggedOut])
 
-  // Rafraîchit le nom et le rôle affichés (un administrateur a pu les modifier)
+
   useEffect(() => {
     fetchMe(session)
       .then(onUserUpdated)
       .catch(() => {
-        // Profil non rafraîchi : celui de la session reste affiché
+     
       })
   }, [session.accessToken, onUserUpdated])
+
+
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('.topnav .is-active')
+    const nav = active?.parentElement
+    if (!active || !nav || nav.scrollWidth <= nav.clientWidth) return
+    const offset = active.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+    nav.scrollLeft = Math.max(0, offset - (nav.clientWidth - active.offsetWidth) / 2)
+  }, [path])
 
   async function handleLogout() {
     setBusy(true)
     try {
       await logout(session)
     } catch {
-      // Même si l'API est injoignable, la session locale est effacée (voir logout)
+    
     } finally {
       onLoggedOut()
     }
@@ -113,7 +183,7 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
 
   return (
     <div className="app-shell">
-      {/* Lien d'évitement : l'ancre de l'URL sert à la navigation, d'où le focus posé à la main */}
+     
       <a
         className="skip-link"
         href="#contenu"
@@ -125,7 +195,8 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
         Aller au contenu
       </a>
 
-      <header className="topbar">
+    
+      <header className={items.length >= 5 ? 'topbar topbar-crowded' : 'topbar'}>
         <div className="topbar-inner home-container">
           <Link to="/" className="topbar-brand wordmark-link" aria-label="SmartCampus, accueil">
             <span className="wordmark">
@@ -148,14 +219,9 @@ export default function AppLayout({ session, path, onLoggedOut, onUserUpdated, c
                 </Link>
               )
             })}
-            {user.role === 'etudiant' && (
-              <span className="topnav-link is-soon" aria-disabled="true" title="Disponible au Sprint 4">
-                <FileIcon />
-                Mes demandes
-                <span className="visually-hidden"> (disponible au Sprint 4)</span>
-              </span>
-            )}
           </nav>
+
+          <NotificationBell session={session} active={path === '/notifications'} />
 
           <Link
             to="/profil"

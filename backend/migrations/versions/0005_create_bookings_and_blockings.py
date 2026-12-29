@@ -1,16 +1,8 @@
-"""Créer les tables des réservations et des blocages (SC-22)
-
-Revision ID: 0005
-Revises: 0004
-Create Date: 2026-10-30
-
-"""
+"""Création des tables des réservations et des blocages"""
 
 from collections.abc import Sequence
-
 import sqlalchemy as sa
 from alembic import op
-
 
 revision: str = "0005"
 down_revision: str | Sequence[str] | None = "0004"
@@ -19,9 +11,7 @@ depends_on: str | Sequence[str] | None = None
 
 BOOKING_STATUSES = ("en_attente", "confirmee", "refusee", "annulee", "non_honoree", "terminee")
 
-
-def upgrade() -> None:
-    
+def upgrade() -> None: 
     op.create_table(
         "bookings",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -64,9 +54,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_blockings_room_start", "blockings", ["room_id", "start_at"])
 
-
 def downgrade() -> None:
-   
     op.drop_index("ix_blockings_room_start", table_name="blockings")
     op.drop_table("blockings")
     op.drop_index("ix_bookings_room_start", table_name="bookings")

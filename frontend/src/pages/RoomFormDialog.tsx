@@ -1,5 +1,4 @@
-// Formulaire de création ou de modification d'une salle (SC-20, EF-ROOM-04).
-// SC-31 (EF-ROOM-05) : le gestionnaire coche les équipements de la salle, pris dans le catalogue.
+
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { errorMessage } from '../api/client'
@@ -10,7 +9,7 @@ import Dialog from '../components/Dialog'
 
 interface Props {
   session: Session
-  room: Room | null // null : nouvelle salle
+  room: Room | null 
   buildings: string[]
   onClose: () => void
   onSaved: (room: Room, created: boolean) => void
@@ -52,7 +51,7 @@ export default function RoomFormDialog({ session, room, buildings, onClose, onSa
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // Équipements (SC-31) : le catalogue et ceux cochés pour cette salle
+  
   const [catalogue, setCatalogue] = useState<Equipment[] | null>(null)
   const [equipment, setEquipment] = useState<number[]>(() => room?.equipment.map((item) => item.id) ?? [])
 
@@ -88,7 +87,7 @@ export default function RoomFormDialog({ session, room, buildings, onClose, onSa
     setBusy(true)
     try {
       let saved = room ? await updateRoom(session, room.id, input) : await createRoom(session, input)
-      // Équipements enregistrés seulement s'ils ont changé
+      
       const before = (room?.equipment ?? []).map((item) => item.id).sort().join(',')
       if ([...equipment].sort().join(',') !== before) {
         saved = await setRoomEquipment(session, saved.id, equipment)

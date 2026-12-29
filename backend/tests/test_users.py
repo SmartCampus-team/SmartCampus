@@ -1,5 +1,3 @@
-"""Gestion des comptes et des rôles (SC-17 : EF-AUTH-07, RG-11, ENF-03)."""
-
 import pytest
 from sqlalchemy import select
 
@@ -48,10 +46,9 @@ def test_administrator_creates_an_active_account(client, db, admin):
     response = client.post(URL, json=NEW, headers=admin)
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "nouvelle.etudiante@usms.ac.ma"  # adresse normalisée
+    assert body["email"] == "nouvelle.etudiante@usms.ac.ma" 
     assert body["full_name"] == "Nouvelle Étudiante"
     assert (body["role"], body["is_active"]) == ("etudiant", True)
-    # Le compte apparaît actif dans la liste
     listed = {a["email"]: a for a in client.get(URL, headers=admin).json()}
     assert listed["nouvelle.etudiante@usms.ac.ma"]["is_active"] is True
     assert ("USER_CREATED", "nouvelle.etudiante@usms.ac.ma (etudiant)") in audit(db)
@@ -59,7 +56,6 @@ def test_administrator_creates_an_active_account(client, db, admin):
 
 def test_created_account_has_no_known_password(client, admin):
     client.post(URL, json=NEW, headers=admin)
-    # Le titulaire choisira son mot de passe avec le lien de réinitialisation (SC-18)
     for guess in ("SmartCampus2026!", "MotDePasse-2026"):
         assert login(client, email="nouvelle.etudiante@usms.ac.ma", password=guess).status_code == 401
 
@@ -101,7 +97,6 @@ def test_role_change_applies_at_once_and_is_logged(client, db, make_user, admin)
     response = client.patch(f"{URL}/{student.id}", json={"role": "enseignant"}, headers=admin)
     assert response.status_code == 200
     assert response.json()["role"] == "enseignant"
-    # Le rôle est relu à chaque requête : la session en cours voit le nouveau rôle
     assert client.get("/api/auth/me", headers=auth_header(token)).json()["role"] == "enseignant"
     assert ("USER_ROLE_CHANGED", f"{EMAIL} : etudiant → enseignant") in audit(db)
 
@@ -133,7 +128,6 @@ def test_deactivated_account_cannot_log_in_and_loses_its_sessions(client, db, ma
     assert login(client).status_code == 403
     assert client.get("/api/auth/me", headers=auth_header(token)).status_code == 401
     assert "USER_DEACTIVATED" in audit_actions(db)
-    # Le compte n'est jamais supprimé : il peut être réactivé
     assert reload_user(db) is not None
     client.patch(f"{URL}/{student.id}", json={"is_active": True}, headers=admin)
     assert login(client).status_code == 200

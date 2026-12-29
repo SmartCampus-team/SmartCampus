@@ -1,5 +1,3 @@
-"""Envoi des e-mails : console, SMTP (MailHog) et mémoire pour les tests (SC-18)."""
-
 import smtplib
 
 import pytest
